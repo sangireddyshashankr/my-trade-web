@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trade &amp; Money Manager</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e3e6eb;--ac:#2f6fed;--gr:#12805c;--rd:#c4321f;--wn:#a15c00}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#98a1b0;--bd:#2d313a;--ac:#6b98ff;--gr:#3fc08f;--rd:#ff7b68;--wn:#e8a64a}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#98a1b0;--bd:#2d313a;--ac:#6b98ff;--gr:#3fc08f;--rd:#ff7b68;--wn:#e8a64a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer;margin-top:10px}
+.btn.s{background:transparent;color:var(--mut);border:1px solid var(--bd);margin:0;padding:3px 8px;font-size:12px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
+.kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
+.gr{color:var(--gr)}.rd{color:var(--rd)}.mu{color:var(--mut);font-size:13px}
+.warn{background:rgba(232,166,74,.15);border:1px solid var(--wn);color:var(--wn);padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px}
+.bar{height:8px;background:var(--ac);border-radius:4px;margin-top:3px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd)}
+.hide{display:none}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Trade &amp; Money Manager <span class="mu">prototype</span></h1>
+<nav>
+<button data-t="sug" class="on">Suggestions</button>
+<button data-t="calc">Calculator</button>
+<button data-t="fin">Money tracker</button>
+<button data-t="rep">Monthly report</button>
+</nav>
+
+<section id="sug">
+<div class="card"><h2>Intraday suggestions</h2>
+<div class="grid">
+<div><label>Amount to invest (₹)</label><input id="sc" type="number" value="50000"></div>
+<div><label>Risk per trade (%)</label><input id="sr" type="number" step="0.1" value="1"></div>
+<div><label>Max loss per day (₹)</label><input id="sd" type="number" value="1500"></div>
+<div><label>Reward : risk</label><input id="sw" type="number" step="0.1" value="2"></div>
+<div><label>Your own stop % (optional)</label><input id="sp" type="number" step="0.1" placeholder="auto (ATR)"></div>
+</div>
+<button class="btn" id="go">Scan stocks</button>
+<div id="sout" style="margin-top:12px"></div></div>
+<p class="mu">Win rates come from backtests on recent data, so they are not guaranteed. No strategy can promise 80% profitable trades. Not investment advice.</p>
+</section>
+<section id="calc" class="hide">
+<div class="card">
+<h2>Intraday position &amp; stop-loss</h2>
+<div class="grid">
+<div><label>Capital (₹)</label><input id="cap" type="number" value="50000"></div>
+<div><label>Risk per trade (%)</label><input id="rp" type="number" step="0.1" value="1"></div>
+<div><label>Max loss per day (₹)</label><input id="dl" type="number" value="1500"></div>
+<div><label>Side</label><select id="side"><option value="L">Buy (long)</option><option value="S">Sell (short)</option></select></div>
+<div><label>Entry price (₹)</label><input id="en" type="number" step="0.05" value="500"></div>
+<div><label>ATR (₹, from your chart)</label><input id="atr" type="number" step="0.05" value="6"></div>
+<div><label>ATR multiplier</label><input id="am" type="number" step="0.1" value="1.5"></div>
+<div><label>Reward : risk</label><input id="rr" type="number" step="0.1" value="2"></div>
+<div><label>Your own stop (optional)</label><input id="us" type="number" step="0.05" placeholder="leave blank"></div>
+<div><label>Trades already lost today (₹)</label><input id="lt" type="number" value="0"></div>
+</div>
+<div id="out"></div>
+</div>
+<p class="mu">Educational calculator only. It does not predict winners and no strategy can guarantee profit. Intraday trading carries a high risk of loss.</p>
+</section>
+
+<section id="fin" class="hide">
+<div class="card">
+<h2>Add today’s entry</h2>
+<div class="grid">
+<div><label>Type</label><select id="ty"><option value="e">Spent</option><option value="i">Earned</option></select></div>
+<div><label>Amount (₹)</label><input id="am2" type="number"></div>
+<div><label>Category</label><select id="ct"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Entertainment</option><option>Salary</option><option>Trading P/L</option><option>Other</option></select></div>
+<div><label>Date</label><input id="dt" type="date"></div>
+<div style="grid-column:1/-1"><label>Note</label><input id="nt" type="text" placeholder="optional"></div>
+</div>
+<button class="btn" id="add">Add entry</button>
+</div>
+<div class="card"><h2>Today</h2><div id="today"></div></div>
+<div class="card"><h2>Recent entries</h2><div id="list"></div></div>
+</section>
+
+<section id="rep" class="hide">
+<div class="card">
+<label>Month</label><input id="mo" type="month">
+<div id="repout" style="margin-top:12px"></div>
+</div>
+<p class="mu">Reports are generated here on demand. Automatic emailed reports need a backend (scheduled job + email service), which is the next step.</p>
+</section>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var fmt=function(n){return "₹"+Math.round(n).toLocaleString("en-IN")};
+var f2=function(n){return (Math.round(n*100)/100).toFixed(2)};
+
+// tabs
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
+ ["sug","calc","fin","rep"].forEach(function(s){$(s).classList.toggle("hide",s!==b.dataset.t)});
+ if(b.dataset.t==="rep")report(); if(b.dataset.t==="fin")renderFin();
+}});
+
+// ---- calculator
+function calc(){
+ var cap=+$("cap").value,rp=+$("rp").value,dl=+$("dl").value,en=+$("en").value,atr=+$("atr").value,
+ am=+$("am").value,rr=+$("rr").value,us=$("us").value===""?null:+$("us").value,lt=+$("lt").value,long=$("side").value==="L";
+ var o=$("out");
+ if(!(cap>0&&en>0&&rp>0)){o.innerHTML="";return}
+ var sugg=long?en-am*atr:en+am*atr, stop=us!==null?us:sugg, w=[];
+ var perShare=Math.abs(en-stop);
+ if(!(perShare>0)){o.innerHTML='<div class="warn">Stop must differ from entry.</div>';return}
+ if(long&&stop>=en)w.push("For a buy, the stop should be below entry.");
+ if(!long&&stop<=en)w.push("For a sell, the stop should be above entry.");
+ var remain=Math.max(0,dl-lt), riskAmt=Math.min(cap*rp/100,remain);
+ var qty=Math.floor(riskAmt/perShare);
+ var maxByCap=Math.floor(cap/en);
+ if(qty>maxByCap){qty=maxByCap;w.push("Quantity capped by your capital (no leverage assumed).")}
+ if(remain<=0)w.push("Daily loss limit reached. Stop trading for today.");
+ if(qty<1&&remain>0)w.push("Risk budget is too small for even 1 share at this stop distance.");
+ var tgt=long?en+rr*perShare:en-rr*perShare, loss=qty*perShare, gain=loss*rr;
+ var h='';
+ function kv(a,b,c){h+='<div class="kv"><span>'+a+'</span><b class="'+(c||"")+'">'+b+'</b></div>'}
+ kv("Suggested stop (ATR-based)",f2(sugg));
+ kv("Stop used",f2(stop)+(us!==null?" (yours)":""));
+ kv("Distance per share",f2(perShare)+" ("+f2(perShare/en*100)+"%)");
+ kv("Quantity",qty);
+ kv("Position value",fmt(qty*en));
+ kv("Target ("+rr+"R)",f2(tgt),"gr");
+ kv("Max loss if stopped out","−"+fmt(loss),"rd");
+ kv("Gain if target hit","+"+fmt(gain),"gr");
+ kv("Break-even win rate",f2(100/(1+rr))+"%");
+ kv("Daily loss budget left",fmt(remain));
+ w.forEach(function(t){h+='<div class="warn">'+t+'</div>'});
+ o.innerHTML=h;
+}
+["cap","rp","dl","side","en","atr","am","rr","us","lt"].forEach(function(i){$(i).oninput=calc;$(i).onchange=calc});
+calc();
+
+// ---- finance
+var KEY="tm_entries_v1",mem=[];
+function load(){try{var r=localStorage.getItem(KEY);mem=r?JSON.parse(r):[]}catch(e){mem=mem||[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+load();
+var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+$("dt").value=today();$("mo").value=today().slice(0,7);
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+$("add").onclick=function(){
+ var a=+$("am2").value;if(!(a>0))return;
+ mem.push({id:Date.now(),t:$("ty").value,a:a,c:$("ct").value,n:$("nt").value,d:$("dt").value||today()});
+ save();$("am2").value="";$("nt").value="";renderFin();
+};
+function sums(list){var i=0,e=0;list.forEach(function(x){if(x.t==="i")i+=x.a;else e+=x.a});return{i:i,e:e}}
+function renderFin(){
+ var t=mem.filter(function(x){return x.d===today()}),s=sums(t);
+ $("today").innerHTML='<div class="kv"><span>Earned</span><b class="gr">'+fmt(s.i)+'</b></div><div class="kv"><span>Spent</span><b class="rd">'+fmt(s.e)+'</b></div><div class="kv"><span>Net</span><b>'+fmt(s.i-s.e)+'</b></div>';
+ var l=mem.slice().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id}).slice(0,25);
+ $("list").innerHTML=l.length?l.map(function(x){return '<div class="row"><span>'+esc(x.d)+' · '+esc(x.c)+(x.n?' · <span class="mu">'+esc(x.n)+'</span>':'')+'</span><span><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b> <button class="btn s" data-id="'+x.id+'">✕</button></span></div>'}).join(""):'<span class="mu">No entries yet.</span>';
+ document.querySelectorAll("#list button").forEach(function(b){b.onclick=function(){mem=mem.filter(function(x){return x.id!=b.dataset.id});save();renderFin()}});
+}
+renderFin();
+
+// ---- report
+function report(){
+ var m=$("mo").value;if(!m){return}
+ var p=new Date(m+"-01");p.setMonth(p.getMonth()-1);
+ var pm=p.getFullYear()+"-"+String(p.getMonth()+1).padStart(2,"0");
+ var cur=mem.filter(function(x){return x.d.slice(0,7)===m}),prev=mem.filter(function(x){return x.d.slice(0,7)===pm});
+ var s=sums(cur),ps=sums(prev),net=s.i-s.e,rate=s.i>0?net/s.i*100:0,cats={};
+ cur.forEach(function(x){if(x.t==="e")cats[x.c]=(cats[x.c]||0)+x.a});
+ var arr=Object.keys(cats).map(function(k){return[k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
+ var top=arr.length?arr[0][1]:1,h='';
+ function kv(a,b,c){h+='<div class="kv"><span>'+a+'</span><b class="'+(c||"")+'">'+b+'</b></div>'}
+ kv("Total earned",fmt(s.i),"gr");kv("Total spent",fmt(s.e),"rd");kv("Net savings",fmt(net),net<0?"rd":"gr");
+ kv("Savings rate",s.i>0?f2(rate)+"%":"n/a");
+ if(ps.e>0){var ch=(s.e-ps.e)/ps.e*100;kv("Spending vs last month",(ch>0?"+":"")+f2(ch)+"%",ch>0?"rd":"gr")}
+ h+='<h2 style="margin-top:14px">Where it went</h2>';
+ h+=arr.length?arr.map(function(c){return '<div style="margin-bottom:8px"><div class="kv" style="border:0;padding:0"><span>'+esc(c[0])+'</span><b>'+fmt(c[1])+' · '+f2(c[1]/s.e*100)+'%</b></div><div class="bar" style="width:'+(c[1]/top*100)+'%"></div></div>'}).join(""):'<span class="mu">No spending recorded this month.</span>';
+ $("repout").innerHTML=h;
+}
+$("mo").onchange=report;
+
+$("go").onclick=function(){
+ var o=$("sout");o.innerHTML='<span class="mu">Scanning… first run can take about a minute.</span>';
+ fetch("/api/suggest?capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value)
+ .then(function(r){return r.json()}).then(function(j){
+  var sp=$("sp").value===""?null:+$("sp").value/100;
+  if(!j.suggestions.length){o.innerHTML='<span class="mu">No stock currently shows a positive historical edge for these settings.</span>';return}
+  o.innerHTML=j.suggestions.map(function(x){
+   var stop=x.stop,qty=x.qty,tg=x.target,ml=x.max_loss,gn=x.gain_if_target;
+   if(sp){var rs=x.entry*sp;stop=x.entry-rs;tg=x.entry+(+$("sw").value)*rs;qty=Math.min(Math.floor(Math.min(+$("sc").value*(+$("sr").value)/100,+$("sd").value)/rs),Math.floor(+$("sc").value/x.entry));ml=qty*rs;gn=ml*(+$("sw").value)}
+   return '<div class="card" style="margin:0 0 10px"><div class="kv"><span><b>'+x.symbol+'</b> '+(x.signal_now?'<span class="gr">· signal now</span>':'<span class="mu">· no signal now</span>')+'</span><b>'+x.win_rate+'% win · '+x.trades+' trades</b></div>'
+   +'<div class="kv"><span>Avg result per trade</span><b>'+x.expectancy_r+' R</b></div>'
+   +'<div class="kv"><span>Entry / Stop / Target</span><b>'+f2(x.entry)+' / '+f2(stop)+' / '+f2(tg)+'</b></div>'
+   +'<div class="kv"><span>Quantity</span><b>'+qty+'</b></div>'
+   +'<div class="kv"><span>Max loss / Gain at target</span><b><span class="rd">−'+fmt(ml)+'</span> / <span class="gr">+'+fmt(gn)+'</span></b></div></div>'}).join("")+'<p class="mu">'+esc(j.note)+'</p>';
+ }).catch(function(){o.innerHTML='<div class="warn">Could not reach the backend. Run it with: uvicorn app:app --reload</div>'});
+};
+</script>
+</body>
+</html>
