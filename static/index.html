@@ -34,6 +34,43 @@ pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;mar
 </style>
 </head>
 <body>
+<div id="emailGate" style="position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999">
+  <form id="emailForm" class="card" style="width:100%;max-width:360px;margin:0">
+    <h2>Welcome to Trade &amp; Money Manager</h2>
+    <p class="mu" style="margin:0 0 10px">Enter your email address to continue.</p>
+    <label for="userEmail">Email address</label>
+    <input id="userEmail" type="email" required placeholder="you@example.com">
+    <div id="emailMsg" class="mu" style="margin-top:8px"></div>
+    <button class="btn" type="submit" style="width:100%">Continue</button>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  const SUPABASE_URL = "//zncyqvbblwbdnwodtbod.supabase.co";
+  const SUPABASE_KEY = "//zncyqvbblwbdnwodtbod.supabase.co";
+  const KEY = "tmm_user_email";
+  if (localStorage.getItem(KEY)) return;
+  const gate = document.getElementById("emailGate");
+  const form = document.getElementById("emailForm");
+  const input = document.getElementById("userEmail");
+  const msg = document.getElementById("emailMsg");
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  gate.style.display = "flex";
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    const email = input.value.trim().toLowerCase();
+    msg.textContent = "Saving...";
+    const { error } = await sb.from("user_emails").insert({ email });
+    if (error && error.code !== "23505") {
+      msg.textContent = "Could not save email. Please try again.";
+      return;
+    }
+    localStorage.setItem(KEY, email);
+    gate.style.display = "none";
+  });
+})();
+</script>
 <main>
 <h1>Trade &amp; Money Manager <span class="mu">prototype</span></h1>
 <nav>
