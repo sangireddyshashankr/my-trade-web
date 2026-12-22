@@ -25,7 +25,6 @@ def fetch_entries(start_date, end_date):
 if not SUPABASE_KEY.startswith("sb_"):
     headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
 
-    }
     resp = requests.get(url, headers=headers, timeout=30)
     resp.raise_for_status()
     return resp.json()
