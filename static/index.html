@@ -1,249 +1,1360 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trade &amp; Money Manager</title>
+<title>SSR Trade &amp; Money Manager</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#667085;--bd:#e3e6eb;--ac:#2f6fed;--gr:#12805c;--rd:#c4321f;--wn:#a15c00}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#98a1b0;--bd:#2d313a;--ac:#6b98ff;--gr:#3fc08f;--rd:#ff7b68;--wn:#e8a64a}}
-:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--tx:#eceef2;--mut:#98a1b0;--bd:#2d313a;--ac:#6b98ff;--gr:#3fc08f;--rd:#ff7b68;--wn:#e8a64a}
+:root{
+  --bg:#f4f6fb;
+  --card:#ffffff;
+  --card-2:#f8fafc;
+  --tx:#0f172a;
+  --mut:#64748b;
+  --bd:#e2e8f0;
+  --ac:#2563eb;
+  --ac-h:#1d4ed8;
+  --ac-soft:rgba(37,99,235,.10);
+  --gr:#059669;
+  --gr-soft:rgba(5,150,105,.11);
+  --rd:#dc2626;
+  --rd-soft:rgba(220,38,38,.10);
+  --wn:#b45309;
+  --wn-soft:rgba(217,119,6,.12);
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(15,23,42,.08);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1120;
+    --card:#111827;
+    --card-2:#172033;
+    --tx:#f1f5f9;
+    --mut:#94a3b8;
+    --bd:#1e293b;
+    --ac:#60a5fa;
+    --ac-h:#3b82f6;
+    --ac-soft:rgba(96,165,250,.14);
+    --gr:#34d399;
+    --gr-soft:rgba(52,211,153,.13);
+    --rd:#f87171;
+    --rd-soft:rgba(248,113,113,.13);
+    --wn:#fbbf24;
+    --wn-soft:rgba(251,191,36,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -12px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1120;
+  --card:#111827;
+  --card-2:#172033;
+  --tx:#f1f5f9;
+  --mut:#94a3b8;
+  --bd:#1e293b;
+  --ac:#60a5fa;
+  --ac-h:#3b82f6;
+  --ac-soft:rgba(96,165,250,.14);
+  --gr:#34d399;
+  --gr-soft:rgba(52,211,153,.13);
+  --rd:#f87171;
+  --rd-soft:rgba(248,113,113,.13);
+  --wn:#fbbf24;
+  --wn-soft:rgba(251,191,36,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -12px rgba(0,0,0,.55);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
-nav{display:flex;gap:6px;margin-bottom:14px}
-nav button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;cursor:pointer}
-nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
-input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
-.btn{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer;margin-top:10px}
-.btn.s{background:transparent;color:var(--mut);border:1px solid var(--bd);margin:0;padding:3px 8px;font-size:12px}
-.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)}
-.kv:last-child{border:0}.kv b{font-variant-numeric:tabular-nums}
-.gr{color:var(--gr)}.rd{color:var(--rd)}.mu{color:var(--mut);font-size:13px}
-.warn{background:rgba(232,166,74,.15);border:1px solid var(--wn);color:var(--wn);padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px}
-.bar{height:8px;background:var(--ac);border-radius:4px;margin-top:3px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd)}
-.hide{display:none}
-pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font:14.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;display:flex;flex-direction:column}
+
+/* Top Brand Header */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:var(--card);border-bottom:1px solid var(--bd);
+  backdrop-filter:blur(12px);
+}
+.topbar-in{
+  max-width:1080px;margin:0 auto;padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--tx)}
+.brand img{
+  width:40px;height:40px;border-radius:10px;object-fit:contain;
+  background:#fff;border:1px solid var(--bd);padding:2px;flex-shrink:0;
+}
+.brand-title{font-weight:800;font-size:16.5px;letter-spacing:-.02em;line-height:1.15}
+.brand-sub{font-size:11.5px;color:var(--mut);font-weight:500}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.user-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:12px;color:var(--mut);background:var(--card-2);
+  border:1px solid var(--bd);border-radius:999px;padding:5px 10px;max-width:220px;
+}
+.user-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{
+  border:1px solid var(--bd);background:var(--card-2);color:var(--tx);
+  border-radius:9px;padding:6px 10px;font:500 12.5px/1 inherit;cursor:pointer;
+  transition:all .15s ease;
+}
+.icon-btn:hover{border-color:var(--ac);color:var(--ac)}
+
+/* Navigation */
+.nav-wrap{max-width:1080px;width:100%;margin:0 auto;padding:14px 18px 0}
+nav{
+  display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);
+  border-radius:14px;padding:5px;box-shadow:var(--shadow);overflow-x:auto;
+}
+nav button{
+  flex:1;min-width:124px;padding:10px 12px;border:0;border-radius:10px;
+  background:transparent;color:var(--mut);font:600 13.5px/1.2 inherit;
+  cursor:pointer;transition:all .16s ease;white-space:nowrap;
+}
+nav button:hover{color:var(--tx);background:var(--card-2)}
+nav button.on{background:var(--ac);color:#fff;box-shadow:0 4px 12px -4px rgba(37,99,235,.55)}
+
+/* Layout */
+main{max-width:1080px;width:100%;margin:0 auto;padding:16px 18px 40px;flex:1}
+.section-head{margin:4px 0 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.section-head h1{font-size:21px;font-weight:800;margin:0;letter-spacing:-.02em}
+.section-head p{margin:2px 0 0;color:var(--mut);font-size:13px}
+
+/* Cards & Grids */
+.card{
+  background:var(--card);border:1px solid var(--bd);border-radius:var(--radius);
+  padding:18px;margin-bottom:16px;box-shadow:var(--shadow);
+}
+.card h2{font-size:15.5px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{
+  background:var(--card);border:1px solid var(--bd);border-radius:14px;
+  padding:14px 16px;box-shadow:var(--shadow);
+}
+.kpi .lbl{font-size:12px;color:var(--mut);font-weight:500}
+.kpi .val{font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .sub{font-size:11.5px;color:var(--mut);margin-top:2px}
+
+/* Forms */
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:5px}
+input,select,textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--bd);border-radius:10px;
+  background:var(--card-2);color:var(--tx);font:inherit;outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+input[type="file"]{padding:7px;font-size:12.5px}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 16px;border:0;border-radius:10px;background:var(--ac);color:#fff;
+  font:600 13.5px/1 inherit;cursor:pointer;transition:all .15s ease;
+}
+.btn:hover{background:var(--ac-h);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.sec{background:var(--card-2);color:var(--tx);border:1px solid var(--bd)}
+.btn.sec:hover{border-color:var(--ac);color:var(--ac);background:var(--ac-soft)}
+.btn.ok{background:var(--gr);color:#fff}
+.btn.ok:hover{filter:brightness(.94)}
+.btn.danger{background:var(--rd-soft);color:var(--rd);border:1px solid transparent}
+.btn.danger:hover{border-color:var(--rd)}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* Badges & rows */
+.kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.kv:last-child{border-bottom:0}
+.kv b{font-variant-numeric:tabular-nums}
+.row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap;
+}
+.row:last-child{border-bottom:0}
+.badge{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;
+}
+.badge.gr{background:var(--gr-soft);color:var(--gr)}
+.badge.rd{background:var(--rd-soft);color:var(--rd)}
+.badge.wn{background:var(--wn-soft);color:var(--wn)}
+.badge.ac{background:var(--ac-soft);color:var(--ac)}
+.gr{color:var(--gr)}.rd{color:var(--rd)}.mu{color:var(--mut);font-size:12.5px}
+.warn{
+  background:var(--wn-soft);border:1px solid var(--wn);color:var(--wn);
+  padding:10px 12px;border-radius:10px;margin-top:12px;font-size:13px;font-weight:500;
+}
+.bar-wrap{height:9px;background:var(--card-2);border-radius:999px;overflow:hidden;margin-top:5px;border:1px solid var(--bd)}
+.bar{height:100%;background:linear-gradient(90deg,var(--ac),var(--gr));border-radius:999px}
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px;margin-top:14px}
+.stock-card{background:var(--card-2);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.stock-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.stock-sym{font-weight:800;font-size:15.5px;letter-spacing:-.01em}
+
+/* Customer logo uploader */
+.logo-uploader{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--card-2);border:1px dashed var(--bd);border-radius:12px;padding:12px;margin-bottom:12px;
+}
+.biz-logo-preview{
+  width:64px;height:64px;border-radius:12px;object-fit:contain;
+  background:#fff;border:1px solid var(--bd);padding:4px;flex-shrink:0;
+}
+
+/* Catalog chips / table */
+.catalog-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cat-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--card-2);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;
+}
+
+/* Paywall card */
+.paywall{
+  background:var(--card);border:2px solid var(--wn);border-radius:var(--radius);
+  padding:28px 22px;text-align:center;box-shadow:var(--shadow);margin-bottom:16px;
+}
+.paywall h2{font-size:20px;font-weight:800;margin:8px 0 6px;justify-content:center}
+.paywall p{max-width:520px;margin:0 auto 16px;color:var(--mut);font-size:14px}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:540px;margin:16px auto}
+.plan-box{
+  background:var(--card-2);border:1px solid var(--bd);border-radius:14px;padding:16px;text-align:left;
+}
+.plan-box.featured{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac-soft)}
+.plan-price{font-size:24px;font-weight:800;margin:6px 0}
+
+/* Billing Table */
+.bill-table{width:100%;border-collapse:collapse;margin-top:10px}
+.bill-table th,.bill-table td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;font-size:13px;vertical-align:middle}
+.bill-table th{color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+.bill-table td.num,.bill-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.totals-box{max-width:300px;margin-left:auto;margin-top:12px;background:var(--card-2);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.totals-box .kv{padding:5px 0}
+.totals-box .grand{font-size:16px;font-weight:800;color:var(--ac)}
+
+/* Modals */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(2,6,23,.74);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:16px;z-index:9999;overflow:auto;
+}
+.modal-card{
+  width:100%;max-width:400px;background:var(--card);border:1px solid var(--bd);
+  border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.gate-logo{
+  width:64px;height:64px;border-radius:16px;object-fit:contain;
+  background:#fff;border:1px solid var(--bd);padding:4px;margin-bottom:12px;
+}
+.inv-paper{
+  width:100%;max-width:720px;background:#fff;color:#0f172a;
+  border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #e2e8f0;padding-bottom:16px;margin-bottom:16px}
+.inv-brand{display:flex;align-items:center;gap:12px}
+.inv-brand img{width:54px;height:54px;border-radius:10px;border:1px solid #e2e8f0;padding:3px;background:#fff;object-fit:contain}
+.inv-paper table{width:100%;border-collapse:collapse;margin:14px 0}
+.inv-paper th,.inv-paper td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-size:13.5px}
+.inv-paper th{background:#f8fafc;color:#475569;text-align:left;font-size:12px}
+.inv-paper .num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Footer */
+footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin-top:auto}
+.foot-in{
+  max-width:1080px;margin:0 auto;display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);
+}
+
+.hide{display:none!important}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;
+  font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.35);
+  z-index:10000;opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.toast.show{opacity:1}
+
+@media (max-width:600px){
+  .topbar-in{padding:10px 14px}
+  .nav-wrap,main{padding-left:14px;padding-right:14px}
+  .inv-paper{padding:18px}
+}
+@media print{
+  body *{visibility:hidden!important}
+  #invModal,#invModal *{visibility:visible!important}
+  #invModal{position:fixed;inset:0;background:#fff!important;padding:0!important;display:flex!important;align-items:flex-start}
+  .inv-paper{box-shadow:none!important;border-radius:0!important;max-width:100%!important;padding:16px!important}
+  .no-print{display:none!important}
+}
 </style>
 </head>
 <body>
-<div id="emailGate" style="position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999">
-  <form id="emailForm" class="card" style="width:100%;max-width:360px;margin:0">
-    <h2>Welcome to Trade &amp; Money Manager</h2>
-    <p class="mu" style="margin:0 0 10px">Enter your email address to continue.</p>
+
+<!-- Email Gate Modal (Supabase) -->
+<div id="emailGate" class="modal-bg">
+  <form id="emailForm" class="modal-card">
+    <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">Welcome to SSR Trade &amp; Money</h2>
+    <p class="mu" style="margin:0 0 16px">Start your <strong>90-day free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
     <label for="userEmail">Email address</label>
-    <input id="userEmail" type="email" required placeholder="you@example.com">
-    <div id="emailMsg" class="mu" style="margin-top:8px"></div>
-    <button class="btn" type="submit" style="width:100%">Continue</button>
+    <input id="userEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+    <div id="emailMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:10px;padding:12px">Start Free Trial</button>
+    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Your email is stored privately to sync your entries, business profile, and monthly reports.</p>
   </form>
 </div>
+
+<!-- Invoice Print Preview Modal -->
+<div id="invModal" class="modal-bg">
+  <div class="inv-paper" id="invPaper">
+    <div id="invPrintBody"></div>
+    <div class="btn-row no-print" style="justify-content:flex-end;margin-top:20px">
+      <button type="button" class="btn sec" id="invClose">Close</button>
+      <button type="button" class="btn" id="invPrintBtn">Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky Brand Header -->
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top">
+      <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
+      <div>
+        <div class="brand-title">SSR Trade &amp; Money Manager</div>
+        <div class="brand-sub">Intraday Analytics · Personal Finance · GST Billing</div>
+      </div>
+    </a>
+    <div class="top-actions">
+      <span id="trialTopBadge" class="badge ac hide">Trial</span>
+      <div id="userPill" class="user-pill hide" title="Active account email">
+        <span id="userEmailLabel"></span>
+      </div>
+      <button type="button" class="icon-btn hide" id="switchEmailBtn">Change Email</button>
+      <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<!-- Navigation Tabs -->
+<div class="nav-wrap">
+  <nav>
+    <button data-t="sug" class="on">Suggestions</button>
+    <button data-t="calc">Calculator</button>
+    <button data-t="fin">Money Tracker</button>
+    <button data-t="bill">Business Billing</button>
+    <button data-t="rep">Monthly Report</button>
+  </nav>
+</div>
+
+<main>
+  <!-- TAB 1: INTRADAY SUGGESTIONS (90-day trial gated) -->
+  <section id="sug">
+    <div class="section-head">
+      <div>
+        <h1>Intraday Suggestions</h1>
+        <p>Live 15-minute Nifty stock scan with 60-day historical VWAP/EMA breakout backtesting.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span id="sugTrialBadge" class="badge gr">90-Day Free Trial</span>
+        <span class="badge ac">NSE · 20 Nifty Stocks</span>
+      </div>
+    </div>
+
+    <div id="sugPaywall" class="paywall hide"></div>
+
+    <div id="sugContent">
+      <div class="card">
+        <h2>Scan Parameters</h2>
+        <div class="grid">
+          <div><label>Amount to invest (₹)</label><input id="sc" type="number" value="50000"></div>
+          <div><label>Risk per trade (%)</label><input id="sr" type="number" step="0.1" value="1"></div>
+          <div><label>Max loss per day (₹)</label><input id="sd" type="number" value="1500"></div>
+          <div><label>Reward : risk</label><input id="sw" type="number" step="0.1" value="2"></div>
+          <div><label>Custom stop % (optional)</label><input id="sp" type="number" step="0.1" placeholder="Auto (ATR)"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="go">Scan Nifty Stocks</button>
+        </div>
+        <div id="sout" style="margin-top:14px"></div>
+      </div>
+      <p class="mu">Historical win rates reflect backtests over the last ~60 days of 15-minute bars and do not guarantee future returns. Educational use only — not investment advice.</p>
+    </div>
+  </section>
+
+  <!-- TAB 2: POSITION CALCULATOR -->
+  <section id="calc" class="hide">
+    <div class="section-head">
+      <div>
+        <h1>Position &amp; Stop-Loss Calculator</h1>
+        <p>Size every intraday trade accurately using ATR volatility and daily risk limits.</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Trade Inputs</h2>
+        <div class="grid">
+          <div><label>Capital (₹)</label><input id="cap" type="number" value="50000"></div>
+          <div><label>Risk per trade (%)</label><input id="rp" type="number" step="0.1" value="1"></div>
+          <div><label>Max loss per day (₹)</label><input id="dl" type="number" value="1500"></div>
+          <div><label>Side</label><select id="side"><option value="L">Buy (Long)</option><option value="S">Sell (Short)</option></select></div>
+          <div><label>Entry price (₹)</label><input id="en" type="number" step="0.05" value="500"></div>
+          <div><label>ATR (₹, from chart)</label><input id="atr" type="number" step="0.05" value="6"></div>
+          <div><label>ATR multiplier</label><input id="am" type="number" step="0.1" value="1.5"></div>
+          <div><label>Reward : risk</label><input id="rr" type="number" step="0.1" value="2"></div>
+          <div><label>Custom stop (optional)</label><input id="us" type="number" step="0.05" placeholder="Leave blank"></div>
+          <div><label>Loss already today (₹)</label><input id="lt" type="number" value="0"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Calculated Risk Plan</h2>
+        <div id="out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MONEY TRACKER (Always Free) -->
+  <section id="fin" class="hide">
+    <div class="section-head">
+      <div>
+        <h1>Money Tracker</h1>
+        <p>Track daily income and expenses — saved locally and synced to Supabase.</p>
+      </div>
+      <span id="syncBadge" class="badge gr">Ready</span>
+    </div>
+
+    <div class="kpi-grid" id="finKpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Add Entry</h2>
+        <div class="grid">
+          <div><label>Type</label><select id="ty"><option value="e">Expense (Spent)</option><option value="i">Income (Earned)</option></select></div>
+          <div><label>Amount (₹)</label><input id="am2" type="number" min="0" step="0.01" placeholder="0"></div>
+          <div><label>Category</label>
+            <select id="ct">
+              <option>Food</option><option>Transport</option><option>Bills</option><option>Business</option>
+              <option>Shopping</option><option>Health</option><option>Entertainment</option>
+              <option>Salary</option><option>Sales / Invoice</option><option>Trading P/L</option><option>Other</option>
+            </select>
+          </div>
+          <div><label>Date</label><input id="dt" type="date"></div>
+          <div style="grid-column:1/-1"><label>Note (optional)</label><input id="nt" type="text" placeholder="e.g. Lunch, Client payment, Fuel"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="add">Add Entry</button>
+          <button class="btn sec" id="goBillBtn">Open Business Billing</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Today's Summary</h2>
+        <div id="today"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Entries</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (90-day trial gated) -->
+  <section id="bill" class="hide">
+    <div class="section-head">
+      <div>
+        <h1>Business Billing &amp; GST Invoices</h1>
+        <p>Save your business logo, items &amp; price catalog, and generate branded GST invoices.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span id="billTrialBadge" class="badge gr">90-Day Free Trial</span>
+        <span id="billSyncBadge" class="badge ac">Cloud Ready</span>
+      </div>
+    </div>
+
+    <div id="billPaywall" class="paywall hide"></div>
+
+    <div id="billContent">
+      <div class="kpi-grid" id="billKpis"></div>
+
+      <!-- 1. Customer Business Profile + Logo Upload -->
+      <div class="card">
+        <h2>
+          <span>1. Your Business Profile &amp; Logo</span>
+          <span id="profileSyncStatus" class="badge ac">Not saved yet</span>
+        </h2>
+        <div class="logo-uploader">
+          <img id="bizLogoPreview" src="/static/logo.png" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
+          <div style="flex:1;min-width:200px">
+            <label for="bizLogoFile">Upload Customer Business Logo (PNG / JPG)</label>
+            <input id="bizLogoFile" type="file" accept="image/*">
+            <div class="mu" style="margin-top:4px">This logo automatically appears on top of every invoice PDF you generate.</div>
+          </div>
+          <button type="button" class="btn danger sm" id="removeBizLogo">Remove Logo</button>
+        </div>
+        <div class="grid">
+          <div><label>Business / Shop Name</label><input id="bName" type="text" placeholder="e.g. Sri Sai Traders"></div>
+          <div><label>GSTIN (optional)</label><input id="bGstin" type="text" placeholder="29ABCDE1234F1Z5"></div>
+          <div><label>Business Phone</label><input id="bPhone" type="text" placeholder="+91 98765 43210"></div>
+          <div><label>Business Address</label><input id="bAddr" type="text" placeholder="Street, City, State"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
+        </div>
+      </div>
+
+      <!-- 2. Saved Items & Prices Catalog -->
+      <div class="card">
+        <h2>
+          <span>2. Available Items &amp; Prices Catalog</span>
+          <span class="mu" id="catCount">0 items saved</span>
+        </h2>
+        <div class="grid">
+          <div style="grid-column:span 2"><label>Item / Service Name</label><input id="catName" type="text" placeholder="e.g. Consulting, Rice Bag 25kg, AC Service"></div>
+          <div><label>Unit Price (₹)</label><input id="catPrice" type="number" min="0" step="0.01" placeholder="500"></div>
+          <div><label>Default GST %</label>
+            <select id="catGst">
+              <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option>
+              <option value="18" selected>18%</option><option value="28">28%</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn sec" id="addCatBtn">+ Save Item to Catalog</button>
+        </div>
+        <div id="catalogList" class="catalog-list"></div>
+      </div>
+
+      <!-- 3. Invoice Builder -->
+      <div class="card">
+        <h2>3. Generate GST Invoice</h2>
+        <div class="grid">
+          <div><label>Invoice Number</label><input id="invNo" type="text"></div>
+          <div><label>Invoice Date</label><input id="invDate" type="date"></div>
+          <div><label>Customer / Client Name</label><input id="cName" type="text" placeholder="Client or Shop Name"></div>
+          <div><label>Customer Phone / GSTIN</label><input id="cPhone" type="text" placeholder="Optional"></div>
+          <div><label>GST Rate</label>
+            <select id="gstRate">
+              <option value="0">0% (No GST)</option><option value="5">5% GST</option><option value="12">12% GST</option>
+              <option value="18" selected>18% GST</option><option value="28">28% GST</option>
+            </select>
+          </div>
+          <div><label>Payment Status</label>
+            <select id="invStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option></select>
+          </div>
+        </div>
+
+        <div id="quickPickWrap" class="hide" style="margin-top:12px">
+          <label>Quick-Add from Your Catalog</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="quickPickSelect" style="flex:1;min-width:200px"></select>
+            <button type="button" class="btn sec sm" id="quickPickBtn">+ Add Selected Item</button>
+          </div>
+        </div>
+
+        <table class="bill-table">
+          <thead>
+            <tr>
+              <th style="width:45%">Item / Service Description</th>
+              <th class="num" style="width:15%">Qty</th>
+              <th class="num" style="width:18%">Rate (₹)</th>
+              <th class="num" style="width:16%">Amount</th>
+              <th style="width:6%"></th>
+            </tr>
+          </thead>
+          <tbody id="billItems"></tbody>
+        </table>
+
+        <div class="btn-row" style="margin-top:10px">
+          <button type="button" class="btn sec sm" id="addItemRow">+ Add Blank Row</button>
+        </div>
+
+        <div class="totals-box" id="billTotals"></div>
+
+        <div style="margin-top:12px">
+          <label>Notes / Payment Terms (optional)</label>
+          <input id="invNotes" type="text" placeholder="e.g. Thank you for your business! UPI accepted.">
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" id="saveInv">Save Invoice to Database</button>
+          <button type="button" class="btn sec" id="previewInv">Preview &amp; Print PDF</button>
+        </div>
+      </div>
+
+      <!-- 4. Saved Invoices -->
+      <div class="card">
+        <h2>Saved Invoices</h2>
+        <div id="invList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MONTHLY REPORT -->
+  <section id="rep" class="hide">
+    <div class="section-head">
+      <div>
+        <h1>Monthly Expenditure Report</h1>
+        <p>Analyze earnings, spending breakdown, savings rate, and export your data as CSV.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="mo" type="month" style="width:auto">
+        <button type="button" class="btn sec sm" id="exportCsv">Export CSV</button>
+      </div>
+    </div>
+    <div id="repout"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <span><strong>SSR Trade &amp; Money Manager</strong> · Educational market analytics, personal finance &amp; GST billing.</span>
+    <span>Market backtests are not investment advice. Customer data is stored securely in Supabase.</span>
+  </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ---- Supabase Config (Publishable key — safe for browser with RLS)
+var SUPABASE_URL = "https://zncyqvbb1wbdmwodtbod.supabase.co";
+var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
+var EMAIL_KEY = "tmm_user_email";
+var TRIAL_KEY = "ssr_trial_started_at";
+var TRIAL_DAYS = 90; // 3 months free use
+
+// Replace this with your Razorpay Payment Link once you're ready to charge fees!
+var UPGRADE_URL = "";
+var MONTHLY_FEE_LABEL = "₹149 / month";
+var YEARLY_FEE_LABEL = "₹1,299 / year";
+
+var sb = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
+
+// ---- Helpers
+var $ = function(i){ return document.getElementById(i); };
+var fmt = function(n){ return "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN"); };
+var f2 = function(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2); };
+var fmt2 = function(n){ return "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits:2, maximumFractionDigits:2 }); };
+var today = function(){ var d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tT); window._tT = setTimeout(function(){ el.classList.remove("show"); }, 2700);
+}
+
+// ---- Theme Toggle
 (function(){
-  const SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_rrCcHeBvzIacCG63lmxULw_M_F3TbEh";
-  const KEY = "tmm_user_email";
-  if (localStorage.getItem(KEY)) return;
-  const gate = document.getElementById("emailGate");
-  const form = document.getElementById("emailForm");
-  const input = document.getElementById("userEmail");
-  const msg = document.getElementById("emailMsg");
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  gate.style.display = "flex";
-  form.addEventListener("submit", async function(e){
-    e.preventDefault();
-    const email = input.value.trim().toLowerCase();
-    msg.textContent = "Saving...";
-    const { error } = await sb.from("user_emails").insert({ email });
-    if (error && error.code !== "23505") {
-      msg.textContent = "Could not save email. Please try again.";
+  var saved = localStorage.getItem("ssr_theme");
+  if(saved) document.documentElement.setAttribute("data-theme", saved);
+  $("themeBtn").onclick = function(){
+    var cur = document.documentElement.getAttribute("data-theme");
+    var isDark = cur === "dark" || (!cur && window.matchMedia("(prefers-color-scheme:dark)").matches);
+    var next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("ssr_theme", next);
+  };
+})();
+
+// ---- 90-Day Trial & Paywall Engine
+var trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
+
+function computeTrial(){
+  var startISO = trialState.startISO || localStorage.getItem(TRIAL_KEY);
+  if(!startISO){
+    startISO = new Date().toISOString();
+    localStorage.setItem(TRIAL_KEY, startISO);
+  }
+  trialState.startISO = startISO;
+  var now = Date.now();
+  var paidActive = trialState.plan === "pro" && (!trialState.paidUntil || new Date(trialState.paidUntil).getTime() > now);
+  var elapsedDays = Math.floor((now - new Date(startISO).getTime()) / (1000 * 60 * 60 * 24));
+  var left = Math.max(0, TRIAL_DAYS - elapsedDays);
+  trialState.daysLeft = left;
+  trialState.expired = !paidActive && left <= 0;
+  trialState.paidActive = paidActive;
+  renderTrialUI();
+}
+
+function buildPaywallHTML(featureName){
+  var upgradeBtn = UPGRADE_URL
+    ? '<a class="btn" href="'+esc(UPGRADE_URL)+'" target="_blank" rel="noopener">Upgrade Now</a>'
+    : '<button type="button" class="btn" onclick="toast(\'Payments are launching soon! Contact support to activate Pro.\')">Upgrade to Pro (Coming Soon)</button>';
+  return '<span class="badge wn">3-Month Free Trial Ended</span>'+
+    '<h2>Unlock '+esc(featureName)+'</h2>'+
+    '<p>Your 90-day free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
+    '<div class="plan-grid">'+
+      '<div class="plan-box"><div class="badge ac">Monthly</div><div class="plan-price">'+MONTHLY_FEE_LABEL+'</div><div class="mu">Full Nifty scans, GST billing, customer logo &amp; cloud catalog</div></div>'+
+      '<div class="plan-box featured"><div class="badge gr">Best Value · Yearly</div><div class="plan-price">'+YEARLY_FEE_LABEL+'</div><div class="mu">Save over 25% · Includes priority support &amp; monthly email reports</div></div>'+
+    '</div>'+
+    '<div class="btn-row" style="justify-content:center">'+upgradeBtn+
+    '<button type="button" class="btn sec" onclick="switchTab(\'fin\')">Go to Free Money Tracker</button></div>';
+}
+
+function renderTrialUI(){
+  var topB = $("trialTopBadge"), sugB = $("sugTrialBadge"), billB = $("billTrialBadge");
+  if(trialState.paidActive){
+    topB.textContent = "Pro Active"; topB.className = "badge gr";
+    sugB.textContent = "Pro Active"; sugB.className = "badge gr";
+    billB.textContent = "Pro Active"; billB.className = "badge gr";
+  } else if(trialState.expired){
+    topB.textContent = "Trial Ended"; topB.className = "badge rd";
+    sugB.textContent = "Upgrade Required"; sugB.className = "badge rd";
+    billB.textContent = "Upgrade Required"; billB.className = "badge rd";
+  } else {
+    var txt = "Free Trial: " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left";
+    var cls = trialState.daysLeft <= 14 ? "badge wn" : "badge gr";
+    topB.textContent = txt; topB.className = cls;
+    sugB.textContent = txt; sugB.className = cls;
+    billB.textContent = txt; billB.className = cls;
+  }
+  topB.classList.remove("hide");
+
+  $("sugPaywall").innerHTML = buildPaywallHTML("Intraday Trade Suggestions");
+  $("billPaywall").innerHTML = buildPaywallHTML("Business Billing & GST Invoices");
+  $("sugPaywall").classList.toggle("hide", !trialState.expired);
+  $("sugContent").classList.toggle("hide", trialState.expired);
+  $("billPaywall").classList.toggle("hide", !trialState.expired);
+  $("billContent").classList.toggle("hide", trialState.expired);
+}
+
+async function fetchTrialFromSupabase(email){
+  if(!sb || !email) return;
+  try {
+    var res = await sb.from("user_emails").select("trial_started_at,plan,paid_until").eq("email", email).maybeSingle();
+    if(!res.error && res.data){
+      if(res.data.trial_started_at){
+        trialState.startISO = res.data.trial_started_at;
+        localStorage.setItem(TRIAL_KEY, res.data.trial_started_at);
+      }
+      trialState.plan = res.data.plan || "trial";
+      trialState.paidUntil = res.data.paid_until || null;
+      computeTrial();
+    }
+  } catch(e) {}
+}
+
+// ---- Email Gate
+function updateUserHeader(){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(em){
+    $("userEmailLabel").textContent = em;
+    $("userPill").classList.remove("hide");
+    $("switchEmailBtn").classList.remove("hide");
+    computeTrial();
+    fetchTrialFromSupabase(em);
+  }
+}
+function showEmailGate(){
+  $("emailMsg").textContent = "";
+  $("userEmail").value = localStorage.getItem(EMAIL_KEY) || "";
+  $("emailGate").style.display = "flex";
+}
+$("switchEmailBtn").onclick = showEmailGate;
+
+$("emailForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  var email = $("userEmail").value.trim().toLowerCase();
+  if(!email) return;
+  $("emailMsg").textContent = "Setting up your account...";
+  if(sb){
+    var res = await sb.from("user_emails").insert({ email: email });
+    if(res.error && res.error.code !== "23505"){
+      $("emailMsg").textContent = "Could not save email: " + res.error.message;
       return;
     }
-    localStorage.setItem(KEY, email);
-    gate.style.display = "none";
-  });
-})();
-</script>
-<main>
-<h1>Trade &amp; Money Manager <span class="mu">prototype</span></h1>
-<nav>
-<button data-t="sug" class="on">Suggestions</button>
-<button data-t="calc">Calculator</button>
-<button data-t="fin">Money tracker</button>
-<button data-t="rep">Monthly report</button>
-</nav>
+  }
+  localStorage.setItem(EMAIL_KEY, email);
+  if(!localStorage.getItem(TRIAL_KEY)) localStorage.setItem(TRIAL_KEY, new Date().toISOString());
+  $("emailGate").style.display = "none";
+  updateUserHeader();
+  toast("Welcome! Your 90-day free trial is active.");
+});
 
-<section id="sug">
-<div class="card"><h2>Intraday suggestions</h2>
-<div class="grid">
-<div><label>Amount to invest (₹)</label><input id="sc" type="number" value="50000"></div>
-<div><label>Risk per trade (%)</label><input id="sr" type="number" step="0.1" value="1"></div>
-<div><label>Max loss per day (₹)</label><input id="sd" type="number" value="1500"></div>
-<div><label>Reward : risk</label><input id="sw" type="number" step="0.1" value="2"></div>
-<div><label>Your own stop % (optional)</label><input id="sp" type="number" step="0.1" placeholder="auto (ATR)"></div>
-</div>
-<button class="btn" id="go">Scan stocks</button>
-<div id="sout" style="margin-top:12px"></div></div>
-<p class="mu">Win rates come from backtests on recent data, so they are not guaranteed. No strategy can promise 80% profitable trades. Not investment advice.</p>
-</section>
-<section id="calc" class="hide">
-<div class="card">
-<h2>Intraday position &amp; stop-loss</h2>
-<div class="grid">
-<div><label>Capital (₹)</label><input id="cap" type="number" value="50000"></div>
-<div><label>Risk per trade (%)</label><input id="rp" type="number" step="0.1" value="1"></div>
-<div><label>Max loss per day (₹)</label><input id="dl" type="number" value="1500"></div>
-<div><label>Side</label><select id="side"><option value="L">Buy (long)</option><option value="S">Sell (short)</option></select></div>
-<div><label>Entry price (₹)</label><input id="en" type="number" step="0.05" value="500"></div>
-<div><label>ATR (₹, from your chart)</label><input id="atr" type="number" step="0.05" value="6"></div>
-<div><label>ATR multiplier</label><input id="am" type="number" step="0.1" value="1.5"></div>
-<div><label>Reward : risk</label><input id="rr" type="number" step="0.1" value="2"></div>
-<div><label>Your own stop (optional)</label><input id="us" type="number" step="0.05" placeholder="leave blank"></div>
-<div><label>Trades already lost today (₹)</label><input id="lt" type="number" value="0"></div>
-</div>
-<div id="out"></div>
-</div>
-<p class="mu">Educational calculator only. It does not predict winners and no strategy can guarantee profit. Intraday trading carries a high risk of loss.</p>
-</section>
-
-<section id="fin" class="hide">
-<div class="card">
-<h2>Add today’s entry</h2>
-<div class="grid">
-<div><label>Type</label><select id="ty"><option value="e">Spent</option><option value="i">Earned</option></select></div>
-<div><label>Amount (₹)</label><input id="am2" type="number"></div>
-<div><label>Category</label><select id="ct"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Entertainment</option><option>Salary</option><option>Trading P/L</option><option>Other</option></select></div>
-<div><label>Date</label><input id="dt" type="date"></div>
-<div style="grid-column:1/-1"><label>Note</label><input id="nt" type="text" placeholder="optional"></div>
-</div>
-<button class="btn" id="add">Add entry</button>
-</div>
-<div class="card"><h2>Today</h2><div id="today"></div></div>
-<div class="card"><h2>Recent entries</h2><div id="list"></div></div>
-</section>
-
-<section id="rep" class="hide">
-<div class="card">
-<label>Month</label><input id="mo" type="month">
-<div id="repout" style="margin-top:12px"></div>
-</div>
-<p class="mu">Reports are generated here on demand. Automatic emailed reports need a backend (scheduled job + email service), which is the next step.</p>
-</section>
-</main>
-<script>
-var $=function(i){return document.getElementById(i)};
-var fmt=function(n){return "₹"+Math.round(n).toLocaleString("en-IN")};
-var f2=function(n){return (Math.round(n*100)/100).toFixed(2)};
-
-// tabs
-document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
- document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
- ["sug","calc","fin","rep"].forEach(function(s){$(s).classList.toggle("hide",s!==b.dataset.t)});
- if(b.dataset.t==="rep")report(); if(b.dataset.t==="fin")renderFin();
-}});
-
-// ---- calculator
-function calc(){
- var cap=+$("cap").value,rp=+$("rp").value,dl=+$("dl").value,en=+$("en").value,atr=+$("atr").value,
- am=+$("am").value,rr=+$("rr").value,us=$("us").value===""?null:+$("us").value,lt=+$("lt").value,long=$("side").value==="L";
- var o=$("out");
- if(!(cap>0&&en>0&&rp>0)){o.innerHTML="";return}
- var sugg=long?en-am*atr:en+am*atr, stop=us!==null?us:sugg, w=[];
- var perShare=Math.abs(en-stop);
- if(!(perShare>0)){o.innerHTML='<div class="warn">Stop must differ from entry.</div>';return}
- if(long&&stop>=en)w.push("For a buy, the stop should be below entry.");
- if(!long&&stop<=en)w.push("For a sell, the stop should be above entry.");
- var remain=Math.max(0,dl-lt), riskAmt=Math.min(cap*rp/100,remain);
- var qty=Math.floor(riskAmt/perShare);
- var maxByCap=Math.floor(cap/en);
- if(qty>maxByCap){qty=maxByCap;w.push("Quantity capped by your capital (no leverage assumed).")}
- if(remain<=0)w.push("Daily loss limit reached. Stop trading for today.");
- if(qty<1&&remain>0)w.push("Risk budget is too small for even 1 share at this stop distance.");
- var tgt=long?en+rr*perShare:en-rr*perShare, loss=qty*perShare, gain=loss*rr;
- var h='';
- function kv(a,b,c){h+='<div class="kv"><span>'+a+'</span><b class="'+(c||"")+'">'+b+'</b></div>'}
- kv("Suggested stop (ATR-based)",f2(sugg));
- kv("Stop used",f2(stop)+(us!==null?" (yours)":""));
- kv("Distance per share",f2(perShare)+" ("+f2(perShare/en*100)+"%)");
- kv("Quantity",qty);
- kv("Position value",fmt(qty*en));
- kv("Target ("+rr+"R)",f2(tgt),"gr");
- kv("Max loss if stopped out","−"+fmt(loss),"rd");
- kv("Gain if target hit","+"+fmt(gain),"gr");
- kv("Break-even win rate",f2(100/(1+rr))+"%");
- kv("Daily loss budget left",fmt(remain));
- w.forEach(function(t){h+='<div class="warn">'+t+'</div>'});
- o.innerHTML=h;
+if(!localStorage.getItem(EMAIL_KEY)){
+  showEmailGate();
+} else {
+  updateUserHeader();
 }
-["cap","rp","dl","side","en","atr","am","rr","us","lt"].forEach(function(i){$(i).oninput=calc;$(i).onchange=calc});
+
+// ---- Tabs
+function switchTab(tab){
+  document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x.dataset.t === tab); });
+  ["sug","calc","fin","bill","rep"].forEach(function(s){ $(s).classList.toggle("hide", s !== tab); });
+  if(tab === "rep") report();
+  if(tab === "fin") renderFin();
+  if(tab === "bill") renderBills();
+}
+document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ switchTab(b.dataset.t); }; });
+$("goBillBtn").onclick = function(){ switchTab("bill"); };
+
+// ---- Calculator
+function calc(){
+  var cap=+$("cap").value, rp=+$("rp").value, dl=+$("dl").value, en=+$("en").value, atr=+$("atr").value,
+      am=+$("am").value, rr=+$("rr").value, us=$("us").value===""?null:+$("us").value, lt=+$("lt").value,
+      long=$("side").value==="L";
+  var o=$("out");
+  if(!(cap>0&&en>0&&rp>0)){ o.innerHTML='<span class="mu">Enter capital, risk %, and entry price to calculate.</span>'; return; }
+  var sugg=long?en-am*atr:en+am*atr, stop=us!==null?us:sugg, w=[];
+  var perShare=Math.abs(en-stop);
+  if(!(perShare>0)){ o.innerHTML='<div class="warn">Stop must differ from entry price.</div>'; return; }
+  if(long&&stop>=en) w.push("For a Buy (Long), stop should be below entry.");
+  if(!long&&stop<=en) w.push("For a Sell (Short), stop should be above entry.");
+  var remain=Math.max(0,dl-lt), riskAmt=Math.min(cap*rp/100,remain);
+  var qty=Math.floor(riskAmt/perShare), maxByCap=Math.floor(cap/en);
+  if(qty>maxByCap){ qty=maxByCap; w.push("Quantity capped by your capital (no leverage assumed)."); }
+  if(remain<=0) w.push("Daily loss limit reached. Consider stopping for today.");
+  if(qty<1&&remain>0) w.push("Risk budget is too small for even 1 share at this stop distance.");
+  var tgt=long?en+rr*perShare:en-rr*perShare, loss=qty*perShare, gain=loss*rr;
+  var h="";
+  function kv(a,b,c){ h+='<div class="kv"><span>'+a+'</span><b class="'+(c||"")+'">'+b+'</b></div>'; }
+  kv("Suggested stop (ATR-based)", f2(sugg));
+  kv("Stop used", f2(stop)+(us!==null?" (custom)":""));
+  kv("Distance per share", f2(perShare)+" ("+f2(perShare/en*100)+"%)");
+  kv("Quantity", qty);
+  kv("Position value", fmt(qty*en));
+  kv("Target ("+rr+"R)", f2(tgt), "gr");
+  kv("Max loss if stopped out", "−"+fmt(loss), "rd");
+  kv("Gain if target hit", "+"+fmt(gain), "gr");
+  kv("Break-even win rate", f2(100/(1+rr))+"%");
+  kv("Daily loss budget left", fmt(remain));
+  w.forEach(function(t){ h+='<div class="warn">'+t+'</div>'; });
+  o.innerHTML=h;
+}
+["cap","rp","dl","side","en","atr","am","rr","us","lt"].forEach(function(i){ $(i).oninput=calc; $(i).onchange=calc; });
 calc();
 
-// ---- finance
-var KEY="tm_entries_v1",mem=[];
-function load(){try{var r=localStorage.getItem(KEY);mem=r?JSON.parse(r):[]}catch(e){mem=mem||[]}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+// ---- Money Tracker (localStorage + Supabase Sync)
+var KEY="tm_entries_v1", mem=[];
+function load(){ try{ var r=localStorage.getItem(KEY); mem=r?JSON.parse(r):[]; }catch(e){ mem=mem||[]; } }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} }
 load();
-var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-$("dt").value=today();$("mo").value=today().slice(0,7);
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-$("add").onclick=function(){
- var a=+$("am2").value;if(!(a>0))return;
- mem.push({id:Date.now(),t:$("ty").value,a:a,c:$("ct").value,n:$("nt").value,d:$("dt").value||today()});
- save();$("am2").value="";$("nt").value="";renderFin();
-};
-function sums(list){var i=0,e=0;list.forEach(function(x){if(x.t==="i")i+=x.a;else e+=x.a});return{i:i,e:e}}
-function renderFin(){
- var t=mem.filter(function(x){return x.d===today()}),s=sums(t);
- $("today").innerHTML='<div class="kv"><span>Earned</span><b class="gr">'+fmt(s.i)+'</b></div><div class="kv"><span>Spent</span><b class="rd">'+fmt(s.e)+'</b></div><div class="kv"><span>Net</span><b>'+fmt(s.i-s.e)+'</b></div>';
- var l=mem.slice().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id}).slice(0,25);
- $("list").innerHTML=l.length?l.map(function(x){return '<div class="row"><span>'+esc(x.d)+' · '+esc(x.c)+(x.n?' · <span class="mu">'+esc(x.n)+'</span>':'')+'</span><span><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b> <button class="btn s" data-id="'+x.id+'">✕</button></span></div>'}).join(""):'<span class="mu">No entries yet.</span>';
- document.querySelectorAll("#list button").forEach(function(b){b.onclick=function(){mem=mem.filter(function(x){return x.id!=b.dataset.id});save();renderFin()}});
-}
-renderFin();
+$("dt").value=today(); $("mo").value=today().slice(0,7);
 
-// ---- report
+function setSync(text, cls){ var b=$("syncBadge"); b.textContent=text; b.className="badge "+cls; }
+async function syncEntryToSupabase(entry){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(!sb || !em) return;
+  setSync("Syncing…", "wn");
+  try {
+    var res = await sb.from("money_entries").insert({
+      user_email: em, entry_date: entry.d, type: entry.t,
+      category: entry.c, amount: Number(entry.a), note: entry.n || ""
+    });
+    setSync(res.error ? "Saved locally" : "Cloud synced", res.error ? "wn" : "gr");
+  } catch(e) { setSync("Saved locally", "wn"); }
+}
+
+$("add").onclick=function(){
+  var a=+$("am2").value;
+  if(!(a>0)){ toast("Enter a valid amount."); return; }
+  var entry={id:Date.now(),t:$("ty").value,a:a,c:$("ct").value,n:$("nt").value.trim(),d:$("dt").value||today()};
+  mem.push(entry); save(); syncEntryToSupabase(entry);
+  $("am2").value=""; $("nt").value=""; renderFin(); toast("Entry added.");
+};
+function sums(list){ var i=0,e=0; list.forEach(function(x){ if(x.t==="i")i+=x.a; else e+=x.a; }); return{i:i,e:e}; }
+function renderFin(){
+  var t=mem.filter(function(x){ return x.d===today(); }), s=sums(t);
+  var curM=today().slice(0,7), ms=sums(mem.filter(function(x){ return x.d.slice(0,7)===curM; }));
+  var pendingBills = invoices.filter(function(v){ return v.status==="Pending"; });
+  var pendSum = pendingBills.reduce(function(acc,v){ return acc+v.grand; }, 0);
+  $("finKpis").innerHTML =
+    '<div class="kpi"><div class="lbl">This Month Earned</div><div class="val gr">'+fmt(ms.i)+'</div><div class="sub">'+curM+'</div></div>'+
+    '<div class="kpi"><div class="lbl">This Month Spent</div><div class="val rd">'+fmt(ms.e)+'</div><div class="sub">'+curM+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Net Savings</div><div class="val '+(ms.i-ms.e<0?'rd':'gr')+'">'+fmt(ms.i-ms.e)+'</div><div class="sub">Earned minus spent</div></div>'+
+    '<div class="kpi"><div class="lbl">Pending Bills</div><div class="val" style="color:var(--wn)">'+fmt(pendSum)+'</div><div class="sub">'+pendingBills.length+' unpaid invoice'+(pendingBills.length===1?'':'s')+'</div></div>';
+
+  $("today").innerHTML =
+    '<div class="kv"><span>Earned today</span><b class="gr">'+fmt(s.i)+'</b></div>'+
+    '<div class="kv"><span>Spent today</span><b class="rd">'+fmt(s.e)+'</b></div>'+
+    '<div class="kv"><span>Net today</span><b>'+fmt(s.i-s.e)+'</b></div>';
+
+  var l=mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; }).slice(0,40);
+  $("list").innerHTML=l.length?l.map(function(x){
+    return '<div class="row"><div><strong>'+esc(x.c)+'</strong> <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
+           '<div style="display:flex;align-items:center;gap:10px"><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b>'+
+           '<button class="btn danger sm" data-id="'+x.id+'">Delete</button></div></div>';
+  }).join(""):'<span class="mu">No entries yet. Add your first income or expense above.</span>';
+
+  document.querySelectorAll("#list button").forEach(function(b){
+    b.onclick=function(){ mem=mem.filter(function(x){ return x.id!=b.dataset.id; }); save(); renderFin(); toast("Entry removed."); };
+  });
+}
+
+// ---- Business Profile, Customer Logo Upload, Item Catalog & Invoices
+var BIZ_KEY="ssr_biz_profile_v2", CAT_KEY="ssr_biz_catalog_v1", INV_KEY="ssr_invoices_v2";
+var biz = {}, catalog = [], invoices = [], draftItems = [{desc:"", qty:1, rate:0}];
+try{ biz = JSON.parse(localStorage.getItem(BIZ_KEY) || "{}"); }catch(e){ biz = {}; }
+try{ catalog = JSON.parse(localStorage.getItem(CAT_KEY) || "[]"); }catch(e){ catalog = []; }
+try{ invoices = JSON.parse(localStorage.getItem(INV_KEY) || "[]"); }catch(e){ invoices = []; }
+
+function setBillSync(text, cls){ var b=$("billSyncBadge"); b.textContent=text; b.className="badge "+cls; }
+function persistBiz(){
+  biz.name = $("bName").value.trim();
+  biz.gstin = $("bGstin").value.trim();
+  biz.phone = $("bPhone").value.trim();
+  biz.addr = $("bAddr").value.trim();
+  try{ localStorage.setItem(BIZ_KEY, JSON.stringify(biz)); }catch(e){}
+}
+function updateBizLogoPreview(){
+  var img = $("bizLogoPreview");
+  img.src = biz.logoUrl || "/static/logo.png";
+  img.style.display = "block";
+}
+function saveCatalog(){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); }catch(e){} }
+function saveInvoices(){ try{ localStorage.setItem(INV_KEY, JSON.stringify(invoices)); }catch(e){} }
+function nextInvNo(){ return "INV-" + new Date().getFullYear() + "-" + String(invoices.length + 1).padStart(3,"0"); }
+
+$("bName").value = biz.name || "";
+$("bGstin").value = biz.gstin || "";
+$("bPhone").value = biz.phone || "";
+$("bAddr").value = biz.addr || "";
+$("invNo").value = nextInvNo();
+$("invDate").value = today();
+updateBizLogoPreview();
+if(biz.name) { $("profileSyncStatus").textContent = "Saved"; $("profileSyncStatus").className = "badge gr"; }
+
+// Resize & compress uploaded logo so it stays crisp and lightweight
+function readAndResizeImage(file, maxSize, cb){
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var img = new Image();
+    img.onload = function(){
+      var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      var canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL("image/png"), canvas);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+$("bizLogoFile").onchange = function(){
+  var file = this.files && this.files[0];
+  if(!file) return;
+  readAndResizeImage(file, 360, async function(dataUrl, canvas){
+    // Show immediately in preview
+    biz.logoUrl = dataUrl;
+    updateBizLogoPreview();
+    persistBiz();
+    toast("Logo loaded! Click 'Save Business Profile' to sync.");
+
+    // Also try uploading to Supabase Storage bucket 'business-logos'
+    var em = localStorage.getItem(EMAIL_KEY);
+    if(sb && em && canvas.toBlob){
+      canvas.toBlob(async function(blob){
+        try {
+          var safeName = em.replace(/[^a-z0-9]/gi, "_") + "_" + Date.now() + ".png";
+          var up = await sb.storage.from("business-logos").upload(safeName, blob, { contentType:"image/png", upsert:true });
+          if(!up.error){
+            var pub = sb.storage.from("business-logos").getPublicUrl(safeName);
+            if(pub && pub.data && pub.data.publicUrl){
+              biz.logoUrl = pub.data.publicUrl;
+              persistBiz();
+              toast("Logo uploaded to cloud storage!");
+            }
+          }
+        } catch(e){}
+      }, "image/png");
+    }
+  });
+};
+
+$("removeBizLogo").onclick = function(){
+  biz.logoUrl = "";
+  $("bizLogoFile").value = "";
+  persistBiz();
+  updateBizLogoPreview();
+  toast("Logo removed.");
+};
+
+$("saveBizBtn").onclick = async function(){
+  persistBiz();
+  if(!biz.name){ toast("Enter your Business / Shop Name first."); return; }
+  $("profileSyncStatus").textContent = "Saving…";
+  $("profileSyncStatus").className = "badge wn";
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(sb && em){
+    try {
+      var res = await sb.from("business_profiles").upsert({
+        user_email: em,
+        business_name: biz.name,
+        gstin: biz.gstin,
+        phone: biz.phone,
+        address: biz.addr,
+        logo_url: biz.logoUrl || "",
+        updated_at: new Date().toISOString()
+      });
+      if(res.error){
+        $("profileSyncStatus").textContent = "Saved locally";
+        $("profileSyncStatus").className = "badge wn";
+        setBillSync("Local Mode", "wn");
+      } else {
+        $("profileSyncStatus").textContent = "Cloud Synced";
+        $("profileSyncStatus").className = "badge gr";
+        setBillSync("Cloud Synced", "gr");
+      }
+    } catch(e) {
+      $("profileSyncStatus").textContent = "Saved locally";
+      $("profileSyncStatus").className = "badge wn";
+    }
+  } else {
+    $("profileSyncStatus").textContent = "Saved locally";
+    $("profileSyncStatus").className = "badge gr";
+  }
+  toast("Business profile saved!");
+};
+
+// Catalog Items & Prices
+function renderCatalog(){
+  $("catCount").textContent = catalog.length + " item" + (catalog.length === 1 ? "" : "s") + " saved";
+  $("catalogList").innerHTML = catalog.length ? catalog.map(function(it){
+    return '<div class="cat-item">'+
+      '<div><strong>'+esc(it.name)+'</strong> <span class="badge ac">GST '+it.gst+'%</span><div class="mu">Unit Price: '+fmt2(it.price)+'</div></div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+        '<button type="button" class="btn sm ok" data-usecat="'+it.id+'">+ Add to Bill</button>'+
+        '<button type="button" class="btn sm danger" data-delcat="'+it.id+'">Delete</button>'+
+      '</div></div>';
+  }).join("") : '<div class="mu" style="margin-top:8px">No items saved yet. Add the products or services you sell above.</div>';
+
+  $("quickPickWrap").classList.toggle("hide", catalog.length === 0);
+  if(catalog.length){
+    $("quickPickSelect").innerHTML = catalog.map(function(it){
+      return '<option value="'+it.id+'">'+esc(it.name)+' — '+fmt2(it.price)+' (GST '+it.gst+'%)</option>';
+    }).join("");
+  }
+
+  document.querySelectorAll("[data-usecat]").forEach(function(b){
+    b.onclick = function(){
+      var it = catalog.find(function(x){ return x.id == b.dataset.usecat; });
+      if(it) addCatalogItemToDraft(it);
+    };
+  });
+  document.querySelectorAll("[data-delcat]").forEach(function(b){
+    b.onclick = function(){
+      catalog = catalog.filter(function(x){ return x.id != b.dataset.delcat; });
+      saveCatalog(); renderCatalog(); toast("Item removed.");
+    };
+  });
+}
+
+function addCatalogItemToDraft(it){
+  if(draftItems.length === 1 && !draftItems[0].desc && !(Number(draftItems[0].rate) > 0)){
+    draftItems[0] = { desc: it.name, qty: 1, rate: Number(it.price) };
+  } else {
+    draftItems.push({ desc: it.name, qty: 1, rate: Number(it.price) });
+  }
+  $("gstRate").value = String(it.gst);
+  renderBillItems();
+  toast("Added '" + it.name + "' to invoice.");
+}
+$("quickPickBtn").onclick = function(){
+  var id = $("quickPickSelect").value;
+  var it = catalog.find(function(x){ return x.id == id; });
+  if(it) addCatalogItemToDraft(it);
+};
+
+$("addCatBtn").onclick = async function(){
+  var name = $("catName").value.trim();
+  var price = Number($("catPrice").value);
+  var gst = Number($("catGst").value) || 0;
+  if(!name || !(price >= 0)){ toast("Enter an item name and valid price."); return; }
+  var item = { id: Date.now(), name: name, price: price, gst: gst };
+  catalog.unshift(item);
+  saveCatalog();
+  $("catName").value = ""; $("catPrice").value = "";
+  renderCatalog();
+  toast("Saved '" + name + "' to catalog!");
+
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(sb && em){
+    try {
+      var res = await sb.from("business_items").insert({
+        user_email: em, item_name: name, unit_price: price, default_gst: gst
+      });
+      setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
+    } catch(e){}
+  }
+};
+
+// Invoice Builder
+function calcBill(){
+  var sub = draftItems.reduce(function(acc,it){ return acc + (Number(it.qty)||0)*(Number(it.rate)||0); }, 0);
+  var gstPct = Number($("gstRate").value) || 0;
+  var tax = sub * gstPct / 100;
+  return { sub:sub, gstPct:gstPct, tax:tax, halfTax:tax/2, grand:sub+tax };
+}
+function renderBillItems(){
+  $("billItems").innerHTML = draftItems.map(function(it, idx){
+    var amt = (Number(it.qty)||0)*(Number(it.rate)||0);
+    return '<tr>'+
+      '<td><input type="text" data-i="'+idx+'" data-f="desc" value="'+esc(it.desc)+'" placeholder="Product or service"></td>'+
+      '<td><input type="number" min="0" step="any" data-i="'+idx+'" data-f="qty" value="'+esc(it.qty)+'" style="text-align:right"></td>'+
+      '<td><input type="number" min="0" step="any" data-i="'+idx+'" data-f="rate" value="'+esc(it.rate)+'" style="text-align:right"></td>'+
+      '<td class="num"><b>'+fmt2(amt)+'</b></td>'+
+      '<td><button type="button" class="btn danger sm" data-del="'+idx+'">✕</button></td>'+
+    '</tr>';
+  }).join("");
+
+  $("billItems").querySelectorAll("input").forEach(function(inp){
+    inp.oninput = function(){
+      var i=+inp.dataset.i, f=inp.dataset.f;
+      draftItems[i][f] = f==="desc" ? inp.value : Number(inp.value);
+      var rowAmt = (Number(draftItems[i].qty)||0)*(Number(draftItems[i].rate)||0);
+      inp.closest("tr").querySelector("td.num b").textContent = fmt2(rowAmt);
+      renderBillTotals();
+    };
+  });
+  $("billItems").querySelectorAll("button[data-del]").forEach(function(b){
+    b.onclick = function(){
+      if(draftItems.length === 1){ draftItems[0] = {desc:"", qty:1, rate:0}; }
+      else { draftItems.splice(+b.dataset.del, 1); }
+      renderBillItems(); renderBillTotals();
+    };
+  });
+  renderBillTotals();
+}
+function renderBillTotals(){
+  var t = calcBill();
+  var h = '<div class="kv"><span>Subtotal</span><b>'+fmt2(t.sub)+'</b></div>';
+  if(t.gstPct > 0){
+    h += '<div class="kv"><span>CGST ('+(t.gstPct/2)+'%)</span><b>'+fmt2(t.halfTax)+'</b></div>';
+    h += '<div class="kv"><span>SGST ('+(t.gstPct/2)+'%)</span><b>'+fmt2(t.halfTax)+'</b></div>';
+  }
+  h += '<div class="kv grand"><span>Grand Total</span><b>'+fmt2(t.grand)+'</b></div>';
+  $("billTotals").innerHTML = h;
+}
+$("addItemRow").onclick = function(){ draftItems.push({desc:"", qty:1, rate:0}); renderBillItems(); };
+$("gstRate").onchange = renderBillTotals;
+
+function buildInvoiceObj(){
+  persistBiz();
+  var t = calcBill();
+  var cleanItems = draftItems.filter(function(it){ return it.desc.trim() || Number(it.rate)>0; });
+  return {
+    id: Date.now(),
+    invNo: $("invNo").value.trim() || nextInvNo(),
+    date: $("invDate").value || today(),
+    biz: Object.assign({}, biz),
+    customer: $("cName").value.trim() || "Walk-in Customer",
+    cPhone: $("cPhone").value.trim(),
+    status: $("invStatus").value,
+    notes: $("invNotes").value.trim(),
+    items: cleanItems,
+    sub: t.sub, gstPct: t.gstPct, tax: t.tax, halfTax: t.halfTax, grand: t.grand,
+    recordedInFin: false
+  };
+}
+
+function openInvoicePreview(inv){
+  var logoSrc = (inv.biz && inv.biz.logoUrl) ? inv.biz.logoUrl : "/static/logo.png";
+  var rows = inv.items.map(function(it){
+    var amt = (Number(it.qty)||0)*(Number(it.rate)||0);
+    return '<tr><td>'+esc(it.desc||"Item")+'</td><td class="num">'+esc(it.qty)+'</td><td class="num">'+fmt2(it.rate)+'</td><td class="num"><b>'+fmt2(amt)+'</b></td></tr>';
+  }).join("") || '<tr><td colspan="4" style="color:#64748b">No line items</td></tr>';
+
+  $("invPrintBody").innerHTML =
+    '<div class="inv-head">'+
+      '<div class="inv-brand">'+
+        '<img src="'+esc(logoSrc)+'" alt="Business Logo" onerror="this.style.display=\'none\'">'+
+        '<div><div style="font-size:18px;font-weight:800">'+esc((inv.biz && inv.biz.name) || "Business Invoice")+'</div>'+
+        (inv.biz && inv.biz.gstin?'<div style="font-size:12px;color:#475569">GSTIN: '+esc(inv.biz.gstin)+'</div>':'')+
+        (inv.biz && inv.biz.addr?'<div style="font-size:12px;color:#475569">'+esc(inv.biz.addr)+'</div>':'')+
+        (inv.biz && inv.biz.phone?'<div style="font-size:12px;color:#475569">'+esc(inv.biz.phone)+'</div>':'')+
+      '</div></div>'+
+      '<div style="text-align:right">'+
+        '<div style="font-size:12px;font-weight:700;color:#2563eb;text-transform:uppercase">Tax Invoice</div>'+
+        '<div style="font-size:16px;font-weight:800">'+esc(inv.invNo)+'</div>'+
+        '<div style="font-size:12px;color:#475569">Date: '+esc(inv.date)+'</div>'+
+        '<div style="margin-top:4px"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:'+(inv.status==="Paid"?"#d1fae5;color:#065f46":"#fef3c7;color:#92400e")+'">'+esc(inv.status)+'</span></div>'+
+      '</div>'+
+    '</div>'+
+    '<div style="margin-bottom:12px"><div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700">Billed To</div>'+
+    '<div style="font-weight:700;font-size:15px">'+esc(inv.customer)+'</div>'+
+    (inv.cPhone?'<div style="font-size:12.5px;color:#475569">'+esc(inv.cPhone)+'</div>':'')+'</div>'+
+    '<table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div style="max-width:260px;margin-left:auto;font-size:13.5px">'+
+      '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Subtotal</span><b>'+fmt2(inv.sub)+'</b></div>'+
+      (inv.gstPct>0?'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>CGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>'+
+                    '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>SGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>':'')+
+      '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0f172a;margin-top:6px;font-size:16px;font-weight:800"><span>Grand Total</span><span>'+fmt2(inv.grand)+'</span></div>'+
+    '</div>'+
+    (inv.notes?'<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569"><b>Notes:</b> '+esc(inv.notes)+'</div>':'')+
+    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">Generated with SSR Trade &amp; Money Manager</div>';
+
+  $("invModal").style.display = "flex";
+}
+$("invClose").onclick = function(){ $("invModal").style.display = "none"; };
+$("invPrintBtn").onclick = function(){ window.print(); };
+$("previewInv").onclick = function(){ openInvoicePreview(buildInvoiceObj()); };
+
+$("saveInv").onclick = async function(){
+  var inv = buildInvoiceObj();
+  if(!(inv.grand > 0)){ toast("Add at least one item with a rate."); return; }
+  invoices.unshift(inv);
+  saveInvoices();
+
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(sb && em){
+    try {
+      var res = await sb.from("invoices").insert({
+        user_email: em,
+        invoice_no: inv.invNo,
+        invoice_date: inv.date,
+        customer_name: inv.customer,
+        customer_phone: inv.cPhone,
+        items_json: inv.items,
+        subtotal: inv.sub,
+        gst_rate: inv.gstPct,
+        gst_amount: inv.tax,
+        grand_total: inv.grand,
+        status: inv.status,
+        notes: inv.notes
+      });
+      setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
+    } catch(e){}
+  }
+
+  draftItems = [{desc:"", qty:1, rate:0}];
+  $("cName").value = ""; $("cPhone").value = ""; $("invNotes").value = "";
+  $("invNo").value = nextInvNo();
+  renderBillItems();
+  renderBills();
+  toast("Invoice " + inv.invNo + " saved!");
+};
+
+function renderBills(){
+  var paid = invoices.filter(function(v){ return v.status==="Paid"; });
+  var pend = invoices.filter(function(v){ return v.status==="Pending"; });
+  var paidSum = paid.reduce(function(a,v){ return a+v.grand; }, 0);
+  var pendSum = pend.reduce(function(a,v){ return a+v.grand; }, 0);
+  var gstSum = invoices.reduce(function(a,v){ return a+v.tax; }, 0);
+
+  $("billKpis").innerHTML =
+    '<div class="kpi"><div class="lbl">Total Paid</div><div class="val gr">'+fmt(paidSum)+'</div><div class="sub">'+paid.length+' invoices</div></div>'+
+    '<div class="kpi"><div class="lbl">Total Pending</div><div class="val" style="color:var(--wn)">'+fmt(pendSum)+'</div><div class="sub">'+pend.length+' invoices</div></div>'+
+    '<div class="kpi"><div class="lbl">Total GST Collected</div><div class="val" style="color:var(--ac)">'+fmt(gstSum)+'</div><div class="sub">Across all saved bills</div></div>'+
+    '<div class="kpi"><div class="lbl">Catalog Items</div><div class="val">'+catalog.length+'</div><div class="sub">Ready for 1-click billing</div></div>';
+
+  $("invList").innerHTML = invoices.length ? invoices.map(function(v){
+    return '<div class="row">'+
+      '<div><strong>'+esc(v.invNo)+'</strong> · '+esc(v.customer)+' <span class="badge '+(v.status==="Paid"?"gr":"wn")+'">'+esc(v.status)+'</span>'+
+      '<div class="mu">'+esc(v.date)+' · GST '+v.gstPct+'% ('+fmt2(v.tax)+')</div></div>'+
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+        '<b style="margin-right:4px">'+fmt2(v.grand)+'</b>'+
+        '<button class="btn sec sm" data-view="'+v.id+'">View / PDF</button>'+
+        '<button class="btn sm '+(v.status==="Paid"?"sec":"ok")+'" data-tog="'+v.id+'">'+(v.status==="Paid"?"Mark Pending":"Mark Paid")+'</button>'+
+        (!v.recordedInFin?'<button class="btn sec sm" data-log="'+v.id+'">+ Money Tracker</button>':'<span class="badge ac">Logged</span>')+
+        '<button class="btn danger sm" data-rm="'+v.id+'">✕</button>'+
+      '</div></div>';
+  }).join("") : '<span class="mu">No invoices saved yet. Save your business profile and create your first GST bill above.</span>';
+
+  document.querySelectorAll("[data-view]").forEach(function(b){
+    b.onclick=function(){ var v=invoices.find(function(x){ return x.id==b.dataset.view; }); if(v) openInvoicePreview(v); };
+  });
+  document.querySelectorAll("[data-tog]").forEach(function(b){
+    b.onclick=function(){
+      var v=invoices.find(function(x){ return x.id==b.dataset.tog; });
+      if(v){ v.status = v.status==="Paid" ? "Pending" : "Paid"; saveInvoices(); renderBills(); }
+    };
+  });
+  document.querySelectorAll("[data-log]").forEach(function(b){
+    b.onclick=function(){
+      var v=invoices.find(function(x){ return x.id==b.dataset.log; });
+      if(!v) return;
+      var entry={id:Date.now(),t:"i",a:Math.round(v.grand*100)/100,c:"Sales / Invoice",n:v.invNo+" · "+v.customer,d:v.date};
+      mem.push(entry); save(); syncEntryToSupabase(entry);
+      v.recordedInFin = true; saveInvoices(); renderBills();
+      toast("Added " + v.invNo + " to Money Tracker!");
+    };
+  });
+  document.querySelectorAll("[data-rm]").forEach(function(b){
+    b.onclick=function(){ invoices=invoices.filter(function(x){ return x.id!=b.dataset.rm; }); saveInvoices(); renderBills(); };
+  });
+}
+
+renderCatalog();
+renderBillItems();
+renderFin();
+renderBills();
+
+// ---- Monthly Report
 function report(){
- var m=$("mo").value;if(!m){return}
- var p=new Date(m+"-01");p.setMonth(p.getMonth()-1);
- var pm=p.getFullYear()+"-"+String(p.getMonth()+1).padStart(2,"0");
- var cur=mem.filter(function(x){return x.d.slice(0,7)===m}),prev=mem.filter(function(x){return x.d.slice(0,7)===pm});
- var s=sums(cur),ps=sums(prev),net=s.i-s.e,rate=s.i>0?net/s.i*100:0,cats={};
- cur.forEach(function(x){if(x.t==="e")cats[x.c]=(cats[x.c]||0)+x.a});
- var arr=Object.keys(cats).map(function(k){return[k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
- var top=arr.length?arr[0][1]:1,h='';
- function kv(a,b,c){h+='<div class="kv"><span>'+a+'</span><b class="'+(c||"")+'">'+b+'</b></div>'}
- kv("Total earned",fmt(s.i),"gr");kv("Total spent",fmt(s.e),"rd");kv("Net savings",fmt(net),net<0?"rd":"gr");
- kv("Savings rate",s.i>0?f2(rate)+"%":"n/a");
- if(ps.e>0){var ch=(s.e-ps.e)/ps.e*100;kv("Spending vs last month",(ch>0?"+":"")+f2(ch)+"%",ch>0?"rd":"gr")}
- h+='<h2 style="margin-top:14px">Where it went</h2>';
- h+=arr.length?arr.map(function(c){return '<div style="margin-bottom:8px"><div class="kv" style="border:0;padding:0"><span>'+esc(c[0])+'</span><b>'+fmt(c[1])+' · '+f2(c[1]/s.e*100)+'%</b></div><div class="bar" style="width:'+(c[1]/top*100)+'%"></div></div>'}).join(""):'<span class="mu">No spending recorded this month.</span>';
- $("repout").innerHTML=h;
+  var m=$("mo").value; if(!m) return;
+  var p=new Date(m+"-01"); p.setMonth(p.getMonth()-1);
+  var pm=p.getFullYear()+"-"+String(p.getMonth()+1).padStart(2,"0");
+  var cur=mem.filter(function(x){ return x.d.slice(0,7)===m; });
+  var prev=mem.filter(function(x){ return x.d.slice(0,7)===pm; });
+  var s=sums(cur), ps=sums(prev), net=s.i-s.e, rate=s.i>0?net/s.i*100:0, cats={};
+  cur.forEach(function(x){ if(x.t==="e") cats[x.c]=(cats[x.c]||0)+x.a; });
+  var arr=Object.keys(cats).map(function(k){ return [k,cats[k]]; }).sort(function(a,b){ return b[1]-a[1]; });
+  var top=arr.length?arr[0][1]:1;
+  var chHtml = ps.e>0 ? (((s.e-ps.e)/ps.e*100)>0?"+":"")+f2((s.e-ps.e)/ps.e*100)+"%" : "—";
+
+  $("repout").innerHTML = '<div class="kpi-grid">'+
+    '<div class="kpi"><div class="lbl">Total Earned</div><div class="val gr">'+fmt(s.i)+'</div><div class="sub">'+m+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Total Spent</div><div class="val rd">'+fmt(s.e)+'</div><div class="sub">vs last month: '+chHtml+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Net Savings</div><div class="val '+(net<0?'rd':'gr')+'">'+fmt(net)+'</div><div class="sub">'+(net<0?'Deficit':'Surplus')+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Savings Rate</div><div class="val" style="color:var(--ac)">'+(s.i>0?f2(rate)+"%":"N/A")+'</div><div class="sub">'+cur.length+' entries</div></div>'+
+  '</div>'+
+  '<div class="card"><h2>Where Your Money Went</h2>'+
+  (arr.length?arr.map(function(c){
+    return '<div style="margin-bottom:12px"><div class="kv" style="border:0;padding:0"><span><strong>'+esc(c[0])+'</strong></span><b>'+fmt(c[1])+' · '+f2(c[1]/s.e*100)+'%</b></div><div class="bar-wrap"><div class="bar" style="width:'+(c[1]/top*100)+'%"></div></div></div>';
+  }).join(""):'<span class="mu">No expenses recorded for '+m+'.</span>')+
+  '</div>';
 }
 $("mo").onchange=report;
+$("exportCsv").onclick=function(){
+  var m=$("mo").value;
+  var rows=mem.filter(function(x){ return !m || x.d.slice(0,7)===m; });
+  if(!rows.length){ toast("No entries to export."); return; }
+  var csv="Date,Type,Category,Amount,Note\n"+rows.map(function(x){
+    return [x.d, x.t==="i"?"Income":"Expense", '"'+String(x.c).replace(/"/g,'""')+'"', x.a, '"'+String(x.n||"").replace(/"/g,'""')+'"'].join(",");
+  }).join("\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ssr-money-report-"+(m||"all")+".csv"; a.click();
+  toast("CSV downloaded!");
+};
 
+// ---- Live Stock Suggestions
 $("go").onclick=function(){
- var o=$("sout");o.innerHTML='<span class="mu">Scanning… first run can take about a minute.</span>';
- fetch("/api/suggest?capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value)
- .then(function(r){return r.json()}).then(function(j){
-  var sp=$("sp").value===""?null:+$("sp").value/100;
-  if(!j.suggestions.length){o.innerHTML='<span class="mu">No stock currently shows a positive historical edge for these settings.</span>';return}
-  o.innerHTML=j.suggestions.map(function(x){
-   var stop=x.stop,qty=x.qty,tg=x.target,ml=x.max_loss,gn=x.gain_if_target;
-   if(sp){var rs=x.entry*sp;stop=x.entry-rs;tg=x.entry+(+$("sw").value)*rs;qty=Math.min(Math.floor(Math.min(+$("sc").value*(+$("sr").value)/100,+$("sd").value)/rs),Math.floor(+$("sc").value/x.entry));ml=qty*rs;gn=ml*(+$("sw").value)}
-   return '<div class="card" style="margin:0 0 10px"><div class="kv"><span><b>'+x.symbol+'</b> '+(x.signal_now?'<span class="gr">· signal now</span>':'<span class="mu">· no signal now</span>')+'</span><b>'+x.win_rate+'% win · '+x.trades+' trades</b></div>'
-   +'<div class="kv"><span>Avg result per trade</span><b>'+x.expectancy_r+' R</b></div>'
-   +'<div class="kv"><span>Entry / Stop / Target</span><b>'+f2(x.entry)+' / '+f2(stop)+' / '+f2(tg)+'</b></div>'
-   +'<div class="kv"><span>Quantity</span><b>'+qty+'</b></div>'
-   +'<div class="kv"><span>Max loss / Gain at target</span><b><span class="rd">−'+fmt(ml)+'</span> / <span class="gr">+'+fmt(gn)+'</span></b></div></div>'}).join("")+'<p class="mu">'+esc(j.note)+'</p>';
- }).catch(function(){o.innerHTML='<div class="warn">Could not reach the backend. Run it with: uvicorn app:app --reload</div>'});
+  var o=$("sout");
+  o.innerHTML='<div class="card" style="box-shadow:none;background:var(--card-2);margin:0"><span class="mu">Scanning 20 Nifty stocks… first run after a cold start can take about a minute.</span></div>';
+  fetch("/api/suggest?capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value)
+  .then(function(r){ return r.json(); }).then(function(j){
+    var sp=$("sp").value===""?null:+$("sp").value/100;
+    if(!j.suggestions || !j.suggestions.length){
+      o.innerHTML='<div class="warn">No stock currently shows a positive historical edge for these settings. Try adjusting Reward:Risk or retrying later.</div>';
+      return;
+    }
+    o.innerHTML='<div class="stock-grid">'+j.suggestions.map(function(x){
+      var stop=x.stop, qty=x.qty, tg=x.target, ml=x.max_loss, gn=x.gain_if_target;
+      if(sp){
+        var rs=x.entry*sp; stop=x.entry-rs; tg=x.entry+(+$("sw").value)*rs;
+        qty=Math.min(Math.floor(Math.min(+$("sc").value*(+$("sr").value)/100,+$("sd").value)/rs),Math.floor(+$("sc").value/x.entry));
+        ml=qty*rs; gn=ml*(+$("sw").value);
+      }
+      return '<div class="stock-card">'+
+        '<div class="stock-top"><span class="stock-sym">'+esc(x.symbol)+'</span>'+(x.signal_now?'<span class="badge gr">Signal Now</span>':'<span class="badge ac">Watchlist</span>')+'</div>'+
+        '<div class="kv"><span>Win rate ('+x.trades+' trades)</span><b>'+x.win_rate+'%</b></div>'+
+        '<div class="kv"><span>Avg expectancy</span><b>'+x.expectancy_r+' R</b></div>'+
+        '<div class="kv"><span>Entry / Stop / Target</span><b>'+f2(x.entry)+' / '+f2(stop)+' / '+f2(tg)+'</b></div>'+
+        '<div class="kv"><span>Suggested quantity</span><b>'+qty+'</b></div>'+
+        '<div class="kv"><span>Risk / Reward</span><b><span class="rd">−'+fmt(ml)+'</span> / <span class="gr">+'+fmt(gn)+'</span></b></div>'+
+      '</div>';
+    }).join("")+'</div><p class="mu" style="margin-top:10px">'+esc(j.note)+'</p>';
+  }).catch(function(){
+    o.innerHTML='<div class="warn">Live market scan is temporarily unavailable. Please wait a moment and try again.</div>';
+  });
 };
 </script>
 </body>
 </html>
+```
