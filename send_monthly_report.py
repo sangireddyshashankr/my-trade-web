@@ -1,4 +1,3 @@
-```python
 import datetime as dt
 import html
 import os
