@@ -3,9 +3,9 @@ import datetime as dt
 from collections import defaultdict
 import requests
 
-SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
-SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-RESEND_API_KEY = os.environ["RESEND_API_KEY"]
+SUPABASE_URL = os.environ["SUPABASE_URL"].strip().rstrip("/")
+SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"].strip()
+RESEND_API_KEY = os.environ["RESEND_API_KEY"].strip()
 FROM_EMAIL = "SSR Trade & Money <onboarding@resend.dev>"
 
 def previous_month_range():
