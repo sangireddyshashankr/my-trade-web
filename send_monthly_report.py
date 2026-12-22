@@ -22,12 +22,12 @@ def fetch_entries(start_date, end_date):
         f"&select=user_email,type,category,amount"
     )
     headers = {"apikey": SUPABASE_KEY}
-if not SUPABASE_KEY.startswith("sb_"):
-    headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
-
+    if not SUPABASE_KEY.startswith("sb_"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
     resp = requests.get(url, headers=headers, timeout=30)
     resp.raise_for_status()
     return resp.json()
+
 
 def send_email(to_email, subject, html_body):
     resp = requests.post(
