@@ -288,22 +288,48 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   .inv-paper{box-shadow:none!important;border-radius:0!important;max-width:100%!important;padding:16px!important}
   .no-print{display:none!important}
 }
+
+.google-btn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:11px 14px;border-radius:10px;border:1px solid var(--bd);
+  background:#fff;color:#1f2937;font:600 14px/1 inherit;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .05s;
+}
+.google-btn:hover{background:#f8fafc;border-color:#cbd5e1}
+.google-btn:active{transform:translateY(1px)}
+.auth-or{
+  display:flex;align-items:center;gap:10px;margin:14px 0;
+  color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--bd)}
 </style>
 </head>
 <body>
 
-<!-- Email Gate Modal (Supabase) -->
+<!-- Sign-In Modal (Supabase Auth: Google + Email Magic Link) -->
 <div id="emailGate" class="modal-bg">
-  <form id="emailForm" class="modal-card">
+  <div class="modal-card">
     <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
-    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">Welcome to SSR Trade &amp; Money</h2>
-    <p class="mu" style="margin:0 0 16px">Start your <strong>90-day free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
-    <label for="userEmail">Email address</label>
-    <input id="userEmail" type="email" required placeholder="you@example.com" autocomplete="email">
-    <div id="emailMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
-    <button class="btn" type="submit" style="width:100%;margin-top:10px;padding:12px">Start Free Trial</button>
-    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Your email is stored privately to sync your entries, business profile, and monthly reports.</p>
-  </form>
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">Sign in to SSR Trade &amp; Money</h2>
+    <p class="mu" style="margin:0 0 16px">Start your <strong>150-day free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
+    <button type="button" id="googleSignInBtn" class="google-btn">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+    <div class="auth-or"><span>or sign in with email</span></div>
+    <form id="emailForm">
+      <label for="userEmail">Email address</label>
+      <input id="userEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+      <div id="emailMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
+      <button class="btn" id="emailSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Send Sign-In Link</button>
+    </form>
+    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Secure passwordless login powered by Supabase Auth. Only you can access your account.</p>
+  </div>
 </div>
 
 <!-- Invoice Print Preview Modal -->
@@ -332,7 +358,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
       <div id="userPill" class="user-pill hide" title="Active account email">
         <span id="userEmailLabel"></span>
       </div>
-      <button type="button" class="icon-btn hide" id="switchEmailBtn">Change Email</button>
+      <button type="button" class="icon-btn hide" id="switchEmailBtn">Sign Out</button>
       <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
     </div>
   </div>
@@ -350,7 +376,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 </div>
 
 <main>
-  <!-- TAB 1: INTRADAY SUGGESTIONS (90-day trial gated) -->
+  <!-- TAB 1: INTRADAY SUGGESTIONS (150-day trial gated) -->
   <section id="sug">
     <div class="section-head">
       <div>
@@ -358,7 +384,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         <p>Live 15-minute Nifty stock scan with 60-day historical VWAP/EMA breakout backtesting.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="sugTrialBadge" class="badge gr">90-Day Free Trial</span>
+        <span id="sugTrialBadge" class="badge gr">150-Day Free Trial</span>
         <span class="badge ac">NSE · 20 Nifty Stocks</span>
       </div>
     </div>
@@ -461,7 +487,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
     </div>
   </section>
 
-  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (90-day trial gated) -->
+  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (150-day trial gated) -->
   <section id="bill" class="hide">
     <div class="section-head">
       <div>
@@ -469,7 +495,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         <p>Save your business logo, items &amp; price catalog, and generate branded GST invoices.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="billTrialBadge" class="badge gr">90-Day Free Trial</span>
+        <span id="billTrialBadge" class="badge gr">150-Day Free Trial</span>
         <span id="billSyncBadge" class="badge ac">Cloud Ready</span>
       </div>
     </div>
@@ -621,15 +647,14 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 <script>
 // ---- Supabase Config (Publishable key — safe for browser with RLS)
 var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-var SUPABASE_KEY = "sb_publishable_rrCcHeBvzIacCG63lmxULw_M_F3TbEh";
+var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var TRIAL_KEY = "ssr_trial_started_at";
-var TRIAL_DAYS = 90; // 3 months free use
+var TRIAL_DAYS = 150; // 5 months free use
 
 // Replace this with your Razorpay Payment Link once you're ready to charge fees!
 var UPGRADE_URL = "";
-var MONTHLY_FEE_LABEL = "₹149 / month";
-var YEARLY_FEE_LABEL = "₹1,299 / year";
+var YEARLY_FEE_LABEL = "₹399 / year";
 
 var sb = null;
 try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
@@ -659,7 +684,7 @@ function toast(msg){
   };
 })();
 
-// ---- 90-Day Trial & Paywall Engine
+// ---- 150-Day Trial & Paywall Engine
 var trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
 
 function computeTrial(){
@@ -683,12 +708,11 @@ function buildPaywallHTML(featureName){
   var upgradeBtn = UPGRADE_URL
     ? '<a class="btn" href="'+esc(UPGRADE_URL)+'" target="_blank" rel="noopener">Upgrade Now</a>'
     : '<button type="button" class="btn" onclick="toast(\'Payments are launching soon! Contact support to activate Pro.\')">Upgrade to Pro (Coming Soon)</button>';
-  return '<span class="badge wn">3-Month Free Trial Ended</span>'+
+  return '<span class="badge wn">150-Day Free Trial Ended</span>'+
     '<h2>Unlock '+esc(featureName)+'</h2>'+
-    '<p>Your 90-day free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
-    '<div class="plan-grid">'+
-      '<div class="plan-box"><div class="badge ac">Monthly</div><div class="plan-price">'+MONTHLY_FEE_LABEL+'</div><div class="mu">Full Nifty scans, GST billing, customer logo &amp; cloud catalog</div></div>'+
-      '<div class="plan-box featured"><div class="badge gr">Best Value · Yearly</div><div class="plan-price">'+YEARLY_FEE_LABEL+'</div><div class="mu">Save over 25% · Includes priority support &amp; monthly email reports</div></div>'+
+    '<p>Your 150-day free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
+    '<div class="plan-grid" style="max-width:340px">'+
+      '<div class="plan-box featured" style="text-align:center"><div class="badge gr">Yearly Subscription</div><div class="plan-price">'+YEARLY_FEE_LABEL+'</div><div class="mu">Full Nifty scans, GST billing, customer logo, cloud catalog &amp; monthly email reports</div></div>'+
     '</div>'+
     '<div class="btn-row" style="justify-content:center">'+upgradeBtn+
     '<button type="button" class="btn sec" onclick="switchTab(\'fin\')">Go to Free Money Tracker</button></div>';
@@ -737,7 +761,9 @@ async function fetchTrialFromSupabase(email){
   } catch(e) {}
 }
 
-// ---- Email Gate
+// ---- Secure Sign-In (Supabase Auth: Google + Email Magic Link)
+var activeAuthEmail = null;
+
 function updateUserHeader(){
   var em = localStorage.getItem(EMAIL_KEY);
   if(em){
@@ -746,39 +772,107 @@ function updateUserHeader(){
     $("switchEmailBtn").classList.remove("hide");
     computeTrial();
     fetchTrialFromSupabase(em);
+  } else {
+    $("userPill").classList.add("hide");
+    $("switchEmailBtn").classList.add("hide");
   }
 }
-function showEmailGate(){
-  $("emailMsg").textContent = "";
-  $("userEmail").value = localStorage.getItem(EMAIL_KEY) || "";
+function showEmailGate(msg){
+  $("emailMsg").textContent = msg || "";
+  $("userEmail").value = "";
   $("emailGate").style.display = "flex";
 }
-$("switchEmailBtn").onclick = showEmailGate;
+
+async function handleSignedIn(session){
+  if(!session || !session.user || !session.user.email) return;
+  var email = session.user.email.trim().toLowerCase();
+  var isNewLogin = activeAuthEmail !== email;
+  activeAuthEmail = email;
+  localStorage.setItem(EMAIL_KEY, email);
+  if(sb){
+    try {
+      await sb.from("user_emails").insert({ email: email });
+    } catch(e) {}
+  }
+  if(!localStorage.getItem(TRIAL_KEY)) localStorage.setItem(TRIAL_KEY, new Date().toISOString());
+  $("emailGate").style.display = "none";
+  updateUserHeader();
+  if(isNewLogin) toast("Signed in as " + email);
+}
+
+$("switchEmailBtn").onclick = async function(){
+  if(sb){
+    try { await sb.auth.signOut(); } catch(e) {}
+  }
+  activeAuthEmail = null;
+  localStorage.removeItem(EMAIL_KEY);
+  trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
+  updateUserHeader();
+  showEmailGate("You have signed out.");
+};
+
+$("googleSignInBtn").onclick = async function(){
+  if(!sb){
+    $("emailMsg").textContent = "Login service is unavailable. Please refresh the page.";
+    return;
+  }
+  $("emailMsg").textContent = "Opening Google sign-in...";
+  var res = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + "/" }
+  });
+  if(res.error){
+    $("emailMsg").textContent = "Google sign-in failed: " + res.error.message;
+  }
+};
 
 $("emailForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var email = $("userEmail").value.trim().toLowerCase();
   if(!email) return;
-  $("emailMsg").textContent = "Setting up your account...";
-  if(sb){
-    var res = await sb.from("user_emails").insert({ email: email });
-    if(res.error && res.error.code !== "23505"){
-      $("emailMsg").textContent = "Could not save email: " + res.error.message;
-      return;
-    }
+  if(!sb){
+    $("emailMsg").textContent = "Login service is unavailable. Please refresh the page.";
+    return;
   }
-  localStorage.setItem(EMAIL_KEY, email);
-  if(!localStorage.getItem(TRIAL_KEY)) localStorage.setItem(TRIAL_KEY, new Date().toISOString());
-  $("emailGate").style.display = "none";
-  updateUserHeader();
-  toast("Welcome! Your 90-day free trial is active.");
+  var btn = $("emailSubmitBtn");
+  btn.disabled = true;
+  $("emailMsg").textContent = "Sending sign-in link to your email...";
+  var res = await sb.auth.signInWithOtp({
+    email: email,
+    options: { emailRedirectTo: window.location.origin + "/" }
+  });
+  btn.disabled = false;
+  if(res.error){
+    $("emailMsg").textContent = "Could not send link: " + res.error.message;
+    return;
+  }
+  $("emailMsg").textContent = "Check your inbox (and Spam folder) for your 1-click sign-in link!";
 });
 
-if(!localStorage.getItem(EMAIL_KEY)){
-  showEmailGate();
-} else {
-  updateUserHeader();
-}
+(async function initAuth(){
+  if(!sb){
+    showEmailGate("Login service is loading. Please refresh.");
+    return;
+  }
+  sb.auth.onAuthStateChange(function(event, session){
+    if(session && session.user){
+      handleSignedIn(session);
+    } else if(event === "SIGNED_OUT"){
+      activeAuthEmail = null;
+      localStorage.removeItem(EMAIL_KEY);
+      updateUserHeader();
+      showEmailGate();
+    }
+  });
+  var res = await sb.auth.getSession();
+  if(res.data && res.data.session){
+    await handleSignedIn(res.data.session);
+  } else {
+    localStorage.removeItem(EMAIL_KEY);
+    updateUserHeader();
+    showEmailGate();
+  }
+})();
 
 // ---- Tabs
 function switchTab(tab){
