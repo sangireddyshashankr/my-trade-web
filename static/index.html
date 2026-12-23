@@ -3106,10 +3106,27 @@ $("go").onclick=function(){
           }
           parsedRows = parsePdfTransactions(lines);
           if(!parsedRows.length){
-            toast("No transactions detected in this PDF. Try downloading a CSV from your bank app.");
-            closeModal();
+            var sample = (lines || []).slice(0, 18).join("\n");
+            var tbody = document.getElementById("csvImportRows");
+            var meta = document.getElementById("csvImportMeta");
+            var btn = document.getElementById("csvImportConfirm");
+            if(meta) meta.textContent = "0 transactions matched — " + (lines ? lines.length : 0) + " line(s) extracted from this PDF.";
+            if(btn) btn.style.display = "none";
+            if(tbody){
+              tbody.innerHTML = '<tr><td colspan="6" style="padding:14px">' +
+                '<div style="font-size:13px;font-weight:700;margin-bottom:6px">Could not auto-detect rows in this PDF layout.</div>' +
+                '<div class="mu" style="font-size:12px;margin-bottom:8px">Copy or screenshot the sample below (blur personal details) so the parser can be matched to this exact format:</div>' +
+                '<pre style="margin:0;padding:10px;border-radius:8px;background:var(--card-2);border:1px solid var(--bd);font-size:11.5px;white-space:pre-wrap;max-height:220px;overflow:auto">' +
+                  esc(sample || "(No selectable text found — this PDF may be a scanned image!)") +
+                '</pre>' +
+              '</td></tr>';
+            }
+            var modalDbg = document.getElementById("csvImportModal");
+            if(modalDbg) modalDbg.style.display = "flex";
             return;
           }
+          var confirmBtnShow = document.getElementById("csvImportConfirm");
+          if(confirmBtnShow) confirmBtnShow.style.display = "";
           renderImportModal();
           var modal = document.getElementById("csvImportModal");
           if(modal) modal.style.display = "flex";
