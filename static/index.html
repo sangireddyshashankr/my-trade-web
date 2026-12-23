@@ -567,6 +567,18 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
           <div><label>GSTIN (optional)</label><input id="bGstin" type="text" placeholder="29ABCDE1234F1Z5"></div>
           <div><label>Business Phone</label><input id="bPhone" type="text" placeholder="+91 98765 43210"></div>
           <div><label>Business Address</label><input id="bAddr" type="text" placeholder="Street, City, State"></div>
+          <div style="grid-column:1/-1"><label>UPI ID for Auto Payment QR <span class="mu">(optional — e.g. myshop@okaxis or 9876543210@ybl)</span></label><input id="bUpi" type="text" placeholder="e.g. yourbusiness@upi"></div>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+          <img id="bizQrPreview" alt="Payment QR Preview" style="width:68px;height:68px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd);padding:3px;display:none">
+          <div style="flex:1;min-width:180px">
+            <div style="font-size:13px;font-weight:700">Payment QR Code <span class="mu" style="font-weight:400">(optional)</span></div>
+            <div class="mu" style="font-size:12px">Upload your PhonePe / GPay / Paytm QR image — or leave blank and enter your <b>UPI ID</b> above to auto-generate a QR with the exact bill amount!</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="btn sec sm" style="margin:0;cursor:pointer">Upload QR<input id="bizQrFile" type="file" accept="image/*" style="display:none"></label>
+            <button type="button" class="btn danger sm" id="removeBizQr" style="display:none">Remove QR</button>
+          </div>
         </div>
         <div class="btn-row">
           <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
@@ -612,6 +624,16 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
           <div><label>Payment Status</label>
             <select id="invStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option></select>
           </div>
+          <div><label>Payment Method</label>
+            <select id="invPayMethod">
+              <option value="UPI / QR Code">UPI / QR Code</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Credit / Pending">Credit / Pending</option>
+            </select>
+          </div>
         </div>
 
         <div id="quickPickWrap" class="hide" style="margin-top:12px">
@@ -640,6 +662,14 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         </div>
 
         <div class="totals-box" id="billTotals"></div>
+
+        <div style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <label style="margin:0">Custom Bill Fields <span class="mu">(optional — e.g. Referred Doctor, Age/Sex, Vehicle No)</span></label>
+            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ Add Field</button>
+          </div>
+          <div id="customFieldsWrap" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
 
         <div style="margin-top:12px">
           <label>Notes / Payment Terms (optional)</label>
@@ -863,13 +893,22 @@ async function syncAllFromSupabase(email){
   if(!sb || !email) return;
   try {
     setSync("Loading cloud…", "wn");
-    var mRes = await sb.from("money_entries")
-      .select("id,entry_date,type,category,amount,note")
-      .eq("user_email", email)
-      .order("entry_date", { ascending: true });
-    if(!mRes.error && Array.isArray(mRes.data)){
-      if(mRes.data.length > 0){
-        mem = mRes.data.map(function(r){
+    var allRows = [], pageSize = 1000, from = 0, fetchErr = null;
+    while(true){
+      var mRes = await sb.from("money_entries")
+        .select("id,entry_date,type,category,amount,note")
+        .eq("user_email", email)
+        .order("entry_date", { ascending: true })
+        .range(from, from + pageSize - 1);
+      if(mRes.error){ fetchErr = mRes.error; break; }
+      var batch = Array.isArray(mRes.data) ? mRes.data : [];
+      allRows = allRows.concat(batch);
+      if(batch.length < pageSize) break;
+      from += pageSize;
+    }
+    if(!fetchErr){
+      if(allRows.length > 0){
+        mem = allRows.map(function(r){
           return {
             id: r.id,
             d: r.entry_date,
@@ -884,7 +923,7 @@ async function syncAllFromSupabase(email){
         report();
       }
       setSync("Cloud synced", "gr");
-    } else if(mRes.error) {
+    } else {
       setSync("Sync issue", "wn");
     }
   } catch(e) {
@@ -949,7 +988,8 @@ async function syncAllFromSupabase(email){
           tax: Number(r.gst_amount) || 0,
           grand: Number(r.grand_total) || 0,
           status: r.status || "Pending",
-          notes: r.notes || ""
+          notes: unpackNotesAndCustomFields(r.notes).notes,
+          customFields: unpackNotesAndCustomFields(r.notes).customFields
         };
       });
       saveInvoices();
@@ -1248,14 +1288,32 @@ function renderFin(){
     '<div class="kv"><span>Spent today</span><b class="rd">'+fmt(s.e)+'</b></div>'+
     '<div class="kv"><span>Net today</span><b>'+fmt(s.i-s.e)+'</b></div>';
 
-  var l=mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; }).slice(0,40);
-  $("list").innerHTML=l.length?l.map(function(x){
+  var sortedAll = mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; });
+  var totalCount = sortedAll.length;
+  var showAll = !!window._ssrShowAllEntries;
+  var l = showAll ? sortedAll : sortedAll.slice(0, 40);
+  var rowsHtml = l.length ? l.map(function(x){
     return '<div class="row"><div><strong>'+esc(x.c)+'</strong> <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
            '<div style="display:flex;align-items:center;gap:10px"><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b>'+
            '<button class="btn danger sm" data-id="'+x.id+'">Delete</button></div></div>';
-  }).join(""):'<span class="mu">No entries yet. Add your first income or expense above.</span>';
+  }).join("") : '<span class="mu">No entries yet. Add your first income or expense above.</span>';
+  if(totalCount > 40){
+    rowsHtml += '<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+      '<span class="mu">Showing ' + l.length + ' of ' + totalCount + ' entries</span>' +
+      '<button type="button" class="btn sec sm" id="toggleAllEntriesBtn">' + (showAll ? 'Show Latest 40' : 'Show All (' + totalCount + ' entries)') + '</button>' +
+    '</div>';
+  }
+  $("list").innerHTML = rowsHtml;
 
-  document.querySelectorAll("#list button").forEach(function(b){
+  var togBtn = $("toggleAllEntriesBtn");
+  if(togBtn){
+    togBtn.onclick = function(){
+      window._ssrShowAllEntries = !window._ssrShowAllEntries;
+      renderFin();
+    };
+  }
+
+  document.querySelectorAll("#list button[data-id]").forEach(function(b){
     b.onclick=function(){
       var removed = mem.find(function(x){ return x.id==b.dataset.id; });
       mem=mem.filter(function(x){ return x.id!=b.dataset.id; });
@@ -1278,7 +1336,20 @@ function persistBiz(){
   biz.gstin = $("bGstin").value.trim();
   biz.phone = $("bPhone").value.trim();
   biz.addr = $("bAddr").value.trim();
+  if($("bUpi")) biz.upiId = $("bUpi").value.trim();
   try{ localStorage.setItem(BIZ_KEY, JSON.stringify(biz)); }catch(e){}
+}
+function updateBizQrPreview(){
+  var img = $("bizQrPreview"), rm = $("removeBizQr");
+  if(!img) return;
+  if(biz.qrUrl){
+    img.src = biz.qrUrl;
+    img.style.display = "block";
+    if(rm) rm.style.display = "inline-flex";
+  } else {
+    img.style.display = "none";
+    if(rm) rm.style.display = "none";
+  }
 }
 function updateBizLogoPreview(){
   var img = $("bizLogoPreview");
@@ -1293,9 +1364,32 @@ $("bName").value = biz.name || "";
 $("bGstin").value = biz.gstin || "";
 $("bPhone").value = biz.phone || "";
 $("bAddr").value = biz.addr || "";
+if($("bUpi")) $("bUpi").value = biz.upiId || "";
 $("invNo").value = nextInvNo();
 $("invDate").value = today();
 updateBizLogoPreview();
+updateBizQrPreview();
+
+if($("bizQrFile")){
+  $("bizQrFile").onchange = function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    readAndResizeImage(file, 360, function(dataUrl){
+      biz.qrUrl = dataUrl;
+      persistBiz();
+      updateBizQrPreview();
+      toast("Payment QR added! Click Save Business Profile to keep it.");
+    });
+  };
+}
+if($("removeBizQr")){
+  $("removeBizQr").onclick = function(){
+    biz.qrUrl = "";
+    persistBiz();
+    updateBizQrPreview();
+    toast("Payment QR removed.");
+  };
+}
 if(biz.name) { $("profileSyncStatus").textContent = "Saved"; $("profileSyncStatus").className = "badge gr"; }
 
 // Resize & compress uploaded logo so it stays crisp and lightweight
@@ -1528,10 +1622,68 @@ function renderBillTotals(){
 $("addItemRow").onclick = function(){ draftItems.push({desc:"", qty:1, rate:0}); renderBillItems(); };
 $("gstRate").onchange = renderBillTotals;
 
+var draftCustomFields = [];
+
+function renderCustomFields(){
+  var wrap = $("customFieldsWrap");
+  if(!wrap) return;
+  if(!draftCustomFields.length){
+    wrap.innerHTML = '<div class="mu" style="font-size:12px">No extra fields yet. Click <b>+ Add Field</b> to add details like <b>Referred Doctor</b>, <b>Sample ID</b>, or <b>Vehicle No</b>.</div>';
+    return;
+  }
+  wrap.innerHTML = draftCustomFields.map(function(f, idx){
+    return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center">' +
+      '<input type="text" data-cf-i="'+idx+'" data-cf-f="label" value="'+esc(f.label)+'" placeholder="Field name (e.g. Referred Doctor)">' +
+      '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Value (e.g. Dr. Ramesh Kumar)">' +
+      '<button type="button" class="btn danger sm" data-cf-del="'+idx+'">✕</button>' +
+    '</div>';
+  }).join("");
+  wrap.querySelectorAll("input").forEach(function(inp){
+    inp.oninput = function(){
+      var i = +inp.dataset.cfI, f = inp.dataset.cfF;
+      draftCustomFields[i][f] = inp.value;
+    };
+  });
+  wrap.querySelectorAll("button[data-cf-del]").forEach(function(b){
+    b.onclick = function(){
+      draftCustomFields.splice(+b.dataset.cfDel, 1);
+      renderCustomFields();
+    };
+  });
+}
+
+if($("addCustomFieldBtn")){
+  $("addCustomFieldBtn").onclick = function(){
+    draftCustomFields.push({ label: "", value: "" });
+    renderCustomFields();
+  };
+}
+renderCustomFields();
+
+function packNotesWithCustomFields(notes, customFields){
+  var cleanNotes = (notes || "").trim();
+  var cf = (customFields || []).filter(function(f){ return (f.label||"").trim() || (f.value||"").trim(); });
+  if(!cf.length) return cleanNotes;
+  var encoded = "[[SSR_CF]]" + JSON.stringify(cf) + "[[/SSR_CF]]";
+  return cleanNotes ? encoded + "\n" + cleanNotes : encoded;
+}
+
+function unpackNotesAndCustomFields(rawNotes){
+  var str = String(rawNotes || "");
+  var m = str.match(/\[\[SSR_CF\]\]([\s\S]*?)\[\[\/SSR_CF\]\]\n?/);
+  if(!m) return { notes: str.trim(), customFields: [] };
+  var cf = [];
+  try { var parsed = JSON.parse(m[1]); if(Array.isArray(parsed)) cf = parsed; } catch(e){}
+  return { notes: str.replace(m[0], "").trim(), customFields: cf };
+}
+
 function buildInvoiceObj(){
   persistBiz();
   var t = calcBill();
   var cleanItems = draftItems.filter(function(it){ return it.desc.trim() || Number(it.rate)>0; });
+  var cleanCF = draftCustomFields.filter(function(f){ return (f.label||"").trim() || (f.value||"").trim(); }).map(function(f){
+    return { label: (f.label||"").trim(), value: (f.value||"").trim() };
+  });
   return {
     id: Date.now(),
     invNo: $("invNo").value.trim() || nextInvNo(),
@@ -1540,7 +1692,9 @@ function buildInvoiceObj(){
     customer: $("cName").value.trim() || "Walk-in Customer",
     cPhone: $("cPhone").value.trim(),
     status: $("invStatus").value,
+    payMethod: $("invPayMethod") ? $("invPayMethod").value : "UPI / QR Code",
     notes: $("invNotes").value.trim(),
+    customFields: cleanCF,
     items: cleanItems,
     sub: t.sub, gstPct: t.gstPct, tax: t.tax, halfTax: t.halfTax, grand: t.grand,
     recordedInFin: false
@@ -1570,15 +1724,52 @@ function openInvoicePreview(inv){
         '<div style="margin-top:4px"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:'+(inv.status==="Paid"?"#d1fae5;color:#065f46":"#fef3c7;color:#92400e")+'">'+esc(inv.status)+'</span></div>'+
       '</div>'+
     '</div>'+
-    '<div style="margin-bottom:12px"><div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700">Billed To</div>'+
-    '<div style="font-weight:700;font-size:15px">'+esc(inv.customer)+'</div>'+
-    (inv.cPhone?'<div style="font-size:12.5px;color:#475569">'+esc(inv.cPhone)+'</div>':'')+'</div>'+
+    '<div style="margin-bottom:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">'+
+      '<div><div style="font-size:11px;color:#64748b;text-transform:uppercase;font-weight:700">Billed To</div>'+
+      '<div style="font-weight:700;font-size:15px">'+esc(inv.customer)+'</div>'+
+      (inv.cPhone?'<div style="font-size:12.5px;color:#475569">'+esc(inv.cPhone)+'</div>':'')+'</div>'+
+      ((inv.customFields && inv.customFields.length) ? '<div style="font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;min-width:190px">'+
+        inv.customFields.map(function(cf){
+          return '<div style="margin:2px 0"><b>'+esc(cf.label || "Detail")+':</b> '+esc(cf.value || "—")+'</div>';
+        }).join("")+'</div>' : '')+
+    '</div>'+
     '<table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div style="max-width:260px;margin-left:auto;font-size:13.5px">'+
-      '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Subtotal</span><b>'+fmt2(inv.sub)+'</b></div>'+
-      (inv.gstPct>0?'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>CGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>'+
-                    '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>SGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>':'')+
-      '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0f172a;margin-top:6px;font-size:16px;font-weight:800"><span>Grand Total</span><span>'+fmt2(inv.grand)+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-top:10px">'+
+      (function(){
+        var pMethod = inv.payMethod || "UPI / QR Code";
+        var upiId = (inv.biz && inv.biz.upiId) ? inv.biz.upiId.trim() : (biz.upiId || "").trim();
+        var customQr = (inv.biz && inv.biz.qrUrl) ? inv.biz.qrUrl : (biz.qrUrl || "");
+        var qrSrc = "";
+        if(customQr){
+          qrSrc = customQr;
+        } else if(upiId && Number(inv.grand) > 0){
+          var pn = encodeURIComponent(((inv.biz && inv.biz.name) || "Business").slice(0,40));
+          var tn = encodeURIComponent("Bill " + (inv.invNo || ""));
+          var am = Number(inv.grand).toFixed(2);
+          var upiStr = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + pn + "&am=" + am + "&cu=INR&tn=" + tn;
+          qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(upiStr);
+        }
+        var html = '<div style="font-size:12.5px;color:#334155">';
+        html += '<div style="margin-bottom:6px"><b>Payment Method:</b> ' + esc(pMethod) + '</div>';
+        if(qrSrc && inv.status !== "Paid"){
+          html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">';
+          html += '<img src="' + esc(qrSrc) + '" alt="Scan to Pay QR" style="width:96px;height:96px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #e2e8f0;padding:3px">';
+          html += '<div><div style="font-weight:800;font-size:13px;color:#0f172a">Scan to Pay ' + fmt2(inv.grand) + '</div>';
+          html += '<div style="font-size:11.5px;color:#475569;margin-top:2px">PhonePe · GPay · Paytm · Any UPI</div>';
+          if(upiId) html += '<div style="font-size:11.5px;color:#2563eb;font-weight:600;margin-top:4px">' + esc(upiId) + '</div>';
+          html += '</div></div>';
+        } else if(upiId && inv.status === "Paid"){
+          html += '<div style="font-size:11.5px;color:#059669;font-weight:600">Paid via ' + esc(pMethod) + ' (' + esc(upiId) + ')</div>';
+        }
+        html += '</div>';
+        return html;
+      })()+
+      '<div style="max-width:260px;min-width:220px;margin-left:auto;font-size:13.5px">'+
+        '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Subtotal</span><b>'+fmt2(inv.sub)+'</b></div>'+
+        (inv.gstPct>0?'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>CGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>'+
+                      '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>SGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>':'')+
+        '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0f172a;margin-top:6px;font-size:16px;font-weight:800"><span>Grand Total</span><span>'+fmt2(inv.grand)+'</span></div>'+
+      '</div>'+
     '</div>'+
     (inv.notes?'<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569"><b>Notes:</b> '+esc(inv.notes)+'</div>':'')+
     '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">Generated with SSR Trade &amp; Money Manager</div>';
@@ -1609,7 +1800,7 @@ async function saveInvoiceRecord(inv, resetForm){
           gst_amount: inv.tax,
           grand_total: inv.grand,
           status: inv.status,
-          notes: inv.notes
+          notes: packNotesWithCustomFields(inv.notes, inv.customFields)
         }).select("id").maybeSingle();
         if(!res.error && res.data && res.data.id != null){
           inv.id = res.data.id;
@@ -1627,6 +1818,8 @@ async function saveInvoiceRecord(inv, resetForm){
   }
   if(resetForm){
     draftItems = [{desc:"", qty:1, rate:0}];
+    draftCustomFields = [];
+    renderCustomFields();
     $("cName").value = ""; $("cPhone").value = ""; $("invNotes").value = "";
     $("invNo").value = nextInvNo();
     renderBillItems();
