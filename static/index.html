@@ -656,6 +656,14 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
           </div>
         </div>
 
+        <div id="invCustomFieldsCard" style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <label style="margin:0">Customer Bill Details <span class="mu">(from your Business Profile)</span></label>
+            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ One-Time Field</button>
+          </div>
+          <div id="customFieldsWrap" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
         <div id="quickPickWrap" class="hide" style="margin-top:12px">
           <label>Quick-Add from Your Catalog</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -683,13 +691,6 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 
         <div class="totals-box" id="billTotals"></div>
 
-        <div id="invCustomFieldsCard" style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <label style="margin:0">Customer Bill Details <span class="mu">(from your Business Profile)</span></label>
-            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ One-Time Field</button>
-          </div>
-          <div id="customFieldsWrap" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
-        </div>
 
         <div style="margin-top:12px">
           <label>Notes / Payment Terms (optional)</label>
