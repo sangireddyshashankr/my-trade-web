@@ -8,7 +8,8 @@
 <link rel="icon" type="image/png" href="/static/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root{
   --bg:#f4f6fb;
@@ -314,6 +315,223 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 .prem-list{list-style:none;padding:0;margin:14px 0;text-align:left;font-size:13.5px}
 .prem-list li{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:flex-start}
 .prem-list li:last-child{border-bottom:0}
+
+/* ====== SSR FINTECH GLASS REDESIGN v2 ====== */
+:root{
+  --sidebar-w:252px;
+  --font-display:"Plus Jakarta Sans","Inter",system-ui,sans-serif;
+}
+:root[data-theme="dark"],
+:root:not([data-theme="light"]){
+  --bg:#040812;
+  --card:rgba(13,22,40,0.68);
+  --card-2:rgba(21,34,58,0.58);
+  --tx:#f1f5f9;
+  --mut:#94a3b8;
+  --bd:rgba(148,163,184,0.14);
+  --ac:#3b82f6;
+  --ac-h:#60a5fa;
+  --ac-soft:rgba(59,130,246,0.16);
+  --gr:#10b981;
+  --gr-soft:rgba(16,185,129,0.15);
+  --rd:#f43f5e;
+  --rd-soft:rgba(244,63,94,0.15);
+  --wn:#f59e0b;
+  --wn-soft:rgba(245,158,11,0.15);
+  --shadow:0 8px 32px rgba(2,6,23,0.45),inset 0 1px 0 rgba(255,255,255,0.05);
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#eef3fb;
+    --card:rgba(255,255,255,0.82);
+    --card-2:rgba(241,245,252,0.85);
+    --tx:#0f172a;
+    --mut:#64748b;
+    --bd:rgba(15,23,42,0.10);
+    --ac:#2563eb;
+    --ac-h:#1d4ed8;
+    --ac-soft:rgba(37,99,235,0.10);
+    --gr:#059669;
+    --gr-soft:rgba(5,150,105,0.11);
+    --rd:#e11d48;
+    --rd-soft:rgba(225,29,72,0.10);
+    --wn:#b45309;
+    --wn-soft:rgba(217,119,6,0.12);
+    --shadow:0 8px 28px -10px rgba(15,23,42,0.12),inset 0 1px 0 rgba(255,255,255,0.8);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eef3fb;
+  --card:rgba(255,255,255,0.82);
+  --card-2:rgba(241,245,252,0.85);
+  --tx:#0f172a;
+  --mut:#64748b;
+  --bd:rgba(15,23,42,0.10);
+  --ac:#2563eb;
+  --ac-h:#1d4ed8;
+  --ac-soft:rgba(37,99,235,0.10);
+  --gr:#059669;
+  --gr-soft:rgba(5,150,105,0.11);
+  --rd:#e11d48;
+  --rd-soft:rgba(225,29,72,0.10);
+  --wn:#b45309;
+  --wn-soft:rgba(217,119,6,0.12);
+  --shadow:0 8px 28px -10px rgba(15,23,42,0.12),inset 0 1px 0 rgba(255,255,255,0.8);
+}
+
+html,body{
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(59,130,246,0.16), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 90% 10%, rgba(16,185,129,0.10), transparent 55%),
+    radial-gradient(ellipse 65% 50% at 50% 100%, rgba(99,102,241,0.10), transparent 60%);
+  background-attachment:fixed;
+}
+:root[data-theme="light"] body{
+  background-image:
+    radial-gradient(ellipse 70% 50% at 10% -10%, rgba(37,99,235,0.09), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 95% 5%, rgba(16,185,129,0.08), transparent 55%);
+}
+h1,h2,.brand-title,.kpi .val,.stock-sym{font-family:var(--font-display)}
+h1{font-size:26px;font-weight:800;letter-spacing:-.025em;margin:0}
+h2{letter-spacing:-.015em}
+
+/* Glass cards & smooth hover lift */
+.card,.kpi,.stock-card{
+  background:var(--card)!important;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--bd)!important;
+  box-shadow:var(--shadow)!important;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .22s ease;
+}
+.card:hover{border-color:rgba(96,165,250,0.28)!important}
+.kpi:hover{transform:translateY(-2px);border-color:rgba(96,165,250,0.34)!important}
+
+/* Sidebar App Shell */
+.ssr-shell{display:flex;min-height:100vh;width:100%}
+.ssr-sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);z-index:80;
+  background:rgba(7,13,26,0.84);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  border-right:1px solid var(--bd);
+  display:flex;flex-direction:column;padding:18px 14px;gap:14px;
+  transition:transform .26s cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="light"] .ssr-sidebar{background:rgba(255,255,255,0.88)}
+.ssr-sidebar .brand{padding:4px 6px 12px;border-bottom:1px solid var(--bd)}
+.ssr-sidebar nav{
+  display:flex;flex-direction:column;gap:6px;background:transparent;
+  border:0;box-shadow:none;padding:0;overflow:visible;flex:1;
+}
+.ssr-sidebar nav button{
+  display:flex;align-items:center;gap:11px;width:100%;min-width:0;
+  padding:11px 13px;border-radius:12px;text-align:left;
+  font:600 13.5px/1.2 var(--font-display);color:var(--mut);
+  background:transparent;border:1px solid transparent;
+  transition:all .18s ease;position:relative;
+}
+.ssr-sidebar nav button svg{width:18px;height:18px;flex-shrink:0;opacity:.85}
+.ssr-sidebar nav button:hover{
+  color:var(--tx);background:var(--card-2);transform:translateX(2px);
+}
+.ssr-sidebar nav button.on{
+  color:#fff;
+  background:linear-gradient(135deg,rgba(59,130,246,0.92),rgba(37,99,235,0.82));
+  border-color:rgba(147,197,253,0.35);
+  box-shadow:0 8px 20px -8px rgba(59,130,246,0.65);
+}
+.ssr-sidebar nav button.on svg{opacity:1}
+.side-footer{
+  display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--bd);
+}
+.side-footer .user-pill{max-width:100%;width:100%;justify-content:center}
+.side-footer-row{display:flex;gap:8px}
+.side-footer-row .icon-btn{flex:1;text-align:center}
+
+/* Main Content Area offset for Desktop Sidebar */
+.ssr-content{
+  margin-left:var(--sidebar-w);flex:1;min-width:0;
+  display:flex;flex-direction:column;min-height:100vh;
+}
+.topbar{
+  background:rgba(7,13,26,0.62)!important;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--bd)!important;
+}
+:root[data-theme="light"] .topbar{background:rgba(255,255,255,0.72)!important}
+.topbar-in{max-width:1200px;padding:12px 24px}
+.mob-menu-btn{
+  display:none;border:1px solid var(--bd);background:var(--card-2);color:var(--tx);
+  border-radius:10px;width:38px;height:38px;align-items:center;justify-content:center;
+  cursor:pointer;font-size:18px;flex-shrink:0;
+}
+.mob-brand{display:none}
+.sidebar-backdrop{
+  display:none;position:fixed;inset:0;background:rgba(2,6,23,0.62);
+  backdrop-filter:blur(4px);z-index:70;
+}
+.sidebar-backdrop.open{display:block}
+.nav-wrap{display:none!important}
+main{max-width:1200px;padding:22px 24px 44px}
+footer .foot-in{max-width:1200px;padding:0 6px}
+
+/* Smooth Tab Fade-Slide Transition */
+main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
+@keyframes ssrFadeSlide{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Attractive Stock Suggestion Cards */
+.stock-grid{grid-template-columns:repeat(auto-fill,minmax(275px,1fr))!important;gap:14px!important}
+.stock-card{
+  border-radius:16px!important;padding:16px!important;position:relative;overflow:hidden;
+}
+.stock-card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--ac),#6366f1);
+}
+.stock-card.sig-on::before{
+  background:linear-gradient(90deg,#10b981,#34d399);
+}
+.stock-card.sig-low::before{
+  background:linear-gradient(90deg,#f43f5e,#fb7185);
+}
+.stock-card:hover{
+  transform:translateY(-4px)!important;
+  border-color:rgba(96,165,250,0.42)!important;
+  box-shadow:0 16px 34px -14px rgba(2,6,23,0.7),0 0 0 1px rgba(96,165,250,0.18)!important;
+}
+.stock-card.sig-on:hover{border-color:rgba(16,185,129,0.48)!important}
+.rr-bar{height:5px;border-radius:99px;background:rgba(148,163,184,0.18);overflow:hidden;margin:10px 0 6px;display:flex}
+.rr-bar .loss-seg{background:linear-gradient(90deg,#f43f5e,#fb7185);height:100%}
+.rr-bar .gain-seg{background:linear-gradient(90deg,#10b981,#34d399);height:100%}
+.sig-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;animation:pulseDot 1.6s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.85)}}
+
+/* Chart Containers */
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px}
+.chart-box{position:relative;height:230px;width:100%}
+.chart-card h2{margin-bottom:10px;font-size:15px}
+
+/* Responsive Tablet & Mobile Sidebar Drawer */
+@media (max-width:960px){
+  .ssr-sidebar{transform:translateX(-100%)}
+  .ssr-sidebar.open{transform:translateX(0)}
+  .ssr-content{margin-left:0}
+  .mob-menu-btn{display:inline-flex}
+  .mob-brand{display:flex}
+  .topbar-in{padding:10px 14px}
+  main{padding:14px 14px 36px}
+}
+@media print{
+  .ssr-sidebar,.sidebar-backdrop,.topbar{display:none!important}
+  .ssr-content{margin-left:0!important}
+}
+
 </style>
 </head>
 <body>
@@ -381,38 +599,72 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   </div>
 </div>
 
-<!-- Sticky Brand Header -->
-<header class="topbar">
-  <div class="topbar-in">
+<!-- Mobile Drawer Backdrop -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="ssr-shell">
+  <!-- Modern Left Sidebar -->
+  <aside class="ssr-sidebar" id="ssrSidebar">
     <a class="brand" href="#top">
       <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
       <div>
-        <div class="brand-title">SSR Trade &amp; Money Manager</div>
-        <div class="brand-sub">Intraday Analytics · Personal Finance · GST Billing</div>
+        <div class="brand-title">SSR Trade</div>
+        <div class="brand-sub">Money &amp; GST Suite</div>
       </div>
     </a>
-    <div class="top-actions">
-      <button type="button" class="prem-btn hide" id="goPremiumBtn">&#9733; Go Premium</button>
-      <span id="trialTopBadge" class="badge ac hide">Trial</span>
+    <nav id="sideNav">
+      <button data-t="sug" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Suggestions
+      </button>
+      <button data-t="calc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></svg>
+        Calculator
+      </button>
+      <button data-t="fin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+        Money Tracker
+      </button>
+      <button data-t="bill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        Business Billing
+      </button>
+      <button data-t="rep">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        Monthly Report
+      </button>
+    </nav>
+    <div class="side-footer">
+      <button type="button" class="prem-btn hide" id="goPremiumBtn" style="width:100%;justify-content:center">&#9733; Go Premium</button>
+      <span id="trialTopBadge" class="badge ac hide" style="justify-content:center;width:100%">Trial</span>
       <div id="userPill" class="user-pill hide" title="Active account email">
         <span id="userEmailLabel"></span>
       </div>
-      <button type="button" class="icon-btn hide" id="switchEmailBtn">Sign Out</button>
-      <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
+      <div class="side-footer-row">
+        <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
+        <button type="button" class="icon-btn hide" id="switchEmailBtn">Sign Out</button>
+      </div>
     </div>
-  </div>
-</header>
+  </aside>
 
-<!-- Navigation Tabs -->
-<div class="nav-wrap">
-  <nav>
-    <button data-t="sug" class="on">Suggestions</button>
-    <button data-t="calc">Calculator</button>
-    <button data-t="fin">Money Tracker</button>
-    <button data-t="bill">Business Billing</button>
-    <button data-t="rep">Monthly Report</button>
-  </nav>
-</div>
+  <div class="ssr-content">
+    <!-- Slim Top Header -->
+    <header class="topbar">
+      <div class="topbar-in">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button type="button" class="mob-menu-btn" id="mobMenuBtn" aria-label="Open menu">&#9776;</button>
+          <a class="brand mob-brand" href="#top">
+            <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
+            <div>
+              <div class="brand-title" style="font-size:15px">SSR Trade &amp; Money</div>
+            </div>
+          </a>
+        </div>
+        <div class="top-actions">
+          <span class="mu" style="font-size:12px;font-weight:600">Live Analytics &middot; Cloud Synced</span>
+        </div>
+      </div>
+    </header>
 
 <main>
   <!-- TAB 1: INTRADAY SUGGESTIONS (5-month trial gated) -->
@@ -442,6 +694,10 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         </div>
         <div class="btn-row">
           <button class="btn" id="go">Scan Nifty Stocks</button>
+        </div>
+        <div id="sugChartWrap" class="card chart-card" style="display:none;margin-top:16px;padding:16px">
+          <h2><span>Win Rate &amp; Signal Strength</span><span class="badge gr">Backtest</span></h2>
+          <div class="chart-box" style="height:210px"><canvas id="sugWinChart"></canvas></div>
         </div>
         <div id="sout" style="margin-top:14px"></div>
       </div>
@@ -494,6 +750,16 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
     </div>
 
     <div class="kpi-grid" id="finKpis"></div>
+    <div class="chart-grid">
+      <div class="card chart-card">
+        <h2><span>Income vs Expense Trend</span><span class="badge ac">Live P&amp;L</span></h2>
+        <div class="chart-box"><canvas id="finTrendChart"></canvas></div>
+      </div>
+      <div class="card chart-card">
+        <h2><span>Spending Breakdown</span><span class="badge gr">By Category</span></h2>
+        <div class="chart-box"><canvas id="finCatChart"></canvas></div>
+      </div>
+    </div>
 
     <div class="grid-2">
       <div class="card">
@@ -736,6 +1002,8 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
     <span>Market backtests are not investment advice. Customer data is stored securely in Supabase.</span>
   </div>
 </footer>
+  </div>
+</div>
 
 <div id="policyModal" class="modal-bg">
   <div class="modal-card" style="max-width:540px;max-height:82vh;overflow-y:auto">
@@ -2203,15 +2471,25 @@ $("go").onclick=function(){
         qty=Math.min(Math.floor(Math.min(+$("sc").value*(+$("sr").value)/100,+$("sd").value)/rs),Math.floor(+$("sc").value/x.entry));
         ml=qty*rs; gn=ml*(+$("sw").value);
       }
-      return '<div class="stock-card">'+
-        '<div class="stock-top"><span class="stock-sym">'+esc(x.symbol)+'</span>'+(x.signal_now?'<span class="badge gr">Signal Now</span>':'<span class="badge ac">Watchlist</span>')+'</div>'+
-        '<div class="kv"><span>Win rate ('+x.trades+' trades)</span><b>'+x.win_rate+'%</b></div>'+
+      var wrNum = Number(x.win_rate) || 0;
+      var cardCls = x.signal_now ? "stock-card sig-on" : (wrNum < 45 ? "stock-card sig-low" : "stock-card");
+      var badgeHtml = x.signal_now
+        ? '<span class="badge gr"><span class="sig-dot"></span>Signal Now</span>'
+        : (wrNum < 45 ? '<span class="badge rd">High Risk</span>' : '<span class="badge ac">Watchlist</span>');
+      var totRR = (Math.abs(ml) + Math.abs(gn)) || 1;
+      var lossPct = Math.round((Math.abs(ml) / totRR) * 100);
+      var gainPct = 100 - lossPct;
+      return '<div class="'+cardCls+'">'+
+        '<div class="stock-top"><span class="stock-sym">'+esc(x.symbol)+'</span>'+badgeHtml+'</div>'+
+        '<div class="kv"><span>Win rate ('+x.trades+' trades)</span><b class="'+(wrNum>=55?'gr':wrNum<45?'rd':'')+'">'+x.win_rate+'%</b></div>'+
         '<div class="kv"><span>Avg expectancy</span><b>'+x.expectancy_r+' R</b></div>'+
-        '<div class="kv"><span>Entry / Stop / Target</span><b>'+f2(x.entry)+' / '+f2(stop)+' / '+f2(tg)+'</b></div>'+
-        '<div class="kv"><span>Suggested quantity</span><b>'+qty+'</b></div>'+
-        '<div class="kv"><span>Risk / Reward</span><b><span class="rd">−'+fmt(ml)+'</span> / <span class="gr">+'+fmt(gn)+'</span></b></div>'+
+        '<div class="kv"><span>Entry / Stop / Target</span><b>'+f2(x.entry)+' / <span class="rd">'+f2(stop)+'</span> / <span class="gr">'+f2(tg)+'</span></b></div>'+
+        '<div class="kv"><span>Suggested quantity</span><b>'+qty+' shares</b></div>'+
+        '<div class="rr-bar"><div class="loss-seg" style="width:'+lossPct+'%"></div><div class="gain-seg" style="width:'+gainPct+'%"></div></div>'+
+        '<div class="kv" style="border:0;padding-top:2px"><span>Risk / Reward</span><b><span class="rd">−'+fmt(ml)+'</span> / <span class="gr">+'+fmt(gn)+'</span></b></div>'+
       '</div>';
     }).join("")+'</div><p class="mu" style="margin-top:10px">'+esc(j.note)+'</p>';
+    if(typeof window.renderSugChart === "function") window.renderSugChart(j.suggestions);
   }).catch(function(){
     o.innerHTML='<div class="warn">Live market scan is temporarily unavailable. Please wait a moment and try again.</div>';
   });
@@ -2269,6 +2547,158 @@ $("go").onclick=function(){
   if(modal) modal.addEventListener("click", function(e){ if(e.target === modal) modal.style.display = "none"; });
 })();
 </script>
+
+<script>
+(function(){
+  // Mobile sidebar drawer controls
+  var sbEl = document.getElementById("ssrSidebar");
+  var bdEl = document.getElementById("sidebarBackdrop");
+  var mbEl = document.getElementById("mobMenuBtn");
+  function closeDrawer(){
+    if(sbEl) sbEl.classList.remove("open");
+    if(bdEl) bdEl.classList.remove("open");
+  }
+  if(mbEl) mbEl.addEventListener("click", function(){
+    if(sbEl) sbEl.classList.toggle("open");
+    if(bdEl) bdEl.classList.toggle("open");
+  });
+  if(bdEl) bdEl.addEventListener("click", closeDrawer);
+  document.querySelectorAll("#sideNav button").forEach(function(b){
+    b.addEventListener("click", closeDrawer);
+  });
+
+  // Theme-aware chart helper
+  function chartColors(){
+    var isLight = document.documentElement.getAttribute("data-theme") === "light";
+    return {
+      tx: isLight ? "#334155" : "#cbd5e1",
+      grid: isLight ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.12)"
+    };
+  }
+
+  var finTrendInst = null, finCatInst = null, sugWinInst = null;
+
+  window.renderFinCharts = function(){
+    if(typeof Chart === "undefined" || typeof mem === "undefined") return;
+    var c = chartColors();
+    // 1. Income vs Expense vs Net Profit/Loss trend (last 6 months with data or current)
+    var byMonth = {};
+    (mem || []).forEach(function(x){
+      var m = (x.d || "").slice(0, 7);
+      if(!m) return;
+      if(!byMonth[m]) byMonth[m] = { i: 0, e: 0 };
+      if(x.t === "i") byMonth[m].i += Number(x.a) || 0;
+      else byMonth[m].e += Number(x.a) || 0;
+    });
+    var months = Object.keys(byMonth).sort().slice(-6);
+    var tCanvas = document.getElementById("finTrendChart");
+    if(tCanvas){
+      var inc = months.map(function(m){ return byMonth[m].i; });
+      var exp = months.map(function(m){ return byMonth[m].e; });
+      var net = months.map(function(m){ return byMonth[m].i - byMonth[m].e; });
+      if(!months.length){
+        var cur = new Date().toISOString().slice(0, 7);
+        months = [cur]; inc = [0]; exp = [0]; net = [0];
+      }
+      if(finTrendInst) finTrendInst.destroy();
+      finTrendInst = new Chart(tCanvas, {
+        type: "bar",
+        data: {
+          labels: months,
+          datasets: [
+            { label: "Income", data: inc, backgroundColor: "rgba(16,185,129,0.75)", borderRadius: 6 },
+            { label: "Expense", data: exp, backgroundColor: "rgba(244,63,94,0.75)", borderRadius: 6 },
+            { label: "Net P&L", data: net, type: "line", borderColor: "#60a5fa", backgroundColor: "rgba(96,165,250,0.18)", tension: 0.35, fill: true, pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.tx, boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: c.tx, font: { size: 11 } }, grid: { color: c.grid } },
+            y: { ticks: { color: c.tx, font: { size: 11 } }, grid: { color: c.grid } }
+          }
+        }
+      });
+    }
+
+    // 2. Category Expense Doughnut
+    var catMap = {};
+    (mem || []).forEach(function(x){
+      if(x.t !== "i"){
+        var k = x.c || "Other";
+        catMap[k] = (catMap[k] || 0) + (Number(x.a) || 0);
+      }
+    });
+    var cats = Object.keys(catMap);
+    var catVals = cats.map(function(k){ return catMap[k]; });
+    var cCanvas = document.getElementById("finCatChart");
+    if(cCanvas){
+      if(!cats.length){ cats = ["No Expenses Yet"]; catVals = [1]; }
+      if(finCatInst) finCatInst.destroy();
+      finCatInst = new Chart(cCanvas, {
+        type: "doughnut",
+        data: {
+          labels: cats,
+          datasets: [{
+            data: catVals,
+            backgroundColor: ["#3b82f6","#10b981","#f43f5e","#f59e0b","#8b5cf6","#06b6d4","#ec4899","#64748b"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: "66%",
+          plugins: { legend: { position: "right", labels: { color: c.tx, boxWidth: 11, font: { size: 11 } } } }
+        }
+      });
+    }
+  };
+
+  window.renderSugChart = function(suggestions){
+    if(typeof Chart === "undefined" || !suggestions || !suggestions.length) return;
+    var wrap = document.getElementById("sugChartWrap");
+    var canvas = document.getElementById("sugWinChart");
+    if(!wrap || !canvas) return;
+    wrap.style.display = "block";
+    var c = chartColors();
+    var labels = suggestions.map(function(x){ return x.symbol; });
+    var wrs = suggestions.map(function(x){ return Number(x.win_rate) || 0; });
+    var bgs = suggestions.map(function(x){
+      return x.signal_now ? "rgba(16,185,129,0.82)" : ((Number(x.win_rate)||0) < 45 ? "rgba(244,63,94,0.78)" : "rgba(59,130,246,0.75)");
+    });
+    if(sugWinInst) sugWinInst.destroy();
+    sugWinInst = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [{ label: "Win Rate (%)", data: wrs, backgroundColor: bgs, borderRadius: 8 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: c.tx, font: { size: 11, weight: "600" } }, grid: { display: false } },
+          y: { beginAtZero: true, max: 100, ticks: { color: c.tx, callback: function(v){ return v + "%"; } }, grid: { color: c.grid } }
+        }
+      }
+    });
+  };
+
+  // Hook into renderFin & theme button so charts stay live automatically
+  if(typeof window.renderFin === "function"){
+    var _origRF = window.renderFin;
+    window.renderFin = function(){
+      var res = _origRF.apply(this, arguments);
+      window.renderFinCharts();
+      return res;
+    };
+  }
+  var tb = document.getElementById("themeBtn");
+  if(tb) tb.addEventListener("click", function(){ setTimeout(window.renderFinCharts, 60); });
+  setTimeout(window.renderFinCharts, 300);
+})();
+</script>
+
 </body>
 </html>
 ```
