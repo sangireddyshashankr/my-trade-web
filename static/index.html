@@ -588,6 +588,16 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
             <button type="button" class="btn danger sm" id="removeBizQr" style="display:none">Remove QR</button>
           </div>
         </div>
+        <div style="margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:13px;font-weight:700">Customer Bill Fields <span class="mu" style="font-weight:400">(optional — set once, appears on every bill)</span></div>
+              <div class="mu" style="font-size:12px">Add fields your business needs on every invoice — e.g. <b>Referred Doctor</b>, <b>Age / Sex</b>, <b>Sample ID</b>, or <b>Vehicle No</b>.</div>
+            </div>
+            <button type="button" class="btn sec sm" id="addBizFieldBtn">+ Add Bill Field</button>
+          </div>
+          <div id="bizCustomFieldsList" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+        </div>
         <div class="btn-row">
           <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
           <button type="button" class="btn sec" id="cancelBizEditBtn" style="display:none">Cancel</button>
@@ -673,10 +683,10 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 
         <div class="totals-box" id="billTotals"></div>
 
-        <div style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+        <div id="invCustomFieldsCard" style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <label style="margin:0">Custom Bill Fields <span class="mu">(optional — e.g. Referred Doctor, Age/Sex, Vehicle No)</span></label>
-            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ Add Field</button>
+            <label style="margin:0">Customer Bill Details <span class="mu">(from your Business Profile)</span></label>
+            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ One-Time Field</button>
           </div>
           <div id="customFieldsWrap" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
         </div>
@@ -948,6 +958,7 @@ async function syncAllFromSupabase(email){
     if(!bRes.error && bRes.data){
       var prevUpi = biz.upiId || "";
       var prevQr = biz.qrUrl || "";
+      var prevFields = Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels : [];
       biz = {
         name: bRes.data.business_name || "",
         gstin: bRes.data.gstin || "",
@@ -955,7 +966,8 @@ async function syncAllFromSupabase(email){
         addr: bRes.data.address || "",
         logoUrl: bRes.data.logo_url || "",
         upiId: prevUpi,
-        qrUrl: prevQr
+        qrUrl: prevQr,
+        customFieldLabels: prevFields
       };
       localStorage.setItem(BIZ_KEY, JSON.stringify(biz));
       if(typeof loadProfileUI === "function") loadProfileUI();
@@ -1356,6 +1368,10 @@ function persistBiz(){
   biz.phone = $("bPhone").value.trim();
   biz.addr = $("bAddr").value.trim();
   if($("bUpi")) biz.upiId = $("bUpi").value.trim();
+  if(typeof draftBizFieldLabels !== "undefined"){
+    biz.customFieldLabels = draftBizFieldLabels.map(function(l){ return String(l || "").trim(); }).filter(Boolean);
+    draftBizFieldLabels = biz.customFieldLabels.slice();
+  }
   try{ localStorage.setItem(BIZ_KEY, JSON.stringify(biz)); }catch(e){}
 }
 function updateBizQrPreview(){
@@ -1418,6 +1434,7 @@ function renderBizSummaryMode(editing){
     if(biz.phone) parts.push(biz.phone);
     if(biz.upiId) parts.push("UPI: " + biz.upiId);
     if(biz.gstin) parts.push("GSTIN: " + biz.gstin);
+    if(Array.isArray(biz.customFieldLabels) && biz.customFieldLabels.length) parts.push("Bill Fields: " + biz.customFieldLabels.join(", "));
     $("bizSumName").textContent = biz.name;
     $("bizSumMeta").textContent = parts.length ? parts.join(" · ") : "Business details saved";
     sumBox.style.display = "flex";
@@ -1429,7 +1446,13 @@ function renderBizSummaryMode(editing){
   }
 }
 if($("editBizBtn")){
-  $("editBizBtn").onclick = function(){ renderBizSummaryMode(true); };
+  $("editBizBtn").onclick = function(){
+    if(typeof draftBizFieldLabels !== "undefined"){
+      draftBizFieldLabels = Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels.slice() : [];
+      if(typeof renderBizCustomFieldsList === "function") renderBizCustomFieldsList();
+    }
+    renderBizSummaryMode(true);
+  };
 }
 if($("cancelBizEditBtn")){
   $("cancelBizEditBtn").onclick = function(){ renderBizSummaryMode(false); };
@@ -1532,6 +1555,8 @@ $("saveBizBtn").onclick = async function(){
     $("profileSyncStatus").textContent = "Saved locally";
     $("profileSyncStatus").className = "badge gr";
   }
+  if(typeof renderBizCustomFieldsList === "function") renderBizCustomFieldsList();
+  if(typeof syncDraftCustomFieldsFromProfile === "function") syncDraftCustomFieldsFromProfile();
   renderBizSummaryMode(false);
   toast("Business profile saved!");
 };
@@ -1671,19 +1696,82 @@ function renderBillTotals(){
 $("addItemRow").onclick = function(){ draftItems.push({desc:"", qty:1, rate:0}); renderBillItems(); };
 $("gstRate").onchange = renderBillTotals;
 
-var draftCustomFields = [];
+if(!Array.isArray(biz.customFieldLabels)) biz.customFieldLabels = [];
+var draftBizFieldLabels = biz.customFieldLabels.slice();
+
+function renderBizCustomFieldsList(){
+  var box = $("bizCustomFieldsList");
+  if(!box) return;
+  if(!draftBizFieldLabels.length){
+    box.innerHTML = '<div class="mu" style="font-size:12px">No custom fields yet. Click <b>+ Add Bill Field</b> to add items like <b>Referred Doctor</b> or <b>Age / Sex</b>.</div>';
+    return;
+  }
+  box.innerHTML = draftBizFieldLabels.map(function(lbl, idx){
+    return '<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">' +
+      '<input type="text" data-bf-i="'+idx+'" value="'+esc(lbl)+'" placeholder="Field name (e.g. Referred Doctor)">' +
+      '<button type="button" class="btn danger sm" data-bf-del="'+idx+'">✕</button>' +
+    '</div>';
+  }).join("");
+  box.querySelectorAll("input").forEach(function(inp){
+    inp.oninput = function(){
+      draftBizFieldLabels[+inp.dataset.bfI] = inp.value;
+    };
+  });
+  box.querySelectorAll("button[data-bf-del]").forEach(function(b){
+    b.onclick = function(){
+      draftBizFieldLabels.splice(+b.dataset.bfDel, 1);
+      renderBizCustomFieldsList();
+    };
+  });
+}
+
+if($("addBizFieldBtn")){
+  $("addBizFieldBtn").onclick = function(){
+    draftBizFieldLabels.push("");
+    renderBizCustomFieldsList();
+  };
+}
+
+function getProfileCustomFieldDefaults(){
+  return (Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels : [])
+    .map(function(l){ return String(l || "").trim(); })
+    .filter(Boolean)
+    .map(function(l){ return { label: l, value: "", fromProfile: true }; });
+}
+
+var draftCustomFields = getProfileCustomFieldDefaults();
+
+function syncDraftCustomFieldsFromProfile(){
+  var existingVals = {};
+  (draftCustomFields || []).forEach(function(f){
+    if(f.label) existingVals[f.label.toLowerCase()] = f.value || "";
+  });
+  var extras = (draftCustomFields || []).filter(function(f){ return !f.fromProfile && ((f.label||"").trim() || (f.value||"").trim()); });
+  var next = getProfileCustomFieldDefaults().map(function(f){
+    var k = f.label.toLowerCase();
+    return { label: f.label, value: existingVals[k] || "", fromProfile: true };
+  });
+  draftCustomFields = next.concat(extras);
+  renderCustomFields();
+}
 
 function renderCustomFields(){
   var wrap = $("customFieldsWrap");
   if(!wrap) return;
   if(!draftCustomFields.length){
-    wrap.innerHTML = '<div class="mu" style="font-size:12px">No extra fields yet. Click <b>+ Add Field</b> to add details like <b>Referred Doctor</b>, <b>Sample ID</b>, or <b>Vehicle No</b>.</div>';
+    wrap.innerHTML = '<div class="mu" style="font-size:12px">Add reusable fields (like <b>Referred Doctor</b>) inside <b>Edit Business Details</b> above, or click <b>+ One-Time Field</b> for just this bill.</div>';
     return;
   }
   wrap.innerHTML = draftCustomFields.map(function(f, idx){
+    if(f.fromProfile){
+      return '<div style="display:grid;grid-template-columns:160px 1fr;gap:8px;align-items:center">' +
+        '<label style="margin:0;font-size:12.5px;font-weight:700">'+esc(f.label)+'</label>' +
+        '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Enter '+esc(f.label)+'">' +
+      '</div>';
+    }
     return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center">' +
-      '<input type="text" data-cf-i="'+idx+'" data-cf-f="label" value="'+esc(f.label)+'" placeholder="Field name (e.g. Referred Doctor)">' +
-      '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Value (e.g. Dr. Ramesh Kumar)">' +
+      '<input type="text" data-cf-i="'+idx+'" data-cf-f="label" value="'+esc(f.label)+'" placeholder="Field name (e.g. Sample ID)">' +
+      '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Value">' +
       '<button type="button" class="btn danger sm" data-cf-del="'+idx+'">✕</button>' +
     '</div>';
   }).join("");
@@ -1703,10 +1791,11 @@ function renderCustomFields(){
 
 if($("addCustomFieldBtn")){
   $("addCustomFieldBtn").onclick = function(){
-    draftCustomFields.push({ label: "", value: "" });
+    draftCustomFields.push({ label: "", value: "", fromProfile: false });
     renderCustomFields();
   };
 }
+renderBizCustomFieldsList();
 renderCustomFields();
 
 function packNotesWithCustomFields(notes, customFields){
@@ -1873,7 +1962,7 @@ async function saveInvoiceRecord(inv, resetForm){
   }
   if(resetForm){
     draftItems = [{desc:"", qty:1, rate:0}];
-    draftCustomFields = [];
+    draftCustomFields = typeof getProfileCustomFieldDefaults === "function" ? getProfileCustomFieldDefaults() : [];
     renderCustomFields();
     $("cName").value = ""; $("cPhone").value = ""; $("invNotes").value = "";
     $("invNo").value = nextInvNo();
