@@ -654,14 +654,10 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
               <option value="Credit / Pending">Credit / Pending</option>
             </select>
           </div>
-        </div>
-
-        <div id="invCustomFieldsCard" style="margin-top:14px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <label style="margin:0">Customer Bill Details <span class="mu">(from your Business Profile)</span></label>
-            <button type="button" class="btn sec sm" id="addCustomFieldBtn">+ One-Time Field</button>
+          <div id="customFieldsWrap" style="display:contents"></div>
+          <div style="display:flex;align-items:flex-end">
+            <button type="button" class="btn sec sm" id="addCustomFieldBtn" style="height:40px;width:100%">+ Extra Field</button>
           </div>
-          <div id="customFieldsWrap" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
         </div>
 
         <div id="quickPickWrap" class="hide" style="margin-top:12px">
@@ -1760,20 +1756,22 @@ function renderCustomFields(){
   var wrap = $("customFieldsWrap");
   if(!wrap) return;
   if(!draftCustomFields.length){
-    wrap.innerHTML = '<div class="mu" style="font-size:12px">Add reusable fields (like <b>Referred Doctor</b>) inside <b>Edit Business Details</b> above, or click <b>+ One-Time Field</b> for just this bill.</div>';
+    wrap.innerHTML = "";
     return;
   }
   wrap.innerHTML = draftCustomFields.map(function(f, idx){
     if(f.fromProfile){
-      return '<div style="display:grid;grid-template-columns:160px 1fr;gap:8px;align-items:center">' +
-        '<label style="margin:0;font-size:12.5px;font-weight:700">'+esc(f.label)+'</label>' +
+      return '<div>' +
+        '<label>'+esc(f.label)+'</label>' +
         '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Enter '+esc(f.label)+'">' +
       '</div>';
     }
-    return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center">' +
-      '<input type="text" data-cf-i="'+idx+'" data-cf-f="label" value="'+esc(f.label)+'" placeholder="Field name (e.g. Sample ID)">' +
-      '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Value">' +
-      '<button type="button" class="btn danger sm" data-cf-del="'+idx+'">✕</button>' +
+    return '<div>' +
+      '<label style="display:flex;justify-content:space-between;align-items:center;gap:4px">'+
+        '<input type="text" data-cf-i="'+idx+'" data-cf-f="label" value="'+esc(f.label)+'" placeholder="Field name" style="padding:2px 6px;font-size:11.5px;height:auto;border:none;background:transparent;color:var(--mut);font-weight:700;min-width:0;flex:1">' +
+        '<button type="button" class="btn danger sm" data-cf-del="'+idx+'" style="padding:1px 6px;font-size:11px;line-height:1.2">✕</button>' +
+      '</label>' +
+      '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Enter value">' +
     '</div>';
   }).join("");
   wrap.querySelectorAll("input").forEach(function(inp){
