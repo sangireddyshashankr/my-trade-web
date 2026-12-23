@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{
   --bg:#f4f6fb;
@@ -744,7 +744,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <p>Track daily income and expenses — saved locally and synced to Supabase.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <label class="btn sec sm" style="margin:0;cursor:pointer" title="Import PhonePe or bank statement CSV">&#8681; Import CSV<input type="file" id="csvImportInput" accept=".csv,text/csv" style="display:none"></label>
+        <label class="btn sec sm" style="margin:0;cursor:pointer" title="Import PhonePe PDF, bank PDF, or CSV statement">&#8681; Import CSV / PDF<input type="file" id="csvImportInput" accept=".csv,.pdf,text/csv,application/pdf" style="display:none"></label>
         <button type="button" class="btn sec sm" id="pushLocalBtn" title="Upload older entries saved only on this device to Supabase">&#8593; Sync Local to Cloud</button>
         <span id="syncBadge" class="badge gr">Ready</span>
       </div>
@@ -2916,10 +2916,146 @@ $("go").onclick=function(){
     if(inp) inp.value = "";
   }
 
+  async function extractPdfLines(arrayBuffer, password){
+    if(typeof pdfjsLib === "undefined"){
+      throw new Error("PDF reader failed to load. Check internet connection and try again.");
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    var loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, password: password || undefined });
+    var pdf = await loadingTask.promise;
+    var lines = [];
+    for(var pNum = 1; pNum <= pdf.numPages; pNum++){
+      var page = await pdf.getPage(pNum);
+      var content = await page.getTextContent();
+      var byY = {};
+      content.items.forEach(function(item){
+        var str = String(item.str || "").trim();
+        if(!str) return;
+        var y = Math.round(item.transform[5] / 4) * 4;
+        if(!byY[y]) byY[y] = [];
+        byY[y].push({ x: item.transform[4], str: str });
+      });
+      var ys = Object.keys(byY).map(Number).sort(function(a,b){ return b - a; });
+      ys.forEach(function(y){
+        var row = byY[y].sort(function(a,b){ return a.x - b.x; }).map(function(o){ return o.str; }).join(" ").trim();
+        if(row) lines.push(row);
+      });
+    }
+    return lines;
+  }
+
+  function parsePdfTransactions(lines){
+    var existing = {};
+    (mem || []).forEach(function(x){ existing[makeSig(x.d, x.t, x.a, x.n)] = true; });
+    var seenInFile = {};
+    var results = [];
+    var monRe = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2}/i;
+    var numDateRe = /^(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})/;
+
+    // Strategy A: PhonePe statement format (starts with "Jan 15, 2026" followed by DEBIT/CREDIT and ₹ amount)
+    var i = 0;
+    while(i < lines.length){
+      var line = lines[i];
+      if(monRe.test(line)){
+        var chunk = [line];
+        var j = i + 1;
+        while(j < lines.length && !monRe.test(lines[j]) && chunk.length < 10){
+          chunk.push(lines[j]);
+          j++;
+        }
+        var joined = chunk.join(" ");
+        if(/\b(DEBIT|CREDIT)\b/i.test(joined)){
+          var dateMatch = line.match(monRe);
+          var dt = normalizeDate(dateMatch ? dateMatch[0] : "");
+          var isCredit = /\bCREDIT\b/i.test(joined);
+          var amtMatches = joined.match(/(?:₹|INR|Rs\.?)?\s*([\d,]+\.\d{2})/g);
+          var amt = 0;
+          if(amtMatches && amtMatches.length){
+            amt = cleanNum(amtMatches[amtMatches.length - 1]);
+          }
+          var descMatch = joined.match(/(?:Paid to|Received from|Payment to|Transfer to|Bill paid to|Refund from)\s+([^|]+?)(?=\s+(?:Transaction ID|UTR|Paid by|DEBIT|CREDIT|₹|INR)|$)/i);
+          var note = descMatch ? descMatch[1].trim() : joined.replace(monRe, "").replace(/Transaction ID.*$/i, "").replace(/\b(DEBIT|CREDIT)\b/gi, "").trim().slice(0, 60);
+          if(dt && amt > 0){
+            var type = isCredit ? "i" : "e";
+            var cat = guessCategory(note, type);
+            var sig = makeSig(dt, type, amt, note);
+            var isDup = !!(existing[sig] || seenInFile[sig]);
+            seenInFile[sig] = true;
+            results.push({ d: dt, t: type, a: Math.round(amt*100)/100, c: cat, n: note, isDup: isDup, selected: !isDup });
+          }
+        }
+        i = j;
+        continue;
+      }
+      i++;
+    }
+
+    // Strategy B: Generic bank statement lines starting with DD/MM/YYYY or DD-MM-YYYY
+    if(!results.length){
+      lines.forEach(function(ln){
+        var dm = ln.match(numDateRe);
+        if(!dm) return;
+        var dt = normalizeDate(dm[1]);
+        if(!dt) return;
+        var rest = ln.slice(dm[0].length).trim();
+        var amts = rest.match(/([\d,]+\.\d{2})/g);
+        if(!amts || !amts.length) return;
+        // Take last non-balance amount when 2+ decimal numbers exist (or first if single)
+        var amt = cleanNum(amts.length >= 2 ? amts[amts.length - 2] : amts[0]);
+        if(!(amt > 0)) return;
+        var isCredit = /\b(CR|CREDIT|RECEIVED|DEPOSIT|REFUND)\b/i.test(rest) && !/\b(DR|DEBIT|WITHDRAW)\b/i.test(rest);
+        var type = isCredit ? "i" : "e";
+        var note = rest.replace(/[\d,]+\.\d{2}/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+        var cat = guessCategory(note, type);
+        var sig = makeSig(dt, type, amt, note);
+        var isDup = !!(existing[sig] || seenInFile[sig]);
+        seenInFile[sig] = true;
+        results.push({ d: dt, t: type, a: Math.round(amt*100)/100, c: cat, n: note, isDup: isDup, selected: !isDup });
+      });
+    }
+    return results;
+  }
+
   var fileInp = document.getElementById("csvImportInput");
   if(fileInp) fileInp.addEventListener("change", function(ev){
     var file = ev.target.files && ev.target.files[0];
     if(!file) return;
+    var isPdf = /\.pdf$/i.test(file.name || "") || file.type === "application/pdf";
+    if(isPdf){
+      toast("Reading PDF statement locally…");
+      var pdfReader = new FileReader();
+      pdfReader.onload = async function(e){
+        try {
+          var buf = e.target.result;
+          var lines;
+          try {
+            lines = await extractPdfLines(buf.slice(0), "");
+          } catch(err){
+            if(err && (err.name === "PasswordException" || /password/i.test(err.message || ""))){
+              var pwd = window.prompt("This PDF is password-protected. Enter the password (stays only in your browser):");
+              if(!pwd){ closeModal(); return; }
+              lines = await extractPdfLines(buf.slice(0), pwd);
+            } else {
+              throw err;
+            }
+          }
+          parsedRows = parsePdfTransactions(lines);
+          if(!parsedRows.length){
+            toast("No transactions detected in this PDF. Try downloading a CSV from your bank app.");
+            closeModal();
+            return;
+          }
+          renderImportModal();
+          var modal = document.getElementById("csvImportModal");
+          if(modal) modal.style.display = "flex";
+        } catch(err){
+          toast("Could not read PDF: " + ((err && err.message) || "Please try another file."));
+          closeModal();
+        }
+      };
+      pdfReader.readAsArrayBuffer(file);
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function(e){
       var text = String(e.target.result || "").replace(/^\uFEFF/, "");
@@ -3047,4 +3183,3 @@ $("go").onclick=function(){
 
 </body>
 </html>
-```
