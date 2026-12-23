@@ -1,7 +1,8 @@
+
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
-import datetime, hashlib, hmac, json, math, os, time, urllib.request
+import datetime, hashlib, hmac, json, math, os, re, time, urllib.error, urllib.parse, urllib.request
 import numpy as np, pandas as pd, yfinance as yf
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -13,6 +14,19 @@ ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "sangireddyshashankr@gmail.com"
 MIN_AMOUNT_PAISE = 39900  # ₹399.00
 app, _cache = FastAPI(), {}
+
+def _norm_phone(raw: str) -> str:
+    digits = re.sub(r"\D+", "", str(raw or ""))
+    if len(digits) > 10 and digits.startswith("91"):
+        digits = digits[-10:]
+    elif len(digits) > 10 and digits.startswith("0"):
+        digits = digits[-10:]
+    return digits
+
+def _sb_env():
+    sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    return sb_url, sb_key
 
 def indicators(df):
     d = df.copy(); d["day"] = d.index.date
@@ -77,12 +91,129 @@ def suggest(capital: float = 50000, risk_pct: float = 1.0, rr: float = 2.0, max_
     return {"note": "Historical results on the last ~60 days; past performance does not predict future returns.",
             "suggestions": res[:8]}
 
+@app.post("/api/save-phone")
+async def save_phone(request: Request):
+    """Saves the signed-in user's phone number into public.user_emails (verifies JWT server-side)."""
+    sb_url, sb_key = _sb_env()
+    if not sb_url or not sb_key:
+        return JSONResponse({"ok": False, "error": "Server env vars not configured"}, status_code=500)
+
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.lower().startswith("bearer "):
+        return JSONResponse({"ok": False, "error": "Missing auth token"}, status_code=401)
+    token = auth_header.split(" ", 1)[1].strip()
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+
+    phone = _norm_phone(body.get("phone", ""))
+    if len(phone) < 10:
+        return JSONResponse({"ok": False, "error": "Enter a valid 10-digit phone number."}, status_code=400)
+
+    # Verify token with Supabase Auth to get authoritative user email
+    user_req = urllib.request.Request(
+        f"{sb_url}/auth/v1/user",
+        method="GET",
+        headers={"apikey": sb_key, "Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urllib.request.urlopen(user_req, timeout=15) as resp:
+            user_data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid session"}, status_code=401)
+
+    email = str(user_data.get("email") or "").strip().lower()
+    if not email:
+        return JSONResponse({"ok": False, "error": "User email not found"}, status_code=400)
+
+    row = json.dumps({"email": email, "phone": phone}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{sb_url}/rest/v1/user_emails?on_conflict=email",
+        data=row,
+        method="POST",
+        headers={
+            "apikey": sb_key,
+            "Authorization": f"Bearer {sb_key}",
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 204):
+                return JSONResponse({"ok": False, "error": "Could not save phone number."}, status_code=500)
+    except urllib.error.HTTPError as e:
+        err_txt = e.read().decode("utf-8", errors="ignore")
+        if "duplicate key" in err_txt.lower() or "23505" in err_txt:
+            return JSONResponse({"ok": False, "error": "This phone number is already linked to another account."}, status_code=409)
+        return JSONResponse({"ok": False, "error": "Could not save phone number."}, status_code=500)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Could not save phone number."}, status_code=500)
+
+    return {"ok": True, "phone": phone}
+
+@app.post("/api/login-with-phone")
+async def login_with_phone(request: Request):
+    """Logs in a user with Phone Number + Password without exposing their email publicly."""
+    sb_url, sb_key = _sb_env()
+    if not sb_url or not sb_key:
+        return JSONResponse({"ok": False, "error": "Server env vars not configured"}, status_code=500)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+
+    phone = _norm_phone(body.get("phone", ""))
+    password = str(body.get("password") or "")
+    if len(phone) < 10 or not password:
+        return JSONResponse({"ok": False, "error": "Invalid phone number or password."}, status_code=400)
+
+    q = urllib.parse.urlencode({"phone": f"eq.{phone}", "select": "email", "limit": "1"})
+    lookup_req = urllib.request.Request(
+        f"{sb_url}/rest/v1/user_emails?{q}",
+        method="GET",
+        headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"},
+    )
+    try:
+        with urllib.request.urlopen(lookup_req, timeout=15) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Login lookup failed. Please try again."}, status_code=500)
+
+    if not rows or not rows[0].get("email"):
+        return JSONResponse({"ok": False, "error": "Invalid phone number or password."}, status_code=401)
+
+    email = str(rows[0]["email"]).strip().lower()
+    auth_payload = json.dumps({"email": email, "password": password}).encode("utf-8")
+    auth_req = urllib.request.Request(
+        f"{sb_url}/auth/v1/token?grant_type=password",
+        data=auth_payload,
+        method="POST",
+        headers={"apikey": sb_key, "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(auth_req, timeout=15) as resp:
+            session_data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError:
+        return JSONResponse({"ok": False, "error": "Invalid phone number or password."}, status_code=401)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Login failed. Please try again."}, status_code=500)
+
+    return {
+        "ok": True,
+        "access_token": session_data.get("access_token"),
+        "refresh_token": session_data.get("refresh_token"),
+        "email": email,
+    }
+
 @app.post("/api/razorpay-webhook")
 async def razorpay_webhook(request: Request):
     """Automatically upgrades a buyer to Premium (1 year) in Supabase when Razorpay confirms payment."""
     webhook_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip()
-    sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-    sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    sb_url, sb_key = _sb_env()
     if not webhook_secret or not sb_url or not sb_key:
         return JSONResponse({"ok": False, "error": "Server env vars not configured"}, status_code=500)
 
