@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -595,9 +594,9 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <li><span>&#10003;</span><span>Automated <strong>Monthly Email Reports</strong> &amp; formatted PDF exports</span></li>
     </ul>
     <p id="premEmailNote" class="mu" style="font-size:12px;margin:0 0 14px"></p>
-    <a id="premPayLink" class="btn" href="https://razorpay.me/@shashankreddy" target="_blank" rel="noopener" style="width:100%;display:inline-flex;justify-content:center;padding:12px;text-decoration:none">Pay &#8377;399 Now (Razorpay)</a>
+    <a id="premPayLink" class="btn" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener" style="width:100%;display:inline-flex;justify-content:center;padding:12px;text-decoration:none">Pay &#8377;399 Now (Razorpay)</a>
     <button type="button" class="btn sec" id="premCloseBtn" style="width:100%;margin-top:8px">Maybe Later</button>
-    <p class="mu" style="font-size:11px;margin:10px 0 0">Enter <strong>&#8377;399</strong> on Razorpay with your signed-in email so your Premium plan is activated quickly.</p>
+    <p class="mu" style="font-size:11px;margin:10px 0 0">Fixed <strong>&#8377;399</strong> payment — use your signed-in email on Razorpay so your Premium plan is activated quickly.</p>
   </div>
 </div>
 
@@ -1027,8 +1026,8 @@ var EMAIL_KEY = "tmm_user_email";
 var TRIAL_KEY = "ssr_trial_started_at";
 var TRIAL_DAYS = 150; // 5 months free use
 
-// Replace this with your Razorpay Payment Link once you're ready to charge fees!
-var UPGRADE_URL = "https://razorpay.me/@shashankreddy";
+// Fixed ₹399 Razorpay Payment Page
+var UPGRADE_URL = "https://rzp.io/rzp/pgJ12x6";
 var YEARLY_FEE_LABEL = "₹399 / year";
 
 var sb = null;
@@ -1288,7 +1287,8 @@ async function syncAllFromSupabase(email){
           grand: Number(r.grand_total) || 0,
           status: r.status || "Pending",
           notes: unpackNotesAndCustomFields(r.notes).notes,
-          customFields: unpackNotesAndCustomFields(r.notes).customFields
+          customFields: unpackNotesAndCustomFields(r.notes).customFields,
+          payMethod: unpackNotesAndCustomFields(r.notes).payMethod || ""
         };
       });
       saveInvoices();
@@ -2136,21 +2136,32 @@ if($("addCustomFieldBtn")){
 renderBizCustomFieldsList();
 renderCustomFields();
 
-function packNotesWithCustomFields(notes, customFields){
+function packNotesWithCustomFields(notes, customFields, payMethod){
   var cleanNotes = (notes || "").trim();
+  var parts = [];
+  var pm = String(payMethod || "").trim();
+  if(pm) parts.push("[[SSR_PM]]" + pm + "[[/SSR_PM]]");
   var cf = (customFields || []).filter(function(f){ return (f.label||"").trim() || (f.value||"").trim(); });
-  if(!cf.length) return cleanNotes;
-  var encoded = "[[SSR_CF]]" + JSON.stringify(cf) + "[[/SSR_CF]]";
-  return cleanNotes ? encoded + "\n" + cleanNotes : encoded;
+  if(cf.length) parts.push("[[SSR_CF]]" + JSON.stringify(cf) + "[[/SSR_CF]]");
+  if(!parts.length) return cleanNotes;
+  return cleanNotes ? parts.join("\n") + "\n" + cleanNotes : parts.join("\n");
 }
 
 function unpackNotesAndCustomFields(rawNotes){
   var str = String(rawNotes || "");
-  var m = str.match(/\[\[SSR_CF\]\]([\s\S]*?)\[\[\/SSR_CF\]\]\n?/);
-  if(!m) return { notes: str.trim(), customFields: [] };
+  var pm = "";
+  var mp = str.match(/\[\[SSR_PM\]\]([\s\S]*?)\[\[\/SSR_PM\]\]\n?/);
+  if(mp){
+    pm = String(mp[1] || "").trim();
+    str = str.replace(mp[0], "");
+  }
   var cf = [];
-  try { var parsed = JSON.parse(m[1]); if(Array.isArray(parsed)) cf = parsed; } catch(e){}
-  return { notes: str.replace(m[0], "").trim(), customFields: cf };
+  var m = str.match(/\[\[SSR_CF\]\]([\s\S]*?)\[\[\/SSR_CF\]\]\n?/);
+  if(m){
+    try { var parsed = JSON.parse(m[1]); if(Array.isArray(parsed)) cf = parsed; } catch(e){}
+    str = str.replace(m[0], "");
+  }
+  return { notes: str.trim(), customFields: cf, payMethod: pm };
 }
 
 function buildInvoiceObj(){
@@ -2219,23 +2230,26 @@ function openInvoicePreview(inv){
     '<table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-top:10px">'+
       (function(){
-        var pMethod = inv.payMethod || "UPI / QR Code";
+        var pMethod = String(inv.payMethod || "UPI / QR Code").trim();
+        var showQr = /^upi\b|qr\s*code/i.test(pMethod);
         var liveUpi = ($("bUpi") && $("bUpi").value) ? $("bUpi").value.trim() : "";
         var upiId = (inv.biz && inv.biz.upiId) ? inv.biz.upiId.trim() : ((biz.upiId || liveUpi || "").trim());
         var customQr = (inv.biz && inv.biz.qrUrl) ? inv.biz.qrUrl : (biz.qrUrl || "");
         var qrSrc = "";
-        if(customQr){
-          qrSrc = customQr;
-        } else if(upiId && Number(inv.grand) > 0){
-          var pn = encodeURIComponent(((inv.biz && inv.biz.name) || "Business").slice(0,40));
-          var tn = encodeURIComponent("Bill " + (inv.invNo || ""));
-          var am = Number(inv.grand).toFixed(2);
-          var upiStr = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + pn + "&am=" + am + "&cu=INR&tn=" + tn;
-          qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(upiStr);
+        if(showQr){
+          if(customQr){
+            qrSrc = customQr;
+          } else if(upiId && Number(inv.grand) > 0){
+            var pn = encodeURIComponent(((inv.biz && inv.biz.name) || "Business").slice(0,40));
+            var tn = encodeURIComponent("Bill " + (inv.invNo || ""));
+            var am = Number(inv.grand).toFixed(2);
+            var upiStr = "upi://pay?pa=" + encodeURIComponent(upiId) + "&pn=" + pn + "&am=" + am + "&cu=INR&tn=" + tn;
+            qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(upiStr);
+          }
         }
         var html = '<div style="font-size:12.5px;color:#334155">';
         html += '<div style="margin-bottom:6px"><b>Payment Method:</b> ' + esc(pMethod) + '</div>';
-        if(qrSrc && pMethod === "UPI / QR Code"){
+        if(showQr && qrSrc){
           html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">';
           html += '<img src="' + esc(qrSrc) + '" alt="Scan to Pay QR" style="width:96px;height:96px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #e2e8f0;padding:3px">';
           html += '<div><div style="font-weight:800;font-size:13px;color:#0f172a">Scan to Pay ' + fmt2(inv.grand) + '</div>';
@@ -2282,7 +2296,7 @@ async function saveInvoiceRecord(inv, resetForm){
           gst_amount: inv.tax,
           grand_total: inv.grand,
           status: inv.status,
-          notes: packNotesWithCustomFields(inv.notes, inv.customFields)
+          notes: packNotesWithCustomFields(inv.notes, inv.customFields, inv.payMethod)
         }).select("id").maybeSingle();
         if(!res.error && res.data && res.data.id != null){
           inv.id = res.data.id;
@@ -3383,4 +3397,3 @@ $("go").onclick=function(){
 
 </body>
 </html>
-```
