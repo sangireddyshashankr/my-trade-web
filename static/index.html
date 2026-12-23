@@ -902,8 +902,8 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div><label>Customer Phone / GSTIN</label><input id="cPhone" type="text" placeholder="Optional"></div>
           <div><label>GST Rate</label>
             <select id="gstRate">
-              <option value="0">0% (No GST)</option><option value="5">5% GST</option><option value="12">12% GST</option>
-              <option value="18" selected>18% GST</option><option value="28">28% GST</option>
+              <option value="0" selected>0% (No GST)</option><option value="5">5% GST</option><option value="12">12% GST</option>
+              <option value="18">18% GST</option><option value="28">28% GST</option>
             </select>
           </div>
           <div><label>Payment Status</label>
@@ -1633,8 +1633,19 @@ function persistBiz(){
   biz.addr = $("bAddr").value.trim();
   if($("bUpi")) biz.upiId = $("bUpi").value.trim();
   if(typeof draftBizFieldLabels !== "undefined"){
-    biz.customFieldLabels = draftBizFieldLabels.map(function(l){ return String(l || "").trim(); }).filter(Boolean);
-    draftBizFieldLabels = biz.customFieldLabels.slice();
+    biz.customFieldLabels = draftBizFieldLabels.map(function(item){
+      if(typeof item === "string"){
+        var lbl = item.trim();
+        return lbl ? { label: lbl, options: [] } : null;
+      }
+      var l = String((item && item.label) || "").trim();
+      if(!l) return null;
+      var opts = Array.isArray(item.options)
+        ? item.options.map(function(o){ return String(o || "").trim(); }).filter(Boolean)
+        : String(item.options || "").split(",").map(function(o){ return o.trim(); }).filter(Boolean);
+      return { label: l, options: opts };
+    }).filter(Boolean);
+    draftBizFieldLabels = biz.customFieldLabels.map(function(f){ return { label: f.label, options: (f.options||[]).slice() }; });
   }
   try{ localStorage.setItem(BIZ_KEY, JSON.stringify(biz)); }catch(e){}
 }
@@ -1698,7 +1709,7 @@ function renderBizSummaryMode(editing){
     if(biz.phone) parts.push(biz.phone);
     if(biz.upiId) parts.push("UPI: " + biz.upiId);
     if(biz.gstin) parts.push("GSTIN: " + biz.gstin);
-    if(Array.isArray(biz.customFieldLabels) && biz.customFieldLabels.length) parts.push("Bill Fields: " + biz.customFieldLabels.join(", "));
+    if(Array.isArray(biz.customFieldLabels) && biz.customFieldLabels.length) parts.push("Bill Fields: " + biz.customFieldLabels.map(function(f){ return typeof f === "string" ? f : (f && f.label ? f.label : ""); }).filter(Boolean).join(", "));
     $("bizSumName").textContent = biz.name;
     $("bizSumMeta").textContent = parts.length ? parts.join(" · ") : "Business details saved";
     sumBox.style.display = "flex";
@@ -1712,7 +1723,10 @@ function renderBizSummaryMode(editing){
 if($("editBizBtn")){
   $("editBizBtn").onclick = function(){
     if(typeof draftBizFieldLabels !== "undefined"){
-      draftBizFieldLabels = Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels.slice() : [];
+      draftBizFieldLabels = Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels.map(function(f){
+      if(typeof f === "string") return { label: f, options: [] };
+      return { label: f.label || "", options: Array.isArray(f.options) ? f.options.slice() : [] };
+    }) : [];
       if(typeof renderBizCustomFieldsList === "function") renderBizCustomFieldsList();
     }
     renderBizSummaryMode(true);
@@ -1961,7 +1975,15 @@ $("addItemRow").onclick = function(){ draftItems.push({desc:"", qty:1, rate:0});
 $("gstRate").onchange = renderBillTotals;
 
 if(!Array.isArray(biz.customFieldLabels)) biz.customFieldLabels = [];
-var draftBizFieldLabels = biz.customFieldLabels.slice();
+function normalizeBizField(item){
+  if(typeof item === "string") return { label: item.trim(), options: [] };
+  if(!item) return { label: "", options: [] };
+  var opts = Array.isArray(item.options)
+    ? item.options.map(function(o){ return String(o || "").trim(); }).filter(Boolean)
+    : String(item.options || "").split(",").map(function(o){ return o.trim(); }).filter(Boolean);
+  return { label: String(item.label || "").trim(), options: opts };
+}
+var draftBizFieldLabels = biz.customFieldLabels.map(normalizeBizField);
 
 function renderBizCustomFieldsList(){
   var box = $("bizCustomFieldsList");
@@ -1970,15 +1992,26 @@ function renderBizCustomFieldsList(){
     box.innerHTML = '<div class="mu" style="font-size:12px">No custom fields yet. Click <b>+ Add Bill Field</b> to add items like <b>Referred Doctor</b> or <b>Age / Sex</b>.</div>';
     return;
   }
-  box.innerHTML = draftBizFieldLabels.map(function(lbl, idx){
-    return '<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">' +
-      '<input type="text" data-bf-i="'+idx+'" value="'+esc(lbl)+'" placeholder="Field name (e.g. Referred Doctor)">' +
+  box.innerHTML = draftBizFieldLabels.map(function(f, idx){
+    var obj = normalizeBizField(f);
+    draftBizFieldLabels[idx] = obj;
+    var optStr = (obj.options || []).join(", ");
+    return '<div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center">' +
+      '<input type="text" data-bf-i="'+idx+'" data-bf-f="label" value="'+esc(obj.label)+'" placeholder="Field name (e.g. Referred Doctor)">' +
+      '<input type="text" data-bf-i="'+idx+'" data-bf-f="options" value="'+esc(optStr)+'" placeholder="Dropdown options, comma separated (optional)">' +
       '<button type="button" class="btn danger sm" data-bf-del="'+idx+'">✕</button>' +
     '</div>';
   }).join("");
   box.querySelectorAll("input").forEach(function(inp){
     inp.oninput = function(){
-      draftBizFieldLabels[+inp.dataset.bfI] = inp.value;
+      var i = +inp.dataset.bfI, f = inp.dataset.bfF;
+      var cur = normalizeBizField(draftBizFieldLabels[i]);
+      if(f === "label"){
+        cur.label = inp.value;
+      } else {
+        cur.options = inp.value.split(",").map(function(o){ return o.trim(); }).filter(Boolean);
+      }
+      draftBizFieldLabels[i] = cur;
     };
   });
   box.querySelectorAll("button[data-bf-del]").forEach(function(b){
@@ -1991,16 +2024,16 @@ function renderBizCustomFieldsList(){
 
 if($("addBizFieldBtn")){
   $("addBizFieldBtn").onclick = function(){
-    draftBizFieldLabels.push("");
+    draftBizFieldLabels.push({ label: "", options: [] });
     renderBizCustomFieldsList();
   };
 }
 
 function getProfileCustomFieldDefaults(){
   return (Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels : [])
-    .map(function(l){ return String(l || "").trim(); })
-    .filter(Boolean)
-    .map(function(l){ return { label: l, value: "", fromProfile: true }; });
+    .map(normalizeBizField)
+    .filter(function(f){ return !!f.label; })
+    .map(function(f){ return { label: f.label, value: "", options: f.options.slice(), fromProfile: true, customMode: false }; });
 }
 
 var draftCustomFields = getProfileCustomFieldDefaults();
@@ -2013,7 +2046,7 @@ function syncDraftCustomFieldsFromProfile(){
   var extras = (draftCustomFields || []).filter(function(f){ return !f.fromProfile && ((f.label||"").trim() || (f.value||"").trim()); });
   var next = getProfileCustomFieldDefaults().map(function(f){
     var k = f.label.toLowerCase();
-    return { label: f.label, value: existingVals[k] || "", fromProfile: true };
+    return { label: f.label, value: existingVals[k] || "", options: f.options.slice(), fromProfile: true, customMode: false };
   });
   draftCustomFields = next.concat(extras);
   renderCustomFields();
@@ -2028,8 +2061,24 @@ function renderCustomFields(){
   }
   wrap.innerHTML = draftCustomFields.map(function(f, idx){
     if(f.fromProfile){
+      var opts = Array.isArray(f.options) ? f.options : [];
+      if(opts.length > 0 && !f.customMode){
+        var isCustomVal = f.value && opts.indexOf(f.value) === -1;
+        var optHtml = '<option value="">— Select '+esc(f.label)+' —</option>' +
+          opts.map(function(o){
+            return '<option value="'+esc(o)+'"'+(f.value === o ? ' selected' : '')+'>'+esc(o)+'</option>';
+          }).join("") +
+          '<option value="__OTHER__"'+(isCustomVal ? ' selected' : '')+'>Other (type manually)…</option>';
+        return '<div>' +
+          '<label>'+esc(f.label)+'</label>' +
+          '<select data-cf-sel="'+idx+'">'+optHtml+'</select>' +
+        '</div>';
+      }
       return '<div>' +
-        '<label>'+esc(f.label)+'</label>' +
+        '<label style="display:flex;justify-content:space-between;align-items:center">' +
+          '<span>'+esc(f.label)+'</span>' +
+          (opts.length > 0 ? '<button type="button" class="btn sec sm" data-cf-back="'+idx+'" style="padding:1px 6px;font-size:10.5px">List</button>' : '') +
+        '</label>' +
         '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Enter '+esc(f.label)+'">' +
       '</div>';
     }
@@ -2041,6 +2090,25 @@ function renderCustomFields(){
       '<input type="text" data-cf-i="'+idx+'" data-cf-f="value" value="'+esc(f.value)+'" placeholder="Enter value">' +
     '</div>';
   }).join("");
+  wrap.querySelectorAll("select[data-cf-sel]").forEach(function(sel){
+    sel.onchange = function(){
+      var i = +sel.dataset.cfSel;
+      if(sel.value === "__OTHER__"){
+        draftCustomFields[i].customMode = true;
+        draftCustomFields[i].value = "";
+        renderCustomFields();
+      } else {
+        draftCustomFields[i].value = sel.value;
+      }
+    };
+  });
+  wrap.querySelectorAll("button[data-cf-back]").forEach(function(b){
+    b.onclick = function(){
+      var i = +b.dataset.cfBack;
+      draftCustomFields[i].customMode = false;
+      renderCustomFields();
+    };
+  });
   wrap.querySelectorAll("input").forEach(function(inp){
     inp.oninput = function(){
       var i = +inp.dataset.cfI, f = inp.dataset.cfF;
