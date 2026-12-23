@@ -2951,20 +2951,55 @@ $("go").onclick=function(){
     var seenInFile = {};
     var results = [];
 
-    // Matches: "Dec 22, 2026", "22 Dec, 2026", "22 Dec 2026", "22-Dec-2026", "22/12/2026", "2026-12-22"
-    var dateAnywhereRe = /(?:^|\s)((?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2})|(?:\d{1,2}[\s\-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,?\s+20\d{2})|(?:\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})|(?:20\d{2}[\/\-]\d{1,2}[\/\-]\d{1,2}))(?:\s|$)/i;
-    var dateStartRe = /^(?:(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2})|(?:\d{1,2}[\s\-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,?\s+20\d{2})|(?:\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})|(?:20\d{2}[\/\-]\d{1,2}[\/\-]\d{1,2}))/i;
+    // Universal date matcher for PhonePe, Google Pay, Paytm, Amazon Pay, BHIM, CRED & Indian Banks
+    // Covers: "Dec 22, 2026", "22 Dec, 2026", "22 Dec 2026", "22 Dec'26", "22-Dec-2026", "22/12/2026", "2026-12-22"
+    var dateCore = "(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2},?\\s+(?:20\\d{2}|\\d{2})|\\d{1,2}[\\s\\-']+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[,\\s'\\-]+(?:20\\d{2}|\\d{2})|\\d{1,2}[\\/\\-]\\d{1,2}[\\/\\-]\\d{2,4}|20\\d{2}[\\/\\-]\\d{1,2}[\\/\\-]\\d{1,2})";
+    var dateStartRe = new RegExp("^" + dateCore, "i");
+    var dateAnywhereRe = new RegExp("(?:^|\\s)(" + dateCore + ")(?:\\s|$)", "i");
 
-    // Extract money amount (handles "₹1,250.50", "₹500", "INR 500", "Rs. 250.00", "1,250.00")
+    function normAnyDate(raw){
+      var dStr = String(raw || "").trim().replace(/'\s*(\d{2})$/, " 20$1");
+      var m = dStr.match(/^(\d{1,2})[\s\-]+([A-Za-z]{3,})[\s,\-]+(\d{2,4})$/);
+      if(m){
+        var yr = m[3].length === 2 ? "20" + m[3] : m[3];
+        return normalizeDate(m[2] + " " + m[1] + ", " + yr);
+      }
+      var m2 = dStr.match(/^([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{2,4})$/);
+      if(m2){
+        var yr2 = m2[3].length === 2 ? "20" + m2[3] : m2[3];
+        return normalizeDate(m2[1] + " " + m2[2] + ", " + yr2);
+      }
+      return normalizeDate(dStr);
+    }
+
+    // Universal amount extractor (handles missing ₹ font glyphs in PhonePe PDFs!)
     function extractBestAmount(text){
+      // 1) Explicit currency symbol / code (₹, INR, Rs., Rs)
       var curMatches = text.match(/(?:₹|INR|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/gi);
       if(curMatches && curMatches.length){
         var val = cleanNum(curMatches[curMatches.length - 1].replace(/(?:₹|INR|Rs\.?)/i, ""));
         if(val > 0 && val < 100000000) return val;
       }
+      // 2) Signed amount (Paytm: "- 150", "+ 500")
+      var signMatches = text.match(/[+\-−]\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)\b/g);
+      if(signMatches && signMatches.length){
+        var sv = cleanNum(signMatches[signMatches.length - 1].replace(/[+\-−₹Rs.INR\s]/gi, ""));
+        if(sv > 0 && sv < 10000000) return sv;
+      }
+      // 3) Amount adjacent to DEBIT / CREDIT / DR / CR (handles PhonePe dropped ₹ glyph!)
+      var adj1 = text.match(/\b(?:DEBIT|CREDIT|DEBITED|CREDITED)\b[^\d]{0,12}([\d,]+(?:\.\d{1,2})?)\b/i);
+      if(adj1){
+        var av1 = cleanNum(adj1[1]);
+        if(av1 > 0 && av1 < 10000000) return av1;
+      }
+      var adj2 = text.match(/\b([\d,]+(?:\.\d{1,2})?)\s*(?:DEBIT|CREDIT|DR|CR)\b/i);
+      if(adj2){
+        var av2 = cleanNum(adj2[1]);
+        if(av2 > 0 && av2 < 10000000) return av2;
+      }
+      // 4) Decimal amounts (bank statements)
       var decMatches = text.match(/\b([\d,]+\.\d{2})\b/g);
       if(decMatches && decMatches.length){
-        // For bank tables with [amount, balance], pick second-to-last when 2+ decimals exist
         var pick = decMatches.length >= 2 && /balance|bal\b/i.test(lines.slice(0, 15).join(" "))
           ? decMatches[decMatches.length - 2]
           : decMatches[decMatches.length - 1];
@@ -2975,21 +3010,24 @@ $("go").onclick=function(){
     }
 
     function detectType(text){
-      if(/\b(RECEIVED FROM|CREDITED|CREDIT|\bCR\b|REFUND|CASHBACK|DEPOSIT|ADDED TO)\b/i.test(text)) return "i";
-      if(/\b(PAID TO|SENT TO|DEBITED|DEBIT|\bDR\b|BILL PAID|PAYMENT TO|TRANSFER TO|WITHDRAW|PURCHASE)\b/i.test(text)) return "e";
+      if(/\b(RECEIVED FROM|CREDITED|CREDIT|\bCR\b|REFUND|CASHBACK|DEPOSIT|ADDED TO|MONEY RECEIVED)\b/i.test(text)) return "i";
+      if(/\b(PAID TO|SENT TO|MONEY SENT|DEBITED|DEBIT|\bDR\b|BILL PAID|PAYMENT TO|TRANSFER TO|WITHDRAW|PURCHASE|PAID ON)\b/i.test(text)) return "e";
+      if(/\+\s*(?:₹|Rs\.?|INR)?\s*[\d,]+/i.test(text)) return "i";
       return "e";
     }
 
     function extractNote(text, rawDate){
-      var m = text.match(/(?:Paid to|Received from|Sent to|Payment to|Transfer to|Bill paid to|Refund from)\s+(.+?)(?=\s+(?:UPI Transaction|Transaction ID|Txn ID|UTR|Paid by|Paid to|Received from|DEBIT|CREDIT|₹|INR|Rs\.?|Completed|Success|Failed)|$)/i);
+      var m = text.match(/(?:Paid to|Received from|Sent to|Money sent to|Payment to|Transfer to|Bill paid to|Refund from|Paid on)\s+(.+?)(?=\s+(?:UPI Transaction|Transaction ID|Txn ID|UTR|Order ID|Paid by|Paid to|Received from|DEBIT|CREDIT|₹|INR|Rs\.?|Completed|Success|Failed|From:|To:)|$)/i);
       if(m && m[1].trim()) return m[1].trim().slice(0, 60);
       var cleaned = text
         .replace(rawDate || "", "")
-        .replace(/(?:UPI Transaction|Transaction ID|Txn ID|UTR|Paid by|Completed|Success)\S*/gi, "")
+        .replace(/(?:UPI Transaction|Transaction ID|Txn ID|UTR|Order ID|Paid by|Completed|Success|Failed|Ref No)\S*/gi, "")
         .replace(/(?:₹|INR|Rs\.?)\s*[\d,]+(?:\.\d{1,2})?/gi, "")
         .replace(/\b[\d,]+\.\d{2}\b/g, "")
-        .replace(/\b(DEBIT|CREDIT|CR|DR|AM|PM)\b/gi, "")
-        .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, "")
+        .replace(/\b(DEBIT|CREDIT|DEBITED|CREDITED|CR|DR|AM|PM|UTR|NO|ID)\b/gi, "")
+        .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, "")
+        .replace(/\b[A-Z]{2}\d{10,}\b/g, "")
+        .replace(/\b\d{10,}\b/g, "")
         .replace(/\s+/g, " ").trim();
       return cleaned.slice(0, 60) || "UPI Payment";
     }
@@ -3003,25 +3041,27 @@ $("go").onclick=function(){
       results.push({ d: dt, t: type, a: Math.round(amt*100)/100, c: cat, n: note, isDup: isDup, selected: !isDup });
     }
 
-    // Strategy 1: Block-based parser (PhonePe & Google Pay PDFs!)
+    var skipRe = /^(date\s+transaction|statement\s+period|opening\s+balance|closing\s+balance|transaction\s+statement\s+for|page\s+\d+\s+of|total\s+(paid|received|debit|credit))/i;
+    var txnHintRe = /(?:DEBIT|CREDIT|DEBITED|CREDITED|Paid to|Received from|Sent to|Money sent|Payment to|Transfer to|Bill paid|Refund|Cashback|₹|INR|Rs\.?|Transaction ID|UTR|UPI)/i;
+
+    // Strategy 1: Block parser (PhonePe, Google Pay, Paytm, Amazon Pay, BHIM, CRED, Banks)
     var i = 0;
     while(i < lines.length){
       var line = lines[i];
-      var dm = line.match(dateStartRe) || (/(?:Paid to|Received from|Sent to|DEBIT|CREDIT)/i.test(line) ? line.match(dateAnywhereRe) : null);
+      var dm = line.match(dateStartRe) || (txnHintRe.test(line) ? line.match(dateAnywhereRe) : null);
       if(dm){
         var rawDate = (dm[1] || dm[0] || "").trim();
-        var dt = normalizeDate(rawDate);
+        var dt = normAnyDate(rawDate);
         var chunk = [line];
         var j = i + 1;
-        while(j < lines.length && !dateStartRe.test(lines[j]) && chunk.length < 10){
+        while(j < lines.length && !dateStartRe.test(lines[j]) && chunk.length < 12){
           chunk.push(lines[j]);
           j++;
         }
         var joined = chunk.join(" ");
-        var isHeader = /^(date\s+transaction|statement\s+period|opening\s+balance|closing\s+balance|transaction\s+statement\s+for)/i.test(joined);
-        if(dt && !isHeader && (/(?:DEBIT|CREDIT|Paid to|Received from|Sent to|Payment to|Transfer to|Bill paid|Refund|₹|INR|Rs\.?)/i.test(joined) || /\b[\d,]+\.\d{2}\b/.test(joined))){
+        if(dt && !skipRe.test(joined) && !/opening balance|closing balance|statement for/i.test(joined) && (txnHintRe.test(joined) || /\b[\d,]+\.\d{2}\b/.test(joined))){
           var amt = extractBestAmount(joined);
-          if(amt > 0 && !/opening balance|closing balance|total paid|total received/i.test(joined)){
+          if(amt > 0){
             var type = detectType(joined);
             var note = extractNote(joined, rawDate);
             pushTxn(dt, type, amt, note);
@@ -3033,7 +3073,7 @@ $("go").onclick=function(){
       i++;
     }
 
-    // Strategy 2: Debug log first 25 lines if still 0 rows so we can inspect any unusual bank format
+    // Strategy 2: Debug log first 25 extracted lines if still 0 rows
     if(!results.length && typeof console !== "undefined"){
       console.log("SSR PDF Debug (first 25 extracted lines):", lines.slice(0, 25));
     }
