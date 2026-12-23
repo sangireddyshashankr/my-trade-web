@@ -76,7 +76,11 @@ def suggest(capital: float = 50000, risk_pct: float = 1.0, rr: float = 2.0, max_
             "suggestions": res[:8]}
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
 @app.get("/")
+def home():
+    return FileResponse("static/index.html")
+
 @app.head("/")
 def home_head():
     return {"status": "ok"}
@@ -84,5 +88,3 @@ def home_head():
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-def home(): return FileResponse("static/index.html")
