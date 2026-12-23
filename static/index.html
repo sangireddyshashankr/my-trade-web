@@ -713,7 +713,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <h1>Position &amp; Stop-Loss Calculator</h1>
         <p>Size every intraday trade accurately using ATR volatility and daily risk limits.</p>
       </div>
+      <span id="calcTrialBadge" class="badge gr"></span>
     </div>
+    <div id="calcPaywall" class="paywall hide"></div>
+    <div id="calcContent">
     <div class="grid-2">
       <div class="card">
         <h2>Trade Inputs</h2>
@@ -734,6 +737,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <h2>Calculated Risk Plan</h2>
         <div id="out"></div>
       </div>
+    </div>
     </div>
   </section>
 
@@ -776,8 +780,9 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
               <option>Salary</option><option>Sales / Invoice</option><option>Trading P/L</option><option>Other</option>
             </select>
           </div>
+          <div><label>Payment Mode</label><select id="mMode"><option value="Digital">Digital (UPI / Bank / Card)</option><option value="Cash">Cash</option></select></div>
           <div><label>Date</label><input id="dt" type="date"></div>
-          <div style="grid-column:1/-1"><label>Note (optional)</label><input id="nt" type="text" placeholder="e.g. Lunch, Client payment, Fuel"></div>
+          <div><label>Note (optional)</label><input id="nt" type="text" placeholder="e.g. Gave ₹500 cash to friend, Client UPI"></div>
         </div>
         <div class="btn-row">
           <button class="btn" id="add">Add Entry</button>
@@ -983,12 +988,18 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <p>Analyze earnings, spending breakdown, savings rate, and download a formatted report or CSV.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span id="repTrialBadge" class="badge gr"></span>
+      </div>
+    </div>
+    <div id="repPaywall" class="paywall hide"></div>
+    <div id="repContent">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
         <input id="mo" type="month" style="width:auto">
         <button type="button" class="btn sm" id="exportFormatted">Download Report</button>
         <button type="button" class="btn sec sm" id="exportCsv">Export CSV</button>
       </div>
+      <div id="repout"></div>
     </div>
-    <div id="repout"></div>
   </section>
 </main>
 
@@ -1122,7 +1133,7 @@ function buildPaywallHTML(featureName){
     : '<button type="button" class="btn" onclick="toast(\'Payments are launching soon! Contact support to activate Pro.\')">Upgrade to Pro (Coming Soon)</button>';
   return '<span class="badge wn">5-Month Free Trial Ended</span>'+
     '<h2>Unlock '+esc(featureName)+'</h2>'+
-    '<p>Your 5-month free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
+    '<p>Your 5-month free trial has finished. Money Tracker remains free forever—upgrade to continue using Trade Suggestions, Position Calculator, Business GST Billing, and Monthly Reports.</p>'+
     '<div class="plan-grid" style="max-width:340px">'+
       '<div class="plan-box featured" style="text-align:center"><div class="badge wn">50% OFF &middot; Yearly Plan</div><div style="margin-top:8px"><span style="color:var(--mut);text-decoration:line-through;font-size:16px;font-weight:600;margin-right:8px">&#8377;799</span><span class="plan-price" style="display:inline">'+YEARLY_FEE_LABEL+'</span></div><div style="font-size:12px;font-weight:700;color:var(--gr);margin-bottom:6px">Save &#8377;400 / year</div><div class="mu">Full Nifty scans, GST billing, customer logo, cloud catalog &amp; monthly email reports</div></div>'+
     '</div>'+
@@ -1131,32 +1142,37 @@ function buildPaywallHTML(featureName){
 }
 
 function renderTrialUI(){
-  var topB = $("trialTopBadge"), sugB = $("sugTrialBadge"), billB = $("billTrialBadge");
+  var topB = $("trialTopBadge"), sugB = $("sugTrialBadge"), calcB = $("calcTrialBadge"), billB = $("billTrialBadge"), repB = $("repTrialBadge");
+  var badges = [sugB, calcB, billB, repB].filter(Boolean);
   if(trialState.paidActive){
     topB.textContent = "★ Premium"; topB.className = "badge wn";
-    sugB.textContent = "★ Premium"; sugB.className = "badge wn";
-    billB.textContent = "★ Premium"; billB.className = "badge wn";
+    badges.forEach(function(b){ b.textContent = "★ Premium"; b.className = "badge wn"; });
   } else if(trialState.expired){
     topB.textContent = "Trial Ended"; topB.className = "badge rd";
-    sugB.textContent = "Upgrade Required"; sugB.className = "badge rd";
-    billB.textContent = "Upgrade Required"; billB.className = "badge rd";
+    badges.forEach(function(b){ b.textContent = "Upgrade Required"; b.className = "badge rd"; });
   } else {
     var txt = "Free Trial: " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left";
     var cls = trialState.daysLeft <= 14 ? "badge wn" : "badge gr";
     topB.textContent = txt; topB.className = cls;
-    sugB.textContent = txt; sugB.className = cls;
-    billB.textContent = txt; billB.className = cls;
+    badges.forEach(function(b){ b.textContent = txt; b.className = cls; });
   }
   topB.classList.remove("hide");
   var premBtn = $("goPremiumBtn");
   if(premBtn) premBtn.classList.toggle("hide", !!trialState.paidActive);
 
   $("sugPaywall").innerHTML = buildPaywallHTML("Intraday Trade Suggestions");
+  if($("calcPaywall")) $("calcPaywall").innerHTML = buildPaywallHTML("Position & Stop-Loss Calculator");
   $("billPaywall").innerHTML = buildPaywallHTML("Business Billing & GST Invoices");
+  if($("repPaywall")) $("repPaywall").innerHTML = buildPaywallHTML("Monthly Expenditure Report");
+
   $("sugPaywall").classList.toggle("hide", !trialState.expired);
   $("sugContent").classList.toggle("hide", trialState.expired);
+  if($("calcPaywall")) $("calcPaywall").classList.toggle("hide", !trialState.expired);
+  if($("calcContent")) $("calcContent").classList.toggle("hide", trialState.expired);
   $("billPaywall").classList.toggle("hide", !trialState.expired);
   $("billContent").classList.toggle("hide", trialState.expired);
+  if($("repPaywall")) $("repPaywall").classList.toggle("hide", !trialState.expired);
+  if($("repContent")) $("repContent").classList.toggle("hide", trialState.expired);
 }
 
 async function fetchTrialFromSupabase(email){
@@ -1202,7 +1218,8 @@ async function syncAllFromSupabase(email){
             t: r.type,
             c: r.category,
             a: Number(r.amount) || 0,
-            n: r.note || ""
+            n: unpackMoneyNote(r.note).note,
+            m: unpackMoneyNote(r.note).mode
           };
         });
         save();
@@ -1467,6 +1484,24 @@ function save(){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){}
 load();
 $("dt").value=today(); $("mo").value=today().slice(0,7);
 
+function packMoneyNote(note, mode){
+  var clean = String(note || "").trim();
+  var m = String(mode || "Digital").trim().toLowerCase() === "cash" ? "Cash" : "Digital";
+  if(m === "Cash") return clean ? "[[SSR_MODE]]Cash[[/SSR_MODE]] " + clean : "[[SSR_MODE]]Cash[[/SSR_MODE]]";
+  return clean;
+}
+function unpackMoneyNote(raw){
+  var str = String(raw || "");
+  var m = str.match(/\[\[SSR_MODE\]\]([\s\S]*?)\[\[\/SSR_MODE\]\]\s*/);
+  if(m){
+    var mode = String(m[1] || "").trim().toLowerCase() === "cash" ? "Cash" : "Digital";
+    return { mode: mode, note: str.replace(m[0], "").trim() };
+  }
+  return { mode: "Digital", note: str.trim() };
+}
+function entryMode(x){
+  return (x && String(x.m || "").toLowerCase() === "cash") ? "Cash" : "Digital";
+}
 function setSync(text, cls){ var b=$("syncBadge"); b.textContent=text; b.className="badge "+cls; }
 async function syncEntryToSupabase(entry){
   var em = localStorage.getItem(EMAIL_KEY);
@@ -1475,7 +1510,7 @@ async function syncEntryToSupabase(entry){
   try {
     var res = await sb.from("money_entries").insert({
       user_email: em, entry_date: entry.d, type: entry.t,
-      category: entry.c, amount: Number(entry.a), note: entry.n || ""
+      category: entry.c, amount: Number(entry.a), note: packMoneyNote(entry.n, entry.m)
     }).select("id").maybeSingle();
     if(!res.error && res.data && res.data.id != null){
       entry.id = res.data.id;
@@ -1498,7 +1533,7 @@ async function deleteEntryFromSupabase(entry){
 $("add").onclick=function(){
   var a=+$("am2").value;
   if(!(a>0)){ toast("Enter a valid amount."); return; }
-  var entry={id:Date.now(),t:$("ty").value,a:a,c:$("ct").value,n:$("nt").value.trim(),d:$("dt").value||today()};
+  var entry={id:Date.now(),t:$("ty").value,a:a,c:$("ct").value,n:$("nt").value.trim(),d:$("dt").value||today(),m:($("mMode")?$("mMode").value:"Digital")};
   mem.push(entry); save(); syncEntryToSupabase(entry);
   $("am2").value=""; $("nt").value=""; renderFin(); toast("Entry added.");
 };
@@ -1523,7 +1558,7 @@ if($("pushLocalBtn")) $("pushLocalBtn").onclick = async function(){
     });
     var toInsert = [];
     (mem || []).forEach(function(x){
-      var k = [x.d, x.t, String(x.c||""), Number(x.a)||0, String(x.n||"")].join("|");
+      var k = [x.d, x.t, String(x.c||""), Number(x.a)||0, packMoneyNote(x.n, x.m)].join("|");
       if(!seen[k]){
         seen[k] = true;
         toInsert.push({
@@ -1532,7 +1567,7 @@ if($("pushLocalBtn")) $("pushLocalBtn").onclick = async function(){
           type: x.t,
           category: x.c || "Other",
           amount: Number(x.a) || 0,
-          note: x.n || ""
+          note: packMoneyNote(x.n, x.m)
         });
       }
     });
@@ -1570,29 +1605,46 @@ if($("pushLocalBtn")) $("pushLocalBtn").onclick = async function(){
     btn.disabled = false;
   }
 };
-function sums(list){ var i=0,e=0; list.forEach(function(x){ if(x.t==="i")i+=x.a; else e+=x.a; }); return{i:i,e:e}; }
+function sums(list){
+  var i=0, e=0, cashI=0, cashE=0, digI=0, digE=0;
+  list.forEach(function(x){
+    var a = Number(x.a) || 0;
+    var isCash = entryMode(x) === "Cash";
+    if(x.t === "i"){ i += a; if(isCash) cashI += a; else digI += a; }
+    else { e += a; if(isCash) cashE += a; else digE += a; }
+  });
+  return { i:i, e:e, cashI:cashI, cashE:cashE, digI:digI, digE:digE };
+}
 function renderFin(){
   var t=mem.filter(function(x){ return x.d===today(); }), s=sums(t);
   var curM=today().slice(0,7), ms=sums(mem.filter(function(x){ return x.d.slice(0,7)===curM; }));
-  var pendingBills = invoices.filter(function(v){ return v.status==="Pending"; });
-  var pendSum = pendingBills.reduce(function(acc,v){ return acc+v.grand; }, 0);
+  var allS = sums(mem);
+  var cashBal = allS.cashI - allS.cashE;
+  var digBal = allS.digI - allS.digE;
   $("finKpis").innerHTML =
-    '<div class="kpi"><div class="lbl">This Month Earned</div><div class="val gr">'+fmt(ms.i)+'</div><div class="sub">'+curM+'</div></div>'+
-    '<div class="kpi"><div class="lbl">This Month Spent</div><div class="val rd">'+fmt(ms.e)+'</div><div class="sub">'+curM+'</div></div>'+
-    '<div class="kpi"><div class="lbl">Net Savings</div><div class="val '+(ms.i-ms.e<0?'rd':'gr')+'">'+fmt(ms.i-ms.e)+'</div><div class="sub">Earned minus spent</div></div>'+
-    '<div class="kpi"><div class="lbl">Pending Bills</div><div class="val" style="color:var(--wn)">'+fmt(pendSum)+'</div><div class="sub">'+pendingBills.length+' unpaid invoice'+(pendingBills.length===1?'':'s')+'</div></div>';
+    '<div class="kpi"><div class="lbl">This Month Earned</div><div class="val gr">'+fmt(ms.i)+'</div><div class="sub">Cash '+fmt(ms.cashI)+' &middot; Digital '+fmt(ms.digI)+'</div></div>'+
+    '<div class="kpi"><div class="lbl">This Month Spent</div><div class="val rd">'+fmt(ms.e)+'</div><div class="sub">Cash '+fmt(ms.cashE)+' &middot; Digital '+fmt(ms.digE)+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Cash on Hand</div><div class="val '+(cashBal<0?'rd':'gr')+'">'+fmt(cashBal)+'</div><div class="sub">In '+fmt(allS.cashI)+' &middot; Out '+fmt(allS.cashE)+'</div></div>'+
+    '<div class="kpi"><div class="lbl">Digital Balance</div><div class="val '+(digBal<0?'rd':'gr')+'">'+fmt(digBal)+'</div><div class="sub">In '+fmt(allS.digI)+' &middot; Out '+fmt(allS.digE)+'</div></div>';
 
   $("today").innerHTML =
     '<div class="kv"><span>Earned today</span><b class="gr">'+fmt(s.i)+'</b></div>'+
+    '<div class="kv"><span class="mu" style="font-size:12px">&nbsp;&nbsp;↳ Cash / Digital</span><span class="mu" style="font-size:12px">'+fmt(s.cashI)+' / '+fmt(s.digI)+'</span></div>'+
     '<div class="kv"><span>Spent today</span><b class="rd">'+fmt(s.e)+'</b></div>'+
-    '<div class="kv"><span>Net today</span><b>'+fmt(s.i-s.e)+'</b></div>';
+    '<div class="kv"><span class="mu" style="font-size:12px">&nbsp;&nbsp;↳ Cash / Digital</span><span class="mu" style="font-size:12px">'+fmt(s.cashE)+' / '+fmt(s.digE)+'</span></div>'+
+    '<div class="kv"><span>Net today</span><b>'+fmt(s.i-s.e)+'</b></div>'+
+    '<div class="kv" style="margin-top:6px;padding-top:8px;border-top:1px dashed var(--bd)"><span>Total Net (Cash + Digital)</span><b class="'+(cashBal+digBal<0?'rd':'gr')+'">'+fmt(cashBal+digBal)+'</b></div>';
 
   var sortedAll = mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; });
   var totalCount = sortedAll.length;
   var showAll = !!window._ssrShowAllEntries;
   var l = showAll ? sortedAll : sortedAll.slice(0, 40);
   var rowsHtml = l.length ? l.map(function(x){
-    return '<div class="row"><div><strong>'+esc(x.c)+'</strong> <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
+    var md = entryMode(x);
+    var mdBadge = md === "Cash"
+      ? '<span class="badge wn" style="font-size:10.5px;padding:2px 7px;margin-left:6px">Cash</span>'
+      : '<span class="badge ac" style="font-size:10.5px;padding:2px 7px;margin-left:6px">Digital</span>';
+    return '<div class="row"><div><strong>'+esc(x.c)+'</strong>'+mdBadge+' <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
            '<div style="display:flex;align-items:center;gap:10px"><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b>'+
            '<button class="btn danger sm" data-id="'+x.id+'">Delete</button></div></div>';
   }).join("") : '<span class="mu">No entries yet. Add your first income or expense above.</span>';
@@ -2450,6 +2502,14 @@ function report(){
     '<div class="kpi"><div class="lbl">Net Savings</div><div class="val '+(net<0?'rd':'gr')+'">'+fmt(net)+'</div><div class="sub">'+(net<0?'Deficit':'Surplus')+'</div></div>'+
     '<div class="kpi"><div class="lbl">Savings Rate</div><div class="val" style="color:var(--ac)">'+(s.i>0?f2(rate)+"%":"N/A")+'</div><div class="sub">'+cur.length+' entries</div></div>'+
   '</div>'+
+  '<div class="card"><h2>Cash vs Digital Breakdown ('+m+')</h2>'+
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px">'+
+      '<thead><tr><th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd)">Mode</th><th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)">Received</th><th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)">Spent</th><th style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)">Net Balance</th></tr></thead>'+
+      '<tbody>'+
+        '<tr><td style="padding:8px 10px;border-bottom:1px solid var(--bd)"><span class="badge wn">Cash</span></td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)" class="gr">'+fmt(s.cashI)+'</td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)" class="rd">'+fmt(s.cashE)+'</td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)"><b>'+fmt(s.cashI-s.cashE)+'</b></td></tr>'+
+        '<tr><td style="padding:8px 10px;border-bottom:1px solid var(--bd)"><span class="badge ac">Digital (UPI / Bank)</span></td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)" class="gr">'+fmt(s.digI)+'</td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)" class="rd">'+fmt(s.digE)+'</td><td style="text-align:right;padding:8px 10px;border-bottom:1px solid var(--bd)"><b>'+fmt(s.digI-s.digE)+'</b></td></tr>'+
+        '<tr><td style="padding:8px 10px"><b>Combined Total</b></td><td style="text-align:right;padding:8px 10px"><b class="gr">'+fmt(s.i)+'</b></td><td style="text-align:right;padding:8px 10px"><b class="rd">'+fmt(s.e)+'</b></td><td style="text-align:right;padding:8px 10px"><b class="'+(net<0?'rd':'gr')+'">'+fmt(net)+'</b></td></tr>'+
+      '</tbody></table></div></div>'+
   '<div class="card"><h2>Where Your Money Went</h2>'+
   (arr.length?arr.map(function(c){
     return '<div style="margin-bottom:12px"><div class="kv" style="border:0;padding:0"><span><strong>'+esc(c[0])+'</strong></span><b>'+fmt(c[1])+' · '+f2(c[1]/s.e*100)+'%</b></div><div class="bar-wrap"><div class="bar" style="width:'+(c[1]/top*100)+'%"></div></div></div>';
@@ -2461,8 +2521,8 @@ $("exportCsv").onclick=function(){
   var m=$("mo").value;
   var rows=mem.filter(function(x){ return !m || x.d.slice(0,7)===m; });
   if(!rows.length){ toast("No entries to export."); return; }
-  var csv="Date,Type,Category,Amount,Note\n"+rows.map(function(x){
-    return [x.d, x.t==="i"?"Income":"Expense", '"'+String(x.c).replace(/"/g,'""')+'"', x.a, '"'+String(x.n||"").replace(/"/g,'""')+'"'].join(",");
+  var csv="Date,Type,Mode,Category,Amount,Note\n"+rows.map(function(x){
+    return [x.d, x.t==="i"?"Income":"Expense", entryMode(x), '"'+String(x.c).replace(/"/g,'""')+'"', x.a, '"'+String(x.n||"").replace(/"/g,'""')+'"'].join(",");
   }).join("\n");
   var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
   var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ssr-money-report-"+(m||"all")+".csv"; a.click();
@@ -2472,11 +2532,12 @@ $("exportFormatted").onclick=function(){
   var m=$("mo").value;
   var rows=mem.filter(function(x){ return !m || x.d.slice(0,7)===m; }).slice().sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:0; });
   if(!rows.length){ toast("No entries to export."); return; }
-  var inc=0, exp=0, cats={};
+  var inc=0, exp=0, cashI=0, cashE=0, digI=0, digE=0, cats={};
   rows.forEach(function(x){
     var a=Number(x.a)||0;
-    if(x.t==="i") inc+=a;
-    else { exp+=a; cats[x.c]=(cats[x.c]||0)+a; }
+    var isCash = entryMode(x)==="Cash";
+    if(x.t==="i"){ inc+=a; if(isCash) cashI+=a; else digI+=a; }
+    else { exp+=a; if(isCash) cashE+=a; else digE+=a; cats[x.c]=(cats[x.c]||0)+a; }
   });
   var net=inc-exp;
   var rate=inc>0?((net/inc)*100).toFixed(1)+"% saved":"No income logged";
@@ -2492,7 +2553,8 @@ $("exportFormatted").onclick=function(){
   }).join(""):'<tr><td colspan="4" class="c mut">No expenses recorded for this period.</td></tr>';
   var txRows=rows.map(function(x){
     var isI=x.t==="i";
-    return '<tr><td class="nw mut">'+esc(x.d)+'</td><td><span class="pill '+(isI?'in':'ex')+'">'+(isI?'Income':'Expense')+'</span></td><td>'+esc(x.c||"Other")+'</td><td class="mut">'+esc(x.n||"-")+'</td><td class="r nw" style="font-weight:700;color:'+(isI?'#059669':'#dc2626')+'">'+(isI?'+':'-')+fmt(x.a)+'</td></tr>';
+    var md=entryMode(x);
+    return '<tr><td class="nw mut">'+esc(x.d)+'</td><td><span class="pill '+(isI?'in':'ex')+'">'+(isI?'Income':'Expense')+'</span></td><td><span class="pill" style="background:'+(md==='Cash'?'#fef3c7;color:#92400e':'#dbeafe;color:#1e40af')+'">'+md+'</span></td><td>'+esc(x.c||"Other")+'</td><td class="mut">'+esc(x.n||"-")+'</td><td class="r nw" style="font-weight:700;color:'+(isI?'#059669':'#dc2626')+'">'+(isI?'+':'-')+fmt(x.a)+'</td></tr>';
   }).join("");
   var title=m||"All Entries";
   var email=localStorage.getItem(EMAIL_KEY)||"";
@@ -2529,8 +2591,12 @@ $("exportFormatted").onclick=function(){
     +'<div class="kpi net"><div class="lbl">Net Balance</div><div class="val" style="color:'+(net>=0?'#059669':'#dc2626')+'">'+fmt(net)+'</div><div class="note">'+rate+'</div></div>'
     +'</div></div>'
     +topHtml
-    +'<div class="sec"><h2>Spending by Category</h2><table><thead><tr><th>Category</th><th>Share</th><th class="r">%</th><th class="r">Amount</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'
-    +'<div class="sec" style="padding-top:0"><h2>All Entries ('+rows.length+')</h2><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>'+txRows+'</tbody></table></div>'
+    +'<div class="sec"><h2>Cash vs Digital Summary</h2><table><thead><tr><th>Mode</th><th class="r">Received</th><th class="r">Spent</th><th class="r">Net Balance</th></tr></thead><tbody>'
+    +'<tr><td><span class="pill" style="background:#fef3c7;color:#92400e">Cash</span></td><td class="r" style="color:#059669;font-weight:700">'+fmt(cashI)+'</td><td class="r" style="color:#dc2626;font-weight:700">'+fmt(cashE)+'</td><td class="r" style="font-weight:800">'+fmt(cashI-cashE)+'</td></tr>'
+    +'<tr><td><span class="pill" style="background:#dbeafe;color:#1e40af">Digital (UPI / Bank)</span></td><td class="r" style="color:#059669;font-weight:700">'+fmt(digI)+'</td><td class="r" style="color:#dc2626;font-weight:700">'+fmt(digE)+'</td><td class="r" style="font-weight:800">'+fmt(digI-digE)+'</td></tr>'
+    +'</tbody></table></div>'
+    +'<div class="sec" style="padding-top:0"><h2>Spending by Category</h2><table><thead><tr><th>Category</th><th>Share</th><th class="r">%</th><th class="r">Amount</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'
+    +'<div class="sec" style="padding-top:0"><h2>All Entries ('+rows.length+')</h2><table><thead><tr><th>Date</th><th>Type</th><th>Mode</th><th>Category</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>'+txRows+'</tbody></table></div>'
     +'<div class="ftr">Generated by SSR Trade &amp; Money Manager &bull; '+new Date().toLocaleDateString("en-IN")+'</div>'
     +'</div></body></html>';
   var blob=new Blob([doc],{type:"text/html;charset=utf-8;"});
@@ -2595,7 +2661,7 @@ $("go").onclick=function(){
       title: "Terms & Conditions",
       body: "<p>By using <strong>SSR Trade &amp; Money Manager</strong>, you agree to the following terms:</p>"
         + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
-        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 5-month free trial (150 days) of Intraday Suggestions and Business GST Billing. Continuing access afterwards costs <strong>&#8377;399 / year</strong> (early-member offer, regular &#8377;799/year). Money Tracker, Calculator, and Monthly Report remain free.</p>"
+        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 5-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while Intraday Suggestions, Position Calculator, Business GST Billing, and Monthly Reports require Premium at <strong>&#8377;399 / year</strong> (early-member offer, regular &#8377;799/year).</p>"
         + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
     },
     refund: {
@@ -3365,7 +3431,7 @@ $("go").onclick=function(){
     confirmBtn.disabled = true;
     var baseId = Date.now();
     var newEntries = chosen.map(function(r, i){
-      return { id: baseId + i, d: r.d, t: r.t, a: r.a, c: r.c, n: r.n };
+      return { id: baseId + i, d: r.d, t: r.t, a: r.a, c: r.c, n: r.n, m: "Digital" };
     });
     newEntries.forEach(function(e){ mem.push(e); });
     save();
