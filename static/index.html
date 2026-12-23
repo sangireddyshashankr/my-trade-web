@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -534,96 +535,218 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 }
 
 
-/* All Services Home Hub (compact desktop + 2-per-row mobile) */
-.svc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px;max-width:980px}
+/* All Services Home Hub (Redesign: Hero + Emerald Money Tracker + 4 Color-Coded Premium Cards) */
+.ssr-home-wrap{max-width:980px;display:flex;flex-direction:column;gap:18px}
+.ssr-hero{
+  background:linear-gradient(135deg,#1e1b5e 0%,#1b1f54 60%,#162447 100%);
+  border-radius:20px;padding:28px 30px;color:#fff;
+  display:grid;grid-template-columns:1.2fr .9fr;gap:24px;align-items:center;
+  box-shadow:0 16px 38px rgba(15,23,42,.26);overflow:hidden;
+}
+.ssr-hero-pill{display:inline-block;background:#facc15;color:#1e1b4b;font-size:11.5px;font-weight:800;padding:5px 12px;border-radius:999px;margin-bottom:14px}
+.ssr-hero h1{margin:0;font-size:36px;line-height:1.08;font-weight:800;letter-spacing:-.025em;color:#fff}
+.ssr-hero p{margin:12px 0 18px;font-size:14px;color:rgba(255,255,255,.82)}
+.ssr-hero-btns{display:flex;gap:10px;flex-wrap:wrap}
+.ssr-btn-em{background:#34d399;color:#052e22;border:0;border-radius:10px;padding:10px 18px;font:800 13px/1 inherit;cursor:pointer;transition:transform .15s}
+.ssr-btn-em:hover{transform:translateY(-1px);background:#4ade80}
+.ssr-btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:10px 18px;font:700 13px/1 inherit;cursor:pointer}
+.ssr-btn-ghost:hover{background:rgba(255,255,255,.15)}
+.ssr-hero-art{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;display:flex;align-items:center;justify-content:center}
+.ssr-hero-art svg{width:100%;max-width:290px;height:auto;display:block}
+
+/* Featured Emerald Money Tracker Card */
+.ssr-feat-card{
+  width:100%;border:0;text-align:left;cursor:pointer;font:inherit;color:#fff;
+  background:linear-gradient(135deg,#046c4e 0%,#065f46 100%);
+  border-radius:20px;padding:24px 28px;
+  display:grid;grid-template-columns:1.35fr .75fr;gap:22px;align-items:center;
+  box-shadow:0 14px 30px rgba(4,108,78,.24);transition:transform .16s ease,box-shadow .16s ease;
+}
+.ssr-feat-card:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(4,108,78,.32)}
+.ssr-feat-pill{display:inline-block;background:#fff;color:#065f46;font-size:11px;font-weight:800;padding:4px 11px;border-radius:999px;margin-bottom:10px}
+.ssr-feat-title{font-size:24px;font-weight:800;margin:0 0 8px;color:#fff}
+.ssr-feat-desc{font-size:13.5px;line-height:1.48;color:rgba(255,255,255,.88);margin:0 0 16px;max-width:500px}
+.ssr-feat-cta{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#065f46;font-size:12.5px;font-weight:800;padding:10px 16px;border-radius:10px}
+.ssr-feat-chips{display:flex;flex-direction:column;gap:8px}
+.ssr-feat-chip{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.1);color:#ecfdf5;font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:10px}
+
+/* Premium tools heading + 2x2 Color-Coded Grid */
+.ssr-prem-head{font-size:19px;font-weight:800;margin:6px 0 0;color:var(--tx);letter-spacing:-.01em}
+.svc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .svc-card{
-  position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 15px;border-radius:14px;
-  background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);
+  position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:16px;
+  background:#fff;border:1px solid #e2e8f0;box-shadow:0 6px 20px rgba(15,23,42,.06);
   cursor:pointer;text-align:left;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
-  color:var(--tx);font:inherit;width:100%;min-width:0;
+  color:#0f172a;font:inherit;width:100%;min-width:0;
 }
-.svc-card:hover{transform:translateY(-2px);border-color:var(--ac);box-shadow:0 10px 22px rgba(37,99,235,.16)}
-.svc-ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(59,130,246,.14);color:var(--ac);flex-shrink:0}
-.svc-ico svg{width:18px;height:18px}
-.svc-ico.free{background:rgba(16,185,129,.16);color:var(--gr)}
-.svc-title{font-size:14px;font-weight:800;line-height:1.25;margin:2px 0 0;color:var(--tx)}
-.svc-desc{font-size:12px;line-height:1.38;color:var(--mut);margin:0;flex:1}
-.svc-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;font-size:11.5px;font-weight:700;color:var(--ac)}
-.svc-card.is-free{border-color:rgba(16,185,129,.38)}
-.svc-card.is-free .svc-foot{color:var(--gr)}
-@media(max-width:900px){
-  .svc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-theme="dark"] .svc-card{background:var(--card);border-color:var(--bd);color:var(--tx);box-shadow:var(--sh)}
+.svc-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(15,23,42,.12)}
+.svc-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.svc-ico svg{width:19px;height:19px}
+.svc-title{font-size:15.5px;font-weight:800;line-height:1.25;margin:4px 0 0}
+.svc-desc{font-size:12.5px;line-height:1.45;color:#475569;margin:0;flex:1}
+[data-theme="dark"] .svc-desc{color:var(--mut)}
+.svc-foot{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:800}
+.svc-badge-p{font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+
+/* Individual card color accents */
+.svc-blue .svc-ico{background:#2563eb}
+.svc-blue .svc-badge-p{background:#dbeafe;color:#1d4ed8}
+.svc-blue .svc-foot{color:#2563eb}
+.svc-blue:hover{border-color:#93c5fd}
+
+.svc-orange .svc-ico{background:#c2410c}
+.svc-orange .svc-badge-p{background:#ffedd5;color:#c2410c}
+.svc-orange .svc-foot{color:#c2410c}
+.svc-orange:hover{border-color:#fdba74}
+
+.svc-purple .svc-ico{background:#6d28d9}
+.svc-purple .svc-badge-p{background:#ede9fe;color:#6d28d9}
+.svc-purple .svc-foot{color:#6d28d9}
+.svc-purple:hover{border-color:#c4b5fd}
+
+.svc-berry .svc-ico{background:#be185d}
+.svc-berry .svc-badge-p{background:#fce7f3;color:#be185d}
+.svc-berry .svc-foot{color:#be185d}
+.svc-berry:hover{border-color:#f9a8d4}
+
+@media(max-width:720px){
+  .ssr-hero{grid-template-columns:1fr;padding:20px 18px;gap:16px}
+  .ssr-hero h1{font-size:27px}
+  .ssr-hero-art{display:none}
+  .ssr-feat-card{grid-template-columns:1fr;padding:18px 18px;gap:14px}
+  .ssr-feat-chips{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .ssr-feat-chip{font-size:11px;padding:6px 10px}
 }
-@media(max-width:520px){
+@media(max-width:540px){
   .svc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .svc-card{padding:11px 10px;border-radius:12px;gap:5px}
+  .svc-card{padding:12px 11px;border-radius:13px;gap:5px}
   .svc-ico{width:30px;height:30px;border-radius:8px}
-  .svc-ico svg{width:16px;height:16px}
-  .svc-card .badge{font-size:9.5px;padding:2px 6px}
+  .svc-ico svg{width:15px;height:15px}
+  .svc-badge-p{font-size:9px;padding:2px 6px}
   .svc-title{font-size:12.5px}
   .svc-desc{font-size:11px;line-height:1.32;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .svc-foot{font-size:11px;margin-top:2px}
 }
 
-/* Auth Tabs */
-.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card-2);padding:4px;border-radius:10px;border:1px solid var(--bd);margin:12px 0 14px}
-.auth-tab{border:0;background:transparent;color:var(--mut);font:700 13px/1 inherit;padding:9px 10px;border-radius:7px;cursor:pointer;transition:all .15s}
-.auth-tab.on{background:var(--card);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.auth-links{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
-.auth-link{background:none;border:0;color:var(--ac);font:600 12px/1.2 inherit;cursor:pointer;padding:2px 0}
-.auth-link:hover{text-decoration:underline}
+/* Redesigned Split Sign-In / Create Account Modal (matches PDF Page 2) */
+#emailGate .modal-card.ssr-auth-split{
+  max-width:840px;width:min(96vw,840px);padding:0;border-radius:22px;overflow:hidden;
+  display:grid;grid-template-columns:.95fr 1.05fr;background:#fff;border:1px solid #e2e8f0;
+  box-shadow:0 28px 70px rgba(15,23,42,.38);color:#0f172a;
+}
+.ssr-auth-left{
+  background:linear-gradient(160deg,#18164d 0%,#141744 100%);
+  padding:34px 30px;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;
+}
+.ssr-auth-left img{width:46px;height:46px;border-radius:12px;background:#fff;padding:4px;object-fit:contain}
+.ssr-auth-left h2{margin:4px 0 0;font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.025em;color:#fff}
+.ssr-auth-left p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.84)}
+.ssr-auth-bars{margin-top:10px;max-width:240px;width:100%;height:auto;display:block}
+.ssr-auth-right{padding:30px 32px;background:#fff;color:#0f172a}
+.ssr-auth-right .google-btn{
+  background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;border-radius:11px;
+  padding:11px 14px;font-weight:700;font-size:13.5px;width:100%;
+  display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+}
+.ssr-auth-right .google-btn:hover{background:#f8fafc;border-color:#94a3b8}
+.ssr-auth-right .auth-or{margin:12px 0;color:#64748b;font-size:12px;font-weight:600;text-align:center}
+.ssr-auth-right .auth-or span{background:#fff;padding:0 8px}
+.ssr-auth-right .auth-tabs{background:#edf0f7;border:1px solid #e2e8f0;border-radius:11px;padding:4px;margin:0 0 14px}
+.ssr-auth-right .auth-tab{color:#475569;font-size:13px;padding:9px 10px;border-radius:8px}
+.ssr-auth-right .auth-tab.on{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+.ssr-auth-right label{color:#0f172a;font-size:12.5px;font-weight:700;margin-bottom:5px;display:block}
+.ssr-auth-right input{
+  background:#fff !important;color:#0f172a !important;border:1.5px solid #cbd5e1 !important;
+  border-radius:10px !important;padding:11px 13px !important;font-size:13.5px !important;width:100%;
+}
+.ssr-auth-right input::placeholder{color:#94a3b8 !important}
+.ssr-auth-right input:focus{border-color:#312e81 !important;outline:none;box-shadow:0 0 0 3px rgba(49,46,129,.12)}
+.ssr-btn-indigo{
+  width:100%;border:0;border-radius:10px;padding:12px 14px;cursor:pointer;
+  background:#27208a;color:#fff;font:800 13.5px/1 inherit;transition:background .15s;
+}
+.ssr-btn-indigo:hover{background:#1e1b6e}
+.ssr-btn-soft{
+  width:100%;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;margin-top:8px;
+  background:#eef0fa;color:#27208a;font:700 13px/1 inherit;transition:background .15s;
+}
+.ssr-btn-soft:hover{background:#e0e4f5}
+.ssr-auth-right .mu{color:#64748b !important}
+.ssr-forgot-row{display:flex;justify-content:flex-end;margin-top:6px}
+.ssr-forgot-row .auth-link{color:#27208a;font-size:12px;font-weight:700}
+@media(max-width:720px){
+  #emailGate .modal-card.ssr-auth-split{grid-template-columns:1fr;max-height:92vh;overflow-y:auto}
+  .ssr-auth-left{padding:20px 20px 18px;gap:8px}
+  .ssr-auth-left h2{font-size:21px}
+  .ssr-auth-left p{font-size:12.5px}
+  .ssr-auth-bars{display:none}
+  .ssr-auth-right{padding:20px 20px 22px}
+}
 </style>
 </head>
 <body>
 
-<!-- Sign-In Modal (Supabase Auth: Google + Email/Phone + Password + Magic Link) -->
+<!-- Sign-In Modal (Redesigned Split Card: Matches PDF Page 2) -->
 <div id="emailGate" class="modal-bg">
-  <div class="modal-card">
-    <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
-    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">SSR Trade &amp; Money Manager</h2>
-    <p class="mu" style="margin:0 0 14px">Money Tracker is <strong>free forever</strong>. Start your <strong>5-month free trial</strong> on all Premium tools.</p>
-    <button type="button" id="googleSignInBtn" class="google-btn">
-      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+  <div class="modal-card ssr-auth-split">
+    <div class="ssr-auth-left">
+      <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
+      <h2>SSR Trade &amp; Money<br>Manager</h2>
+      <p>Money Tracker is <strong style="color:#34d399">free forever</strong>. Start your <strong style="color:#facc15">5-month free trial</strong> on all Premium tools.</p>
+      <svg class="ssr-auth-bars" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="0" y="52" width="28" height="38" rx="6" fill="#60a5fa"/>
+        <rect x="44" y="34" width="28" height="56" rx="6" fill="#f472b6"/>
+        <rect x="88" y="44" width="28" height="46" rx="6" fill="#fb923c"/>
+        <rect x="132" y="22" width="28" height="68" rx="6" fill="#a78bfa"/>
+        <rect x="176" y="4" width="28" height="86" rx="6" fill="#34d399"/>
       </svg>
-      <span>Continue with Google</span>
-    </button>
-    <div class="auth-or"><span>or use email / phone</span></div>
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab on" id="authTabSignIn">Sign In</button>
-      <button type="button" class="auth-tab" id="authTabSignUp">Create Account</button>
     </div>
 
-    <!-- Sign In Form (Email OR Phone + Password) -->
-    <form id="emailForm">
-      <label for="userEmail">Email or Phone Number</label>
-      <input id="userEmail" type="text" required placeholder="you@example.com or 9876543210" autocomplete="username">
-      <label for="userPassword" style="margin-top:10px;display:block">Password</label>
-      <input id="userPassword" type="password" required placeholder="Enter your password" autocomplete="current-password">
-      <div id="emailMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
-      <button class="btn" id="emailSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Sign In</button>
-      <div class="auth-links">
-        <button type="button" class="auth-link" id="forgotPwdBtn">Forgot password?</button>
-        <button type="button" class="auth-link" id="magicLinkBtn">Email magic link instead</button>
+    <div class="ssr-auth-right">
+      <button type="button" id="googleSignInBtn" class="google-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <div class="auth-or"><span>or use email / phone</span></div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab on" id="authTabSignIn">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabSignUp">Create Account</button>
       </div>
-    </form>
 
-    <!-- Create Account Form (Email + Phone + Password) -->
-    <form id="signUpForm" class="hide">
-      <label for="suEmail">Email address</label>
-      <input id="suEmail" type="email" required placeholder="you@example.com" autocomplete="email">
-      <label for="suPhone" style="margin-top:10px;display:block">Phone number</label>
-      <input id="suPhone" type="tel" required placeholder="e.g. 9876543210" autocomplete="tel">
-      <label for="suPassword" style="margin-top:10px;display:block">Create password <span class="mu">(min 8 chars)</span></label>
-      <input id="suPassword" type="password" required minlength="8" placeholder="Create a strong password" autocomplete="new-password">
-      <div id="suMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
-      <button class="btn" id="suSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Create Account</button>
-    </form>
+      <!-- Sign In Form (Email OR Phone + Password) -->
+      <form id="emailForm">
+        <label for="userEmail">Email or Phone Number</label>
+        <input id="userEmail" type="text" required placeholder="you@example.com or 9876543210" autocomplete="username">
+        <label for="userPassword" style="margin-top:11px">Password</label>
+        <input id="userPassword" type="password" required placeholder="Enter your password" autocomplete="current-password">
+        <div class="ssr-forgot-row">
+          <button type="button" class="auth-link" id="forgotPwdBtn">Forgot password?</button>
+        </div>
+        <div id="emailMsg" class="mu" style="margin-top:6px;min-height:16px;font-size:12px"></div>
+        <button class="ssr-btn-indigo" id="emailSubmitBtn" type="submit" style="margin-top:8px">Sign In</button>
+        <button type="button" class="ssr-btn-soft" id="magicLinkBtn">Email magic link instead</button>
+      </form>
 
-    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Secured by Supabase Auth. Only you can access your account.</p>
+      <!-- Create Account Form (Email + Phone + Password) -->
+      <form id="signUpForm" class="hide">
+        <label for="suEmail">Email address</label>
+        <input id="suEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+        <label for="suPhone" style="margin-top:10px">Phone number</label>
+        <input id="suPhone" type="tel" required placeholder="e.g. 9876543210" autocomplete="tel">
+        <label for="suPassword" style="margin-top:10px">Create password <span class="mu">(min 8 chars)</span></label>
+        <input id="suPassword" type="password" required minlength="8" placeholder="Create a strong password" autocomplete="new-password">
+        <div id="suMsg" class="mu" style="margin-top:8px;min-height:16px;font-size:12px"></div>
+        <button class="ssr-btn-indigo" id="suSubmitBtn" type="submit" style="margin-top:8px">Create Account</button>
+      </form>
+
+      <p class="mu" style="margin:12px 0 0;font-size:11px;text-align:center">Secured by Supabase Auth. Only you can access your account.</p>
+    </div>
   </div>
 </div>
 
@@ -755,64 +878,91 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </header>
 
 <main>
-  <!-- HOME HUB: ALL AVAILABLE SERVICES -->
+  <!-- HOME HUB: ALL AVAILABLE SERVICES (Redesigned) -->
   <section id="home">
-    <div class="section-head">
-      <div>
-        <h1>All Services</h1>
-        <p>Choose any tool below — Money Tracker is free forever, and all Premium tools include a 5-month free trial.</p>
+    <div class="ssr-home-wrap">
+      <!-- Hero Banner -->
+      <div class="ssr-hero">
+        <div>
+          <span class="ssr-hero-pill">5-month free trial on all Premium tools</span>
+          <h1>Track it. Trade it.<br>Bill it.</h1>
+          <p>Choose any tool below. Money Tracker is free forever.</p>
+          <div class="ssr-hero-btns">
+            <button type="button" class="ssr-btn-em" onclick="switchTab('fin')">Start tracking free &rarr;</button>
+            <button type="button" class="ssr-btn-ghost" onclick="var el=document.getElementById('premToolsSection');if(el)el.scrollIntoView({behavior:'smooth'});">See Premium tools</button>
+          </div>
+        </div>
+        <div class="ssr-hero-art" aria-hidden="true">
+          <svg viewBox="0 0 260 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="88" width="28" height="48" rx="6" fill="#60a5fa"/>
+            <rect x="68" y="66" width="28" height="70" rx="6" fill="#f472b6"/>
+            <rect x="110" y="76" width="28" height="60" rx="6" fill="#fb923c"/>
+            <rect x="152" y="48" width="28" height="88" rx="6" fill="#a78bfa"/>
+            <rect x="194" y="34" width="28" height="102" rx="6" fill="#34d399"/>
+            <path d="M36 62 L82 40 L124 52 L166 26 L208 16" stroke="#facc15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="208" cy="16" r="7" fill="#facc15"/>
+          </svg>
+        </div>
       </div>
-    </div>
-    <div class="svc-grid">
-      <button type="button" class="svc-card is-free" onclick="switchTab('fin')">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-          <div class="svc-ico free"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
-          <span class="badge gr">Free Forever</span>
+
+      <!-- 1. Featured Free Forever: Money Tracker -->
+      <button type="button" class="ssr-feat-card" onclick="switchTab('fin')">
+        <div>
+          <span class="ssr-feat-pill">Free Forever</span>
+          <div class="ssr-feat-title">Money Tracker</div>
+          <p class="ssr-feat-desc">Track daily Cash &amp; Digital income and spending, import PhonePe / GPay PDF &amp; CSV statements, and sync to the cloud.</p>
+          <span class="ssr-feat-cta">Open Money Tracker &rarr;</span>
         </div>
-        <div class="svc-title">Money Tracker</div>
-        <p class="svc-desc">Track daily <strong>Cash &amp; Digital</strong> income and spending, import PhonePe / GPay PDF &amp; CSV statements, and sync to the cloud.</p>
-        <div class="svc-foot"><span>Open Money Tracker</span><span>&rarr;</span></div>
+        <div class="ssr-feat-chips">
+          <div class="ssr-feat-chip">Cash</div>
+          <div class="ssr-feat-chip">Digital</div>
+          <div class="ssr-feat-chip">PDF &amp; CSV import</div>
+        </div>
       </button>
 
-      <button type="button" class="svc-card" onclick="switchTab('sug')">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
-          <span class="badge ac">Premium</span>
-        </div>
-        <div class="svc-title">Intraday Suggestions</div>
-        <p class="svc-desc">Live 15-minute Nifty stock scanner with 60-day VWAP/EMA breakout backtests, win rates, and exact entry/target levels.</p>
-        <div class="svc-foot"><span>Open Suggestions</span><span>&rarr;</span></div>
-      </button>
+      <!-- Premium Tools Grid (Exact Same Order: 2, 3, 4, 5) -->
+      <h2 class="ssr-prem-head" id="premToolsSection">Premium tools</h2>
+      <div class="svc-grid">
+        <button type="button" class="svc-card svc-blue" onclick="switchTab('sug')">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+            <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+            <span class="svc-badge-p">Premium</span>
+          </div>
+          <div class="svc-title">Intraday Suggestions</div>
+          <p class="svc-desc">Live 15-minute Nifty stock scanner with 60-day VWAP/EMA breakout backtests, win rates, and exact entry/target levels.</p>
+          <div class="svc-foot"><span>Open Suggestions &rarr;</span></div>
+        </button>
 
-      <button type="button" class="svc-card" onclick="switchTab('calc')">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></svg></div>
-          <span class="badge ac">Premium</span>
-        </div>
-        <div class="svc-title">Position &amp; Stop-Loss Calculator</div>
-        <p class="svc-desc">Calculate exact share quantity, ATR-based stop-loss, target price, and daily risk budget before taking any trade.</p>
-        <div class="svc-foot"><span>Open Calculator</span><span>&rarr;</span></div>
-      </button>
+        <button type="button" class="svc-card svc-orange" onclick="switchTab('calc')">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+            <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></svg></div>
+            <span class="svc-badge-p">Premium</span>
+          </div>
+          <div class="svc-title">Position &amp; Stop-Loss Calculator</div>
+          <p class="svc-desc">Calculate exact share quantity, ATR-based stop-loss, target price, and daily risk budget before taking any trade.</p>
+          <div class="svc-foot"><span>Open Calculator &rarr;</span></div>
+        </button>
 
-      <button type="button" class="svc-card" onclick="switchTab('bill')">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
-          <span class="badge ac">Premium</span>
-        </div>
-        <div class="svc-title">Business Billing &amp; GST Invoices</div>
-        <p class="svc-desc">Create printable bills with your shop logo, saved item catalog, custom fields, and dynamic UPI Scan-to-Pay QR codes.</p>
-        <div class="svc-foot"><span>Open Billing</span><span>&rarr;</span></div>
-      </button>
+        <button type="button" class="svc-card svc-purple" onclick="switchTab('bill')">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+            <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
+            <span class="svc-badge-p">Premium</span>
+          </div>
+          <div class="svc-title">Business Billing &amp; GST Invoices</div>
+          <p class="svc-desc">Create printable bills with your shop logo, saved item catalog, custom fields, and dynamic UPI Scan-to-Pay QR codes.</p>
+          <div class="svc-foot"><span>Open Billing &rarr;</span></div>
+        </button>
 
-      <button type="button" class="svc-card" onclick="switchTab('rep')">
-        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
-          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
-          <span class="badge ac">Premium</span>
-        </div>
-        <div class="svc-title">Monthly Expenditure Report</div>
-        <p class="svc-desc">See Cash vs Digital breakdown, category spending bars, savings rate, and download formatted HTML/PDF or CSV reports.</p>
-        <div class="svc-foot"><span>Open Report</span><span>&rarr;</span></div>
-      </button>
+        <button type="button" class="svc-card svc-berry" onclick="switchTab('rep')">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+            <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
+            <span class="svc-badge-p">Premium</span>
+          </div>
+          <div class="svc-title">Monthly Expenditure Report</div>
+          <p class="svc-desc">See Cash vs Digital breakdown, category spending bars, savings rate, and download formatted HTML/PDF or CSV reports.</p>
+          <div class="svc-foot"><span>Open Report &rarr;</span></div>
+        </button>
+      </div>
     </div>
   </section>
 
