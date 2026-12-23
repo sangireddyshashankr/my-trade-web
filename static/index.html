@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -301,6 +302,18 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
 }
 .auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--bd)}
+
+.prem-btn{
+  border:0;border-radius:999px;padding:7px 14px;cursor:pointer;
+  background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;
+  font:700 12.5px/1 inherit;letter-spacing:.01em;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(217,119,6,.32);transition:transform .08s,filter .15s;
+}
+.prem-btn:hover{filter:brightness(1.06)}
+.prem-btn:active{transform:translateY(1px)}
+.prem-list{list-style:none;padding:0;margin:14px 0;text-align:left;font-size:13.5px}
+.prem-list li{padding:6px 0;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:flex-start}
+.prem-list li:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -310,7 +323,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   <div class="modal-card">
     <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
     <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">Sign in to SSR Trade &amp; Money</h2>
-    <p class="mu" style="margin:0 0 16px">Start your <strong>150-day free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
+    <p class="mu" style="margin:0 0 16px">Start your <strong>5-month free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
     <button type="button" id="googleSignInBtn" class="google-btn">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -342,6 +355,31 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   </div>
 </div>
 
+<!-- Upgrade to Premium Modal -->
+<div id="premiumModal" class="modal-bg">
+  <div class="modal-card" style="max-width:420px;text-align:center">
+    <span class="badge wn">Limited Offer &middot; 50% OFF</span>
+    <h2 style="margin:10px 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em">Become a Premium Member</h2>
+    <div style="display:flex;align-items:baseline;justify-content:center;gap:10px;margin:10px 0 2px">
+      <span style="font-size:20px;font-weight:600;color:var(--mut);text-decoration:line-through">&#8377;799</span>
+      <span style="font-size:34px;font-weight:800;color:var(--ac)">&#8377;399</span>
+      <span class="mu" style="font-size:14px;font-weight:600">/ year</span>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--gr);margin-bottom:8px">Save &#8377;400 per year &middot; Lock in early-member pricing</div>
+    <p id="premTrialNote" class="mu" style="margin:0 0 10px;font-size:13px">Upgrade anytime — no waiting for your 5-month free trial to end.</p>
+    <ul class="prem-list">
+      <li><span>&#10003;</span><span>Unlimited live <strong>Intraday Nifty Suggestions</strong> &amp; backtests</span></li>
+      <li><span>&#10003;</span><span>Full <strong>Business GST Billing</strong> with your shop logo</span></li>
+      <li><span>&#10003;</span><span>Cloud-synced <strong>Items Catalog, Invoices &amp; Money Tracker</strong></span></li>
+      <li><span>&#10003;</span><span>Automated <strong>Monthly Email Reports</strong> &amp; formatted PDF exports</span></li>
+    </ul>
+    <p id="premEmailNote" class="mu" style="font-size:12px;margin:0 0 14px"></p>
+    <a id="premPayLink" class="btn" href="https://razorpay.me/@shashankreddy" target="_blank" rel="noopener" style="width:100%;display:inline-flex;justify-content:center;padding:12px;text-decoration:none">Pay &#8377;399 Now (Razorpay)</a>
+    <button type="button" class="btn sec" id="premCloseBtn" style="width:100%;margin-top:8px">Maybe Later</button>
+    <p class="mu" style="font-size:11px;margin:10px 0 0">Enter <strong>&#8377;399</strong> on Razorpay with your signed-in email so your Premium plan is activated quickly.</p>
+  </div>
+</div>
+
 <!-- Sticky Brand Header -->
 <header class="topbar">
   <div class="topbar-in">
@@ -353,6 +391,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
       </div>
     </a>
     <div class="top-actions">
+      <button type="button" class="prem-btn hide" id="goPremiumBtn">&#9733; Go Premium</button>
       <span id="trialTopBadge" class="badge ac hide">Trial</span>
       <div id="userPill" class="user-pill hide" title="Active account email">
         <span id="userEmailLabel"></span>
@@ -375,7 +414,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 </div>
 
 <main>
-  <!-- TAB 1: INTRADAY SUGGESTIONS (150-day trial gated) -->
+  <!-- TAB 1: INTRADAY SUGGESTIONS (5-month trial gated) -->
   <section id="sug">
     <div class="section-head">
       <div>
@@ -383,7 +422,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         <p>Live 15-minute Nifty stock scan with 60-day historical VWAP/EMA breakout backtesting.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="sugTrialBadge" class="badge gr">150-Day Free Trial</span>
+        <span id="sugTrialBadge" class="badge gr">5-Month Free Trial</span>
         <span class="badge ac">NSE · 20 Nifty Stocks</span>
       </div>
     </div>
@@ -486,7 +525,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
     </div>
   </section>
 
-  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (150-day trial gated) -->
+  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (5-month trial gated) -->
   <section id="bill" class="hide">
     <div class="section-head">
       <div>
@@ -494,7 +533,7 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         <p>Save your business logo, items &amp; price catalog, and generate branded GST invoices.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="billTrialBadge" class="badge gr">150-Day Free Trial</span>
+        <span id="billTrialBadge" class="badge gr">5-Month Free Trial</span>
         <span id="billSyncBadge" class="badge ac">Cloud Ready</span>
       </div>
     </div>
@@ -653,7 +692,7 @@ var TRIAL_KEY = "ssr_trial_started_at";
 var TRIAL_DAYS = 150; // 5 months free use
 
 // Replace this with your Razorpay Payment Link once you're ready to charge fees!
-var UPGRADE_URL = "";
+var UPGRADE_URL = "https://razorpay.me/@shashankreddy";
 var YEARLY_FEE_LABEL = "₹399 / year";
 
 var sb = null;
@@ -684,7 +723,45 @@ function toast(msg){
   };
 })();
 
-// ---- 150-Day Trial & Paywall Engine
+// ---- Go Premium Modal (available anytime for non-Pro users)
+function openPremiumModal(){
+  var em = localStorage.getItem(EMAIL_KEY) || "";
+  var note = $("premEmailNote");
+  if(note){
+    note.innerHTML = em
+      ? 'Account: <strong>' + esc(em) + '</strong>'
+      : 'Sign in with your email first so we can link your payment.';
+  }
+  var tNote = $("premTrialNote");
+  if(tNote){
+    if(trialState.expired){
+      tNote.textContent = "Your 5-month free trial has ended — upgrade now to keep full access.";
+    } else {
+      tNote.textContent = "You have " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left in your 5-month free trial — lock in ₹399/year anytime.";
+    }
+  }
+  var link = $("premPayLink");
+  if(link && UPGRADE_URL) link.href = UPGRADE_URL;
+  var modal = $("premiumModal");
+  if(modal) modal.style.display = "flex";
+}
+
+function maybeAutoShowPremiumPopup(){
+  if(trialState.paidActive || trialState.expired) return;
+  if(sessionStorage.getItem("ssr_prem_popup_shown")) return;
+  if($("emailGate") && $("emailGate").style.display === "flex") return;
+  sessionStorage.setItem("ssr_prem_popup_shown", "1");
+  if(!trialState.paidActive && $("emailGate").style.display !== "flex"){
+    openPremiumModal();
+  }
+}
+if($("goPremiumBtn")) $("goPremiumBtn").onclick = openPremiumModal;
+if($("premCloseBtn")) $("premCloseBtn").onclick = function(){ $("premiumModal").style.display = "none"; };
+if($("premiumModal")) $("premiumModal").addEventListener("click", function(e){
+  if(e.target === $("premiumModal")) $("premiumModal").style.display = "none";
+});
+
+// ---- 5-Month Trial & Paywall Engine
 var trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
 
 function computeTrial(){
@@ -708,11 +785,11 @@ function buildPaywallHTML(featureName){
   var upgradeBtn = UPGRADE_URL
     ? '<a class="btn" href="'+esc(UPGRADE_URL)+'" target="_blank" rel="noopener">Upgrade Now</a>'
     : '<button type="button" class="btn" onclick="toast(\'Payments are launching soon! Contact support to activate Pro.\')">Upgrade to Pro (Coming Soon)</button>';
-  return '<span class="badge wn">150-Day Free Trial Ended</span>'+
+  return '<span class="badge wn">5-Month Free Trial Ended</span>'+
     '<h2>Unlock '+esc(featureName)+'</h2>'+
-    '<p>Your 150-day free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
+    '<p>Your 5-month free trial has finished. Money Tracker, Calculator, and Monthly Report remain free—upgrade to continue using live Trade Suggestions and Business GST Billing.</p>'+
     '<div class="plan-grid" style="max-width:340px">'+
-      '<div class="plan-box featured" style="text-align:center"><div class="badge gr">Yearly Subscription</div><div class="plan-price">'+YEARLY_FEE_LABEL+'</div><div class="mu">Full Nifty scans, GST billing, customer logo, cloud catalog &amp; monthly email reports</div></div>'+
+      '<div class="plan-box featured" style="text-align:center"><div class="badge wn">50% OFF &middot; Yearly Plan</div><div style="margin-top:8px"><span style="color:var(--mut);text-decoration:line-through;font-size:16px;font-weight:600;margin-right:8px">&#8377;799</span><span class="plan-price" style="display:inline">'+YEARLY_FEE_LABEL+'</span></div><div style="font-size:12px;font-weight:700;color:var(--gr);margin-bottom:6px">Save &#8377;400 / year</div><div class="mu">Full Nifty scans, GST billing, customer logo, cloud catalog &amp; monthly email reports</div></div>'+
     '</div>'+
     '<div class="btn-row" style="justify-content:center">'+upgradeBtn+
     '<button type="button" class="btn sec" onclick="switchTab(\'fin\')">Go to Free Money Tracker</button></div>';
@@ -721,9 +798,9 @@ function buildPaywallHTML(featureName){
 function renderTrialUI(){
   var topB = $("trialTopBadge"), sugB = $("sugTrialBadge"), billB = $("billTrialBadge");
   if(trialState.paidActive){
-    topB.textContent = "Pro Active"; topB.className = "badge gr";
-    sugB.textContent = "Pro Active"; sugB.className = "badge gr";
-    billB.textContent = "Pro Active"; billB.className = "badge gr";
+    topB.textContent = "★ Premium"; topB.className = "badge wn";
+    sugB.textContent = "★ Premium"; sugB.className = "badge wn";
+    billB.textContent = "★ Premium"; billB.className = "badge wn";
   } else if(trialState.expired){
     topB.textContent = "Trial Ended"; topB.className = "badge rd";
     sugB.textContent = "Upgrade Required"; sugB.className = "badge rd";
@@ -736,6 +813,8 @@ function renderTrialUI(){
     billB.textContent = txt; billB.className = cls;
   }
   topB.classList.remove("hide");
+  var premBtn = $("goPremiumBtn");
+  if(premBtn) premBtn.classList.toggle("hide", !!trialState.paidActive);
 
   $("sugPaywall").innerHTML = buildPaywallHTML("Intraday Trade Suggestions");
   $("billPaywall").innerHTML = buildPaywallHTML("Business Billing & GST Invoices");
@@ -757,6 +836,107 @@ async function fetchTrialFromSupabase(email){
       trialState.plan = res.data.plan || "trial";
       trialState.paidUntil = res.data.paid_until || null;
       computeTrial();
+    }
+  } catch(e) {}
+}
+
+// ---- Two-Way Cloud Sync (loads laptop/mobile data from Supabase on login)
+async function syncAllFromSupabase(email){
+  if(!sb || !email) return;
+  try {
+    setSync("Loading cloud…", "wn");
+    var mRes = await sb.from("money_entries")
+      .select("id,entry_date,type,category,amount,note")
+      .eq("user_email", email)
+      .order("entry_date", { ascending: true });
+    if(!mRes.error && Array.isArray(mRes.data)){
+      if(mRes.data.length > 0){
+        mem = mRes.data.map(function(r){
+          return {
+            id: r.id,
+            d: r.entry_date,
+            t: r.type,
+            c: r.category,
+            a: Number(r.amount) || 0,
+            n: r.note || ""
+          };
+        });
+        save();
+        renderFin();
+        report();
+      }
+      setSync("Cloud synced", "gr");
+    } else if(mRes.error) {
+      setSync("Sync issue", "wn");
+    }
+  } catch(e) {
+    setSync("Saved locally", "wn");
+  }
+
+  try {
+    var bRes = await sb.from("business_profiles")
+      .select("business_name,gstin,phone,address,logo_url")
+      .eq("user_email", email)
+      .maybeSingle();
+    if(!bRes.error && bRes.data){
+      biz = {
+        name: bRes.data.business_name || "",
+        gstin: bRes.data.gstin || "",
+        phone: bRes.data.phone || "",
+        addr: bRes.data.address || "",
+        logoUrl: bRes.data.logo_url || ""
+      };
+      localStorage.setItem(BIZ_KEY, JSON.stringify(biz));
+      if(typeof loadProfileUI === "function") loadProfileUI();
+      setBillSync("Cloud Synced", "gr");
+    }
+  } catch(e) {}
+
+  try {
+    var cRes = await sb.from("business_items")
+      .select("id,item_name,unit_price,default_gst")
+      .eq("user_email", email)
+      .order("id", { ascending: true });
+    if(!cRes.error && Array.isArray(cRes.data) && cRes.data.length > 0){
+      catalog = cRes.data.map(function(r){
+        return {
+          id: r.id,
+          name: r.item_name || "",
+          price: Number(r.unit_price) || 0,
+          gst: Number(r.default_gst) || 0
+        };
+      });
+      saveCatalog();
+      renderCatalog();
+    }
+  } catch(e) {}
+
+  try {
+    var iRes = await sb.from("invoices")
+      .select("id,invoice_no,invoice_date,customer_name,customer_phone,items_json,subtotal,gst_rate,gst_amount,grand_total,status,notes")
+      .eq("user_email", email)
+      .order("invoice_date", { ascending: false });
+    if(!iRes.error && Array.isArray(iRes.data) && iRes.data.length > 0){
+      invoices = iRes.data.map(function(r){
+        var items = Array.isArray(r.items_json) ? r.items_json : [];
+        return {
+          id: r.id,
+          invNo: r.invoice_no || "",
+          date: r.invoice_date || today(),
+          customer: r.customer_name || "",
+          cPhone: r.customer_phone || "",
+          items: items,
+          sub: Number(r.subtotal) || 0,
+          gstPct: Number(r.gst_rate) || 0,
+          tax: Number(r.gst_amount) || 0,
+          grand: Number(r.grand_total) || 0,
+          status: r.status || "Pending",
+          notes: r.notes || ""
+        };
+      });
+      saveInvoices();
+      renderBills();
+      renderFin();
     }
   } catch(e) {}
 }
@@ -797,7 +977,9 @@ async function handleSignedIn(session){
   if(!localStorage.getItem(TRIAL_KEY)) localStorage.setItem(TRIAL_KEY, new Date().toISOString());
   $("emailGate").style.display = "none";
   updateUserHeader();
-  if(isNewLogin) toast("Signed in as " + email);
+  syncAllFromSupabase(email);
+  setTimeout(function(){ maybeAutoShowPremiumPopup(); }, 1800);
+  if(isNewLogin) toast("Signed in as " + email + " — syncing your data…");
 }
 
 $("switchEmailBtn").onclick = async function(){
@@ -1520,3 +1702,4 @@ $("go").onclick=function(){
 </script>
 </body>
 </html>
+```
