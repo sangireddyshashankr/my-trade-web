@@ -256,8 +256,8 @@ input[type="file"]{padding:7px;font-size:12.5px}
 .inv-brand{display:flex;align-items:center;gap:12px}
 .inv-brand img{width:54px;height:54px;border-radius:10px;border:1px solid #e2e8f0;padding:3px;background:#fff;object-fit:contain}
 .inv-paper table{width:100%;border-collapse:collapse;margin:14px 0}
-.inv-paper th,.inv-paper td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-size:13.5px}
-.inv-paper th{background:#f8fafc;color:#475569;text-align:left;font-size:12px}
+.inv-paper th,.inv-paper td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-size:13.5px;color:#0f172a!important;background:#fff}
+.inv-paper th{background:#f8fafc!important;color:#334155!important;text-align:left;font-size:12px;font-weight:700}
 .inv-paper .num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* Footer */
@@ -975,7 +975,11 @@ async function syncAllFromSupabase(email){
       .order("invoice_date", { ascending: false });
     if(!iRes.error && Array.isArray(iRes.data) && iRes.data.length > 0){
       invoices = iRes.data.map(function(r){
-        var items = Array.isArray(r.items_json) ? r.items_json : [];
+        var rawItems = r.items_json;
+        if(typeof rawItems === "string"){
+          try { rawItems = JSON.parse(rawItems); } catch(e){ rawItems = []; }
+        }
+        var items = Array.isArray(rawItems) ? rawItems : [];
         return {
           id: r.id,
           invNo: r.invoice_no || "",
@@ -1703,9 +1707,17 @@ function buildInvoiceObj(){
 
 function openInvoicePreview(inv){
   var logoSrc = (inv.biz && inv.biz.logoUrl) ? inv.biz.logoUrl : "/static/logo.png";
-  var rows = inv.items.map(function(it){
-    var amt = (Number(it.qty)||0)*(Number(it.rate)||0);
-    return '<tr><td>'+esc(it.desc||"Item")+'</td><td class="num">'+esc(it.qty)+'</td><td class="num">'+fmt2(it.rate)+'</td><td class="num"><b>'+fmt2(amt)+'</b></td></tr>';
+  var rawList = inv.items;
+  if(typeof rawList === "string"){
+    try { rawList = JSON.parse(rawList); } catch(e){ rawList = []; }
+  }
+  var itemList = Array.isArray(rawList) ? rawList : [];
+  var rows = itemList.map(function(it){
+    var name = it.desc || it.name || it.item_name || it.description || "Item";
+    var qty = Number(it.qty != null ? it.qty : (it.quantity != null ? it.quantity : 1)) || 0;
+    var rate = Number(it.rate != null ? it.rate : (it.price != null ? it.price : (it.unit_price != null ? it.unit_price : 0))) || 0;
+    var amt = qty * rate;
+    return '<tr><td style="color:#0f172a">'+esc(name)+'</td><td class="num" style="color:#0f172a">'+esc(qty)+'</td><td class="num" style="color:#0f172a">'+fmt2(rate)+'</td><td class="num" style="color:#0f172a"><b>'+fmt2(amt)+'</b></td></tr>';
   }).join("") || '<tr><td colspan="4" style="color:#64748b">No line items</td></tr>';
 
   $("invPrintBody").innerHTML =
@@ -1721,7 +1733,6 @@ function openInvoicePreview(inv){
         '<div style="font-size:12px;font-weight:700;color:#2563eb;text-transform:uppercase">Tax Invoice</div>'+
         '<div style="font-size:16px;font-weight:800">'+esc(inv.invNo)+'</div>'+
         '<div style="font-size:12px;color:#475569">Date: '+esc(inv.date)+'</div>'+
-        '<div style="margin-top:4px"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:'+(inv.status==="Paid"?"#d1fae5;color:#065f46":"#fef3c7;color:#92400e")+'">'+esc(inv.status)+'</span></div>'+
       '</div>'+
     '</div>'+
     '<div style="margin-bottom:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">'+
@@ -1751,15 +1762,13 @@ function openInvoicePreview(inv){
         }
         var html = '<div style="font-size:12.5px;color:#334155">';
         html += '<div style="margin-bottom:6px"><b>Payment Method:</b> ' + esc(pMethod) + '</div>';
-        if(qrSrc && inv.status !== "Paid"){
+        if(qrSrc){
           html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">';
           html += '<img src="' + esc(qrSrc) + '" alt="Scan to Pay QR" style="width:96px;height:96px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #e2e8f0;padding:3px">';
           html += '<div><div style="font-weight:800;font-size:13px;color:#0f172a">Scan to Pay ' + fmt2(inv.grand) + '</div>';
           html += '<div style="font-size:11.5px;color:#475569;margin-top:2px">PhonePe · GPay · Paytm · Any UPI</div>';
           if(upiId) html += '<div style="font-size:11.5px;color:#2563eb;font-weight:600;margin-top:4px">' + esc(upiId) + '</div>';
           html += '</div></div>';
-        } else if(upiId && inv.status === "Paid"){
-          html += '<div style="font-size:11.5px;color:#059669;font-weight:600">Paid via ' + esc(pMethod) + ' (' + esc(upiId) + ')</div>';
         }
         html += '</div>';
         return html;
