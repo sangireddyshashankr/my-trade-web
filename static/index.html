@@ -533,16 +533,42 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   .ssr-content{margin-left:0!important}
 }
 
+
+/* All Services Home Hub */
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:8px}
+.svc-card{
+  position:relative;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:16px;
+  background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);
+  cursor:pointer;text-align:left;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  color:var(--tx);font:inherit;width:100%;
+}
+.svc-card:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 12px 28px rgba(37,99,235,.16)}
+.svc-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(59,130,246,.14);color:var(--ac)}
+.svc-ico svg{width:22px;height:22px}
+.svc-ico.free{background:rgba(16,185,129,.16);color:var(--gr)}
+.svc-title{font-size:16px;font-weight:800;margin:2px 0 0;color:var(--tx)}
+.svc-desc{font-size:13px;line-height:1.45;color:var(--mut);margin:0;flex:1}
+.svc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--ac)}
+.svc-card.is-free{border-color:rgba(16,185,129,.35)}
+.svc-card.is-free .svc-foot{color:var(--gr)}
+
+/* Auth Tabs */
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card-2);padding:4px;border-radius:10px;border:1px solid var(--bd);margin:12px 0 14px}
+.auth-tab{border:0;background:transparent;color:var(--mut);font:700 13px/1 inherit;padding:9px 10px;border-radius:7px;cursor:pointer;transition:all .15s}
+.auth-tab.on{background:var(--card);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.auth-links{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.auth-link{background:none;border:0;color:var(--ac);font:600 12px/1.2 inherit;cursor:pointer;padding:2px 0}
+.auth-link:hover{text-decoration:underline}
 </style>
 </head>
 <body>
 
-<!-- Sign-In Modal (Supabase Auth: Google + Email Magic Link) -->
+<!-- Sign-In Modal (Supabase Auth: Google + Email/Phone + Password + Magic Link) -->
 <div id="emailGate" class="modal-bg">
   <div class="modal-card">
     <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
-    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">Sign in to SSR Trade &amp; Money</h2>
-    <p class="mu" style="margin:0 0 16px">Start your <strong>5-month free trial</strong> of live Nifty scans and GST business billing. Money Tracker stays free.</p>
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.02em">SSR Trade &amp; Money Manager</h2>
+    <p class="mu" style="margin:0 0 14px">Money Tracker is <strong>free forever</strong>. Start your <strong>5-month free trial</strong> on all Premium tools.</p>
     <button type="button" id="googleSignInBtn" class="google-btn">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -552,14 +578,39 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       </svg>
       <span>Continue with Google</span>
     </button>
-    <div class="auth-or"><span>or sign in with email</span></div>
+    <div class="auth-or"><span>or use email / phone</span></div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab on" id="authTabSignIn">Sign In</button>
+      <button type="button" class="auth-tab" id="authTabSignUp">Create Account</button>
+    </div>
+
+    <!-- Sign In Form (Email OR Phone + Password) -->
     <form id="emailForm">
-      <label for="userEmail">Email address</label>
-      <input id="userEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+      <label for="userEmail">Email or Phone Number</label>
+      <input id="userEmail" type="text" required placeholder="you@example.com or 9876543210" autocomplete="username">
+      <label for="userPassword" style="margin-top:10px;display:block">Password</label>
+      <input id="userPassword" type="password" required placeholder="Enter your password" autocomplete="current-password">
       <div id="emailMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
-      <button class="btn" id="emailSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Send Sign-In Link</button>
+      <button class="btn" id="emailSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Sign In</button>
+      <div class="auth-links">
+        <button type="button" class="auth-link" id="forgotPwdBtn">Forgot password?</button>
+        <button type="button" class="auth-link" id="magicLinkBtn">Email magic link instead</button>
+      </div>
     </form>
-    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Secure passwordless login powered by Supabase Auth. Only you can access your account.</p>
+
+    <!-- Create Account Form (Email + Phone + Password) -->
+    <form id="signUpForm" class="hide">
+      <label for="suEmail">Email address</label>
+      <input id="suEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+      <label for="suPhone" style="margin-top:10px;display:block">Phone number</label>
+      <input id="suPhone" type="tel" required placeholder="e.g. 9876543210" autocomplete="tel">
+      <label for="suPassword" style="margin-top:10px;display:block">Create password <span class="mu">(min 8 chars)</span></label>
+      <input id="suPassword" type="password" required minlength="8" placeholder="Create a strong password" autocomplete="new-password">
+      <div id="suMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
+      <button class="btn" id="suSubmitBtn" type="submit" style="width:100%;margin-top:10px;padding:12px">Create Account</button>
+    </form>
+
+    <p class="mu" style="margin:12px 0 0;font-size:11.5px;text-align:center">Secured by Supabase Auth. Only you can access your account.</p>
   </div>
 </div>
 
@@ -614,7 +665,11 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       </div>
     </a>
     <nav id="sideNav">
-      <button data-t="sug" class="on">
+      <button data-t="home" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        All Services
+      </button>
+      <button data-t="sug">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         Suggestions
       </button>
@@ -668,8 +723,69 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </header>
 
 <main>
+  <!-- HOME HUB: ALL AVAILABLE SERVICES -->
+  <section id="home">
+    <div class="section-head">
+      <div>
+        <h1>All Services</h1>
+        <p>Choose any tool below — Money Tracker is free forever, and all Premium tools include a 5-month free trial.</p>
+      </div>
+    </div>
+    <div class="svc-grid">
+      <button type="button" class="svc-card is-free" onclick="switchTab('fin')">
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+          <div class="svc-ico free"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+          <span class="badge gr">Free Forever</span>
+        </div>
+        <div class="svc-title">Money Tracker</div>
+        <p class="svc-desc">Track daily <strong>Cash &amp; Digital</strong> income and spending, import PhonePe / GPay PDF &amp; CSV statements, and sync to the cloud.</p>
+        <div class="svc-foot"><span>Open Money Tracker</span><span>&rarr;</span></div>
+      </button>
+
+      <button type="button" class="svc-card" onclick="switchTab('sug')">
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+          <span class="badge ac">Premium</span>
+        </div>
+        <div class="svc-title">Intraday Suggestions</div>
+        <p class="svc-desc">Live 15-minute Nifty stock scanner with 60-day VWAP/EMA breakout backtests, win rates, and exact entry/target levels.</p>
+        <div class="svc-foot"><span>Open Suggestions</span><span>&rarr;</span></div>
+      </button>
+
+      <button type="button" class="svc-card" onclick="switchTab('calc')">
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></svg></div>
+          <span class="badge ac">Premium</span>
+        </div>
+        <div class="svc-title">Position &amp; Stop-Loss Calculator</div>
+        <p class="svc-desc">Calculate exact share quantity, ATR-based stop-loss, target price, and daily risk budget before taking any trade.</p>
+        <div class="svc-foot"><span>Open Calculator</span><span>&rarr;</span></div>
+      </button>
+
+      <button type="button" class="svc-card" onclick="switchTab('bill')">
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
+          <span class="badge ac">Premium</span>
+        </div>
+        <div class="svc-title">Business Billing &amp; GST Invoices</div>
+        <p class="svc-desc">Create printable bills with your shop logo, saved item catalog, custom fields, and dynamic UPI Scan-to-Pay QR codes.</p>
+        <div class="svc-foot"><span>Open Billing</span><span>&rarr;</span></div>
+      </button>
+
+      <button type="button" class="svc-card" onclick="switchTab('rep')">
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+          <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
+          <span class="badge ac">Premium</span>
+        </div>
+        <div class="svc-title">Monthly Expenditure Report</div>
+        <p class="svc-desc">See Cash vs Digital breakdown, category spending bars, savings rate, and download formatted HTML/PDF or CSV reports.</p>
+        <div class="svc-foot"><span>Open Report</span><span>&rarr;</span></div>
+      </button>
+    </div>
+  </section>
+
   <!-- TAB 1: INTRADAY SUGGESTIONS (5-month trial gated) -->
-  <section id="sug">
+  <section id="sug" class="hide">
     <div class="section-head">
       <div>
         <h1>Intraday Suggestions</h1>
@@ -687,10 +803,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <div class="card">
         <h2>Scan Parameters</h2>
         <div class="grid">
-          <div><label>Amount to invest (₹)</label><input id="sc" type="number" value="50000"></div>
-          <div><label>Risk per trade (%)</label><input id="sr" type="number" step="0.1" value="1"></div>
-          <div><label>Max loss per day (₹)</label><input id="sd" type="number" value="1500"></div>
-          <div><label>Reward : risk</label><input id="sw" type="number" step="0.1" value="2"></div>
+          <div><label>Amount to invest (₹)</label><input id="sc" type="number" placeholder="e.g. 50000"></div>
+          <div><label>Risk per trade (%)</label><input id="sr" type="number" step="0.1" placeholder="e.g. 1"></div>
+          <div><label>Max loss per day (₹)</label><input id="sd" type="number" placeholder="e.g. 1500"></div>
+          <div><label>Reward : risk</label><input id="sw" type="number" step="0.1" placeholder="e.g. 2"></div>
           <div><label>Custom stop % (optional)</label><input id="sp" type="number" step="0.1" placeholder="Auto (ATR)"></div>
         </div>
         <div class="btn-row">
@@ -721,16 +837,16 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <div class="card">
         <h2>Trade Inputs</h2>
         <div class="grid">
-          <div><label>Capital (₹)</label><input id="cap" type="number" value="50000"></div>
-          <div><label>Risk per trade (%)</label><input id="rp" type="number" step="0.1" value="1"></div>
-          <div><label>Max loss per day (₹)</label><input id="dl" type="number" value="1500"></div>
+          <div><label>Capital (₹)</label><input id="cap" type="number" placeholder="e.g. 50000"></div>
+          <div><label>Risk per trade (%)</label><input id="rp" type="number" step="0.1" placeholder="e.g. 1"></div>
+          <div><label>Max loss per day (₹)</label><input id="dl" type="number" placeholder="e.g. 1500"></div>
           <div><label>Side</label><select id="side"><option value="L">Buy (Long)</option><option value="S">Sell (Short)</option></select></div>
-          <div><label>Entry price (₹)</label><input id="en" type="number" step="0.05" value="500"></div>
-          <div><label>ATR (₹, from chart)</label><input id="atr" type="number" step="0.05" value="6"></div>
-          <div><label>ATR multiplier</label><input id="am" type="number" step="0.1" value="1.5"></div>
-          <div><label>Reward : risk</label><input id="rr" type="number" step="0.1" value="2"></div>
+          <div><label>Entry price (₹)</label><input id="en" type="number" step="0.05" placeholder="e.g. 500"></div>
+          <div><label>ATR (₹, from chart)</label><input id="atr" type="number" step="0.05" placeholder="e.g. 6"></div>
+          <div><label>ATR multiplier</label><input id="am" type="number" step="0.1" placeholder="e.g. 1.5"></div>
+          <div><label>Reward : risk</label><input id="rr" type="number" step="0.1" placeholder="e.g. 2"></div>
           <div><label>Custom stop (optional)</label><input id="us" type="number" step="0.05" placeholder="Leave blank"></div>
-          <div><label>Loss already today (₹)</label><input id="lt" type="number" value="0"></div>
+          <div><label>Loss already today (₹)</label><input id="lt" type="number" placeholder="e.g. 0"></div>
         </div>
       </div>
       <div class="card">
@@ -1382,28 +1498,147 @@ $("googleSignInBtn").onclick = async function(){
   }
 };
 
+function setAuthTab(mode){
+  var isIn = mode !== "up";
+  if($("authTabSignIn")) $("authTabSignIn").classList.toggle("on", isIn);
+  if($("authTabSignUp")) $("authTabSignUp").classList.toggle("on", !isIn);
+  if($("emailForm")) $("emailForm").classList.toggle("hide", !isIn);
+  if($("signUpForm")) $("signUpForm").classList.toggle("hide", isIn);
+  if($("emailMsg")) $("emailMsg").textContent = "";
+  if($("suMsg")) $("suMsg").textContent = "";
+}
+if($("authTabSignIn")) $("authTabSignIn").onclick = function(){ setAuthTab("in"); };
+if($("authTabSignUp")) $("authTabSignUp").onclick = function(){ setAuthTab("up"); };
+
+function cleanPhoneDigits(raw){
+  var d = String(raw || "").replace(/\D+/g, "");
+  if(d.length > 10 && d.indexOf("91") === 0) d = d.slice(-10);
+  else if(d.length > 10 && d.indexOf("0") === 0) d = d.slice(-10);
+  return d;
+}
+
+async function savePhoneToBackend(session, phone){
+  if(!session || !session.access_token || !phone) return;
+  try {
+    var resp = await fetch("/api/save-phone", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + session.access_token
+      },
+      body: JSON.stringify({ phone: phone })
+    });
+    var j = await resp.json().catch(function(){ return {}; });
+    if(resp.ok && j.ok){
+      localStorage.removeItem("ssr_pending_phone");
+    }
+  } catch(e){}
+}
+
 $("emailForm").addEventListener("submit", async function(e){
   e.preventDefault();
-  var email = $("userEmail").value.trim().toLowerCase();
-  if(!email) return;
-  if(!sb){
-    $("emailMsg").textContent = "Login service is unavailable. Please refresh the page.";
-    return;
-  }
+  var ident = $("userEmail").value.trim();
+  var pwd = $("userPassword") ? $("userPassword").value : "";
+  if(!ident || !pwd){ $("emailMsg").textContent = "Enter your email/phone and password."; return; }
+  if(!sb){ $("emailMsg").textContent = "Login service is unavailable. Please refresh the page."; return; }
   var btn = $("emailSubmitBtn");
   btn.disabled = true;
-  $("emailMsg").textContent = "Sending sign-in link to your email...";
-  var res = await sb.auth.signInWithOtp({
-    email: email,
-    options: { emailRedirectTo: window.location.origin + "/" }
-  });
-  btn.disabled = false;
-  if(res.error){
-    $("emailMsg").textContent = "Could not send link: " + res.error.message;
+  $("emailMsg").textContent = "Signing you in...";
+  try {
+    if(ident.indexOf("@") !== -1){
+      var res = await sb.auth.signInWithPassword({ email: ident.toLowerCase(), password: pwd });
+      if(res.error){ $("emailMsg").textContent = res.error.message || "Invalid email or password."; return; }
+      if(res.data && res.data.session){
+        var pendingP = localStorage.getItem("ssr_pending_phone");
+        if(pendingP) await savePhoneToBackend(res.data.session, pendingP);
+        await handleSignedIn(res.data.session);
+      }
+    } else {
+      var phone = cleanPhoneDigits(ident);
+      if(phone.length < 10){ $("emailMsg").textContent = "Enter a valid email or 10-digit phone number."; return; }
+      var pRes = await fetch("/api/login-with-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phone, password: pwd })
+      });
+      var pj = await pRes.json().catch(function(){ return {}; });
+      if(!pRes.ok || !pj.ok || !pj.access_token){
+        $("emailMsg").textContent = pj.error || "Invalid phone number or password.";
+        return;
+      }
+      var setRes = await sb.auth.setSession({ access_token: pj.access_token, refresh_token: pj.refresh_token });
+      if(setRes.error || !setRes.data || !setRes.data.session){
+        $("emailMsg").textContent = "Could not start session. Please try again.";
+        return;
+      }
+      await handleSignedIn(setRes.data.session);
+    }
+  } catch(err){
+    $("emailMsg").textContent = "Sign-in failed. Please check your internet and try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+if($("signUpForm")) $("signUpForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  var email = $("suEmail").value.trim().toLowerCase();
+  var phone = cleanPhoneDigits($("suPhone").value);
+  var pwd = $("suPassword").value;
+  if(!email || email.indexOf("@") === -1){ $("suMsg").textContent = "Enter a valid email address."; return; }
+  if(phone.length < 10){ $("suMsg").textContent = "Enter a valid 10-digit phone number."; return; }
+  if(pwd.length < 8){ $("suMsg").textContent = "Password must be at least 8 characters."; return; }
+  if(!sb){ $("suMsg").textContent = "Login service is unavailable. Please refresh."; return; }
+  var btn = $("suSubmitBtn");
+  btn.disabled = true;
+  $("suMsg").textContent = "Creating your account...";
+  try {
+    localStorage.setItem("ssr_pending_phone", phone);
+    var res = await sb.auth.signUp({
+      email: email,
+      password: pwd,
+      options: { emailRedirectTo: window.location.origin + "/", data: { phone: phone } }
+    });
+    if(res.error){
+      $("suMsg").textContent = res.error.message || "Could not create account.";
+      return;
+    }
+    if(res.data && res.data.session){
+      await savePhoneToBackend(res.data.session, phone);
+      await handleSignedIn(res.data.session);
+    } else {
+      $("suMsg").textContent = "Account created! Check your email inbox (and Spam) to verify, then sign in with your email or phone + password.";
+    }
+  } catch(err){
+    $("suMsg").textContent = "Could not create account. Please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+if($("forgotPwdBtn")) $("forgotPwdBtn").onclick = async function(){
+  var ident = $("userEmail").value.trim().toLowerCase();
+  if(!ident || ident.indexOf("@") === -1){
+    $("emailMsg").textContent = "Type your email address in the box above, then click Forgot password.";
     return;
   }
-  $("emailMsg").textContent = "Check your inbox (and Spam folder) for your 1-click sign-in link!";
-});
+  if(!sb) return;
+  $("emailMsg").textContent = "Sending password reset link...";
+  var res = await sb.auth.resetPasswordForEmail(ident, { redirectTo: window.location.origin + "/" });
+  $("emailMsg").textContent = res.error ? res.error.message : "Password reset link sent! Check your inbox (and Spam).";
+};
+
+if($("magicLinkBtn")) $("magicLinkBtn").onclick = async function(){
+  var ident = $("userEmail").value.trim().toLowerCase();
+  if(!ident || ident.indexOf("@") === -1){
+    $("emailMsg").textContent = "Type your email address in the box above to get a 1-click sign-in link.";
+    return;
+  }
+  if(!sb) return;
+  $("emailMsg").textContent = "Sending 1-click sign-in link...";
+  var res = await sb.auth.signInWithOtp({ email: ident, options: { emailRedirectTo: window.location.origin + "/" } });
+  $("emailMsg").textContent = res.error ? ("Could not send link: " + res.error.message) : "Check your inbox (and Spam) for your 1-click sign-in link!";
+};
 
 (async function initAuth(){
   if(!sb){
@@ -1412,6 +1647,8 @@ $("emailForm").addEventListener("submit", async function(e){
   }
   sb.auth.onAuthStateChange(function(event, session){
     if(session && session.user){
+      var _pp = localStorage.getItem("ssr_pending_phone");
+      if(_pp && typeof savePhoneToBackend === "function") savePhoneToBackend(session, _pp);
       handleSignedIn(session);
     } else if(event === "SIGNED_OUT"){
       activeAuthEmail = null;
@@ -1433,7 +1670,7 @@ $("emailForm").addEventListener("submit", async function(e){
 // ---- Tabs
 function switchTab(tab){
   document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x.dataset.t === tab); });
-  ["sug","calc","fin","bill","rep"].forEach(function(s){ $(s).classList.toggle("hide", s !== tab); });
+  ["home","sug","calc","fin","bill","rep"].forEach(function(s){ $(s).classList.toggle("hide", s !== tab); });
   if(tab === "rep") report();
   if(tab === "fin") renderFin();
   if(tab === "bill") renderBills();
@@ -2607,6 +2844,12 @@ $("exportFormatted").onclick=function(){
 // ---- Live Stock Suggestions
 $("go").onclick=function(){
   var o=$("sout");
+  var capVal = +$("sc").value, rpVal = +$("sr").value, dlVal = +$("sd").value, rrVal = +$("sw").value;
+  if(!(capVal > 0 && rpVal > 0 && dlVal > 0 && rrVal > 0)){
+    o.innerHTML='<div class="warn">Please enter your Amount to invest, Risk %, Max daily loss, and Reward : Risk (e.g. 50000, 1, 1500, 2) before scanning.</div>';
+    toast("Enter scan parameters first.");
+    return;
+  }
   o.innerHTML='<div class="card" style="box-shadow:none;background:var(--card-2);margin:0"><span class="mu">Scanning 20 Nifty stocks… first run after a cold start can take about a minute.</span></div>';
   fetch("/api/suggest?capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value)
   .then(function(r){ return r.json(); }).then(function(j){
