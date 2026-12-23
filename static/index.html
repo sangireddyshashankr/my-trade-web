@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -615,6 +614,24 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   </div>
 </div>
 
+<!-- Set New Password Modal (for Forgot Password links & Google users) -->
+<div id="resetPwdModal" class="modal-bg">
+  <div class="modal-card" style="max-width:420px">
+    <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:800">Set New Password</h2>
+    <p class="mu" style="margin:0 0 14px">Choose a password (min 8 characters) so you can sign in anytime with your email or phone number + password.</p>
+    <form id="resetPwdForm">
+      <label for="rpNew">New password</label>
+      <input id="rpNew" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password">
+      <label for="rpConfirm" style="margin-top:10px;display:block">Confirm new password</label>
+      <input id="rpConfirm" type="password" required minlength="8" placeholder="Re-enter your password" autocomplete="new-password">
+      <div id="rpMsg" class="mu" style="margin-top:8px;min-height:18px"></div>
+      <button type="submit" class="btn" id="rpSubmitBtn" style="width:100%;margin-top:10px;padding:12px">Update Password</button>
+      <button type="button" class="btn sec" id="rpCloseBtn" style="width:100%;margin-top:8px">Cancel</button>
+    </form>
+  </div>
+</div>
+
 <!-- Invoice Print Preview Modal -->
 <div id="invModal" class="modal-bg">
   <div class="inv-paper" id="invPaper">
@@ -699,6 +716,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       </div>
       <div class="side-footer-row">
         <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
+        <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">Password</button>
         <button type="button" class="icon-btn hide" id="switchEmailBtn">Sign Out</button>
       </div>
     </div>
@@ -1441,11 +1459,13 @@ function updateUserHeader(){
     $("userEmailLabel").textContent = em;
     $("userPill").classList.remove("hide");
     $("switchEmailBtn").classList.remove("hide");
+    if($("changePwdBtn")) $("changePwdBtn").classList.remove("hide");
     computeTrial();
     fetchTrialFromSupabase(em);
   } else {
     $("userPill").classList.add("hide");
     $("switchEmailBtn").classList.add("hide");
+    if($("changePwdBtn")) $("changePwdBtn").classList.add("hide");
   }
 }
 function showEmailGate(msg){
@@ -1646,11 +1666,60 @@ if($("magicLinkBtn")) $("magicLinkBtn").onclick = async function(){
     showEmailGate("Login service is loading. Please refresh.");
     return;
   }
+  function openResetPwdModal(){
+    var m = $("resetPwdModal");
+    if(m){
+      if($("rpNew")) $("rpNew").value = "";
+      if($("rpConfirm")) $("rpConfirm").value = "";
+      if($("rpMsg")) $("rpMsg").textContent = "";
+      m.style.display = "flex";
+    }
+  }
+  if($("rpCloseBtn")) $("rpCloseBtn").onclick = function(){
+    if($("resetPwdModal")) $("resetPwdModal").style.display = "none";
+  };
+  if($("changePwdBtn")) $("changePwdBtn").onclick = openResetPwdModal;
+  if($("resetPwdForm")) $("resetPwdForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var p1 = $("rpNew").value, p2 = $("rpConfirm").value;
+    if(p1.length < 8){ $("rpMsg").textContent = "Password must be at least 8 characters."; return; }
+    if(p1 !== p2){ $("rpMsg").textContent = "Passwords do not match."; return; }
+    var btn = $("rpSubmitBtn");
+    btn.disabled = true;
+    $("rpMsg").textContent = "Updating password...";
+    try {
+      var res = await sb.auth.updateUser({ password: p1 });
+      if(res.error){
+        $("rpMsg").textContent = res.error.message || "Could not update password.";
+        return;
+      }
+      $("rpMsg").textContent = "Password updated! You can now sign in with email or phone + password.";
+      toast("Password updated successfully!");
+      setTimeout(function(){
+        if($("resetPwdModal")) $("resetPwdModal").style.display = "none";
+      }, 900);
+    } catch(err){
+      $("rpMsg").textContent = "Could not update password. Please try again.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  var _isRecoveryHash = /type=recovery/i.test(window.location.hash || "");
   sb.auth.onAuthStateChange(function(event, session){
+    if(event === "PASSWORD_RECOVERY"){
+      if(session && session.user) handleSignedIn(session);
+      openResetPwdModal();
+      return;
+    }
     if(session && session.user){
       var _pp = localStorage.getItem("ssr_pending_phone");
       if(_pp && typeof savePhoneToBackend === "function") savePhoneToBackend(session, _pp);
       handleSignedIn(session);
+      if(_isRecoveryHash){
+        _isRecoveryHash = false;
+        openResetPwdModal();
+      }
     } else if(event === "SIGNED_OUT"){
       activeAuthEmail = null;
       localStorage.removeItem(EMAIL_KEY);
