@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -743,6 +744,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <p>Track daily income and expenses — saved locally and synced to Supabase.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="btn sec sm" style="margin:0;cursor:pointer" title="Import PhonePe or bank statement CSV">&#8681; Import CSV<input type="file" id="csvImportInput" accept=".csv,text/csv" style="display:none"></label>
         <button type="button" class="btn sec sm" id="pushLocalBtn" title="Upload older entries saved only on this device to Supabase">&#8593; Sync Local to Cloud</button>
         <span id="syncBadge" class="badge gr">Ready</span>
       </div>
@@ -2231,7 +2233,7 @@ function openInvoicePreview(inv){
         }
         var html = '<div style="font-size:12.5px;color:#334155">';
         html += '<div style="margin-bottom:6px"><b>Payment Method:</b> ' + esc(pMethod) + '</div>';
-        if(qrSrc){
+        if(qrSrc && pMethod === "UPI / QR Code"){
           html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">';
           html += '<img src="' + esc(qrSrc) + '" alt="Scan to Pay QR" style="width:96px;height:96px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #e2e8f0;padding:3px">';
           html += '<div><div style="font-weight:800;font-size:13px;color:#0f172a">Scan to Pay ' + fmt2(inv.grand) + '</div>';
@@ -2766,5 +2768,283 @@ $("go").onclick=function(){
 })();
 </script>
 
+
+<!-- Smart CSV Statement Import Review Modal -->
+<div id="csvImportModal" class="modal-bg" style="display:none">
+  <div class="modal-card" style="max-width:780px;max-height:86vh;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0;font-size:18px">Review Statement Import</h2>
+        <div class="mu" id="csvImportMeta" style="font-size:12.5px;margin-top:2px"></div>
+      </div>
+      <button type="button" class="btn sec sm" id="csvImportClose">Close</button>
+    </div>
+    <div style="overflow:auto;border:1px solid var(--bd);border-radius:12px;max-height:52vh">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <thead>
+          <tr style="background:var(--card-2);position:sticky;top:0;z-index:2">
+            <th style="padding:8px;text-align:center;width:36px"><input type="checkbox" id="csvSelectAll" title="Select all new"></th>
+            <th style="padding:8px;text-align:left;white-space:nowrap">Date</th>
+            <th style="padding:8px;text-align:left">Merchant / Note</th>
+            <th style="padding:8px;text-align:right;white-space:nowrap">Amount</th>
+            <th style="padding:8px;text-align:left;min-width:140px">Category</th>
+            <th style="padding:8px;text-align:center">Status</th>
+          </tr>
+        </thead>
+        <tbody id="csvImportRows"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="mu" style="font-size:11.5px">Processed 100% locally in your browser. Duplicates are unchecked automatically.</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn sec" id="csvImportCancel">Cancel</button>
+        <button type="button" class="btn ok" id="csvImportConfirm">Import Selected</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var parsedRows = [];
+
+  function parseCSVLine(line){
+    var out = [], cur = "", inQ = false;
+    for(var i = 0; i < line.length; i++){
+      var ch = line[i];
+      if(ch === '"'){
+        if(inQ && line[i+1] === '"'){ cur += '"'; i++; }
+        else { inQ = !inQ; }
+      } else if(ch === "," && !inQ){
+        out.push(cur.trim()); cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  function guessCategory(text, type){
+    var t = String(text || "").toLowerCase();
+    if(/swiggy|zomato|kfc|domino|pizza|burger|biryani|hotel|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess/.test(t)) return "Food";
+    if(/hpcl|bpcl|iocl|shell|petrol|diesel|fuel|uber|ola|rapido|metro|irctc|railway|train|redbus|abhibus|bus|auto|toll|fastag|cab|flight|indigo/.test(t)) return "Transport";
+    if(/jio|airtel|vodafone|vi|bsnl|recharge|electricity|bescom|power|bill|broadband|wifi|fiber|gas|water|rent|maintenance|emi|insurance/.test(t)) return "Bills";
+    if(/amazon|flipkart|myntra|ajio|meesho|dmart|reliance|bigbasket|blinkit|zepto|instamart|mall|mart|store|shop|fashion|shoe|cloth/.test(t)) return "Shopping";
+    if(/apollo|pharmacy|medplus|1mg|pharmeasy|hospital|clinic|lab|diagnostic|doctor|medical|health|dental|optical/.test(t)) return "Health";
+    if(/netflix|spotify|hotstar|prime|bookmyshow|pvr|inox|movie|cinema|steam|game|youtube/.test(t)) return "Entertainment";
+    if(/salary|payroll|stipend/.test(t)) return "Salary";
+    if(/zerodha|groww|upstox|angel|kite|dhan|trading|dividend/.test(t)) return "Trading P/L";
+    if(type === "i" && /invoice|client|payment|sale|order/.test(t)) return "Sales / Invoice";
+    return "Other";
+  }
+
+  function normalizeDate(raw){
+    var s = String(raw || "").trim();
+    if(!s) return "";
+    // Already YYYY-MM-DD
+    var m1 = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if(m1) return m1[1] + "-" + m1[2].padStart(2,"0") + "-" + m1[3].padStart(2,"0");
+    // DD-MM-YYYY or DD/MM/YYYY
+    var m2 = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+    if(m2){
+      var yr = m2[3].length === 2 ? "20" + m2[3] : m2[3];
+      return yr + "-" + m2[2].padStart(2,"0") + "-" + m2[1].padStart(2,"0");
+    }
+    var d = new Date(s);
+    if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
+    return "";
+  }
+
+  function cleanNum(v){
+    var s = String(v || "").replace(/[₹$,\s]/g, "").trim();
+    if(!s) return 0;
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : Math.abs(n);
+  }
+
+  function makeSig(date, type, amount, note){
+    return [date, type, Math.round(Number(amount)*100), String(note || "").trim().toLowerCase().slice(0,40)].join("|");
+  }
+
+  function renderImportModal(){
+    var tbody = document.getElementById("csvImportRows");
+    var meta = document.getElementById("csvImportMeta");
+    var btn = document.getElementById("csvImportConfirm");
+    if(!tbody) return;
+    var dupCount = parsedRows.filter(function(r){ return r.isDup; }).length;
+    var selCount = parsedRows.filter(function(r){ return r.selected; }).length;
+    if(meta) meta.textContent = parsedRows.length + " row(s) found · " + dupCount + " duplicate(s) skipped · " + selCount + " selected to import";
+    if(btn) btn.textContent = "Import Selected (" + selCount + ")";
+    tbody.innerHTML = parsedRows.map(function(r, idx){
+      var opts = CATS.map(function(c){
+        return '<option value="' + esc(c) + '"' + (r.c === c ? " selected" : "") + '>' + esc(c) + '</option>';
+      }).join("");
+      var amtCls = r.t === "i" ? "gr" : "rd";
+      var sign = r.t === "i" ? "+" : "−";
+      var badge = r.isDup
+        ? '<span class="badge wn" style="font-size:10.5px">Duplicate</span>'
+        : '<span class="badge gr" style="font-size:10.5px">New</span>';
+      return '<tr style="border-top:1px solid var(--bd);' + (r.isDup ? "opacity:.6" : "") + '">' +
+        '<td style="padding:7px;text-align:center"><input type="checkbox" data-ci-chk="' + idx + '"' + (r.selected ? " checked" : "") + '></td>' +
+        '<td style="padding:7px;white-space:nowrap">' + esc(r.d) + '</td>' +
+        '<td style="padding:7px;max-width:220px;overflow:hidden;text-overflow:ellipsis">' + esc(r.n) + '</td>' +
+        '<td style="padding:7px;text-align:right;white-space:nowrap"><b class="' + amtCls + '">' + sign + fmt(r.a) + '</b></td>' +
+        '<td style="padding:7px"><select data-ci-cat="' + idx + '" style="padding:4px 6px;font-size:12px">' + opts + '</select></td>' +
+        '<td style="padding:7px;text-align:center">' + badge + '</td>' +
+      '</tr>';
+    }).join("");
+
+    tbody.querySelectorAll("input[data-ci-chk]").forEach(function(chk){
+      chk.onchange = function(){
+        parsedRows[+chk.dataset.ciChk].selected = chk.checked;
+        var sCount = parsedRows.filter(function(r){ return r.selected; }).length;
+        if(btn) btn.textContent = "Import Selected (" + sCount + ")";
+        if(meta) meta.textContent = parsedRows.length + " row(s) found · " + dupCount + " duplicate(s) skipped · " + sCount + " selected to import";
+      };
+    });
+    tbody.querySelectorAll("select[data-ci-cat]").forEach(function(sel){
+      sel.onchange = function(){ parsedRows[+sel.dataset.ciCat].c = sel.value; };
+    });
+  }
+
+  function closeModal(){
+    var m = document.getElementById("csvImportModal");
+    if(m) m.style.display = "none";
+    var inp = document.getElementById("csvImportInput");
+    if(inp) inp.value = "";
+  }
+
+  var fileInp = document.getElementById("csvImportInput");
+  if(fileInp) fileInp.addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var text = String(e.target.result || "").replace(/^\uFEFF/, "");
+      var lines = text.split(/\r?\n/).filter(function(l){ return l.trim().length > 0; });
+      if(lines.length < 2){ toast("CSV looks empty."); return; }
+
+      var headers = parseCSVLine(lines[0]).map(function(h){ return h.toLowerCase(); });
+      function findCol(patterns){
+        for(var p = 0; p < patterns.length; p++){
+          for(var i = 0; i < headers.length; i++){
+            if(patterns[p].test(headers[i])) return i;
+          }
+        }
+        return -1;
+      }
+
+      var cDate = findCol([/date/, /time/, /txn.*dt/]);
+      var cNote = findCol([/note/, /desc/, /narration/, /remark/, /merchant/, /particular/, /details/, /name/]);
+      var cType = findCol([/^type$/, /dr\/cr/, /mode/, /kind/, /credit\/debit/]);
+      var cDebit = findCol([/debit/, /withdraw/, /dr/, /spent/, /paid/]);
+      var cCredit = findCol([/credit/, /deposit/, /cr/, /received/]);
+      var cAmt = findCol([/amount/, /value/, /inr/, /amt/]);
+      var cCat = findCol([/category/, /cat/]);
+
+      if(cDate === -1 || (cAmt === -1 && cDebit === -1 && cCredit === -1)){
+        toast("Couldn't detect Date/Amount columns in this CSV.");
+        return;
+      }
+
+      var existing = {};
+      (mem || []).forEach(function(x){ existing[makeSig(x.d, x.t, x.a, x.n)] = true; });
+      var seenInFile = {};
+      parsedRows = [];
+
+      for(var r = 1; r < lines.length; r++){
+        var cols = parseCSVLine(lines[r]);
+        var dt = normalizeDate(cols[cDate]);
+        if(!dt) continue;
+        var note = cNote >= 0 ? (cols[cNote] || "").trim() : "";
+        var amt = 0, type = "e";
+
+        if(cDebit >= 0 || cCredit >= 0){
+          var dr = cDebit >= 0 ? cleanNum(cols[cDebit]) : 0;
+          var cr = cCredit >= 0 ? cleanNum(cols[cCredit]) : 0;
+          if(cr > 0){ amt = cr; type = "i"; }
+          else if(dr > 0){ amt = dr; type = "e"; }
+        }
+        if(amt <= 0 && cAmt >= 0){
+          var rawAmt = String(cols[cAmt] || "").trim();
+          amt = cleanNum(rawAmt);
+          if(cType >= 0){
+            var tv = String(cols[cType] || "").toLowerCase();
+            type = (/credit|^cr$|^i$|income|received|deposit/.test(tv)) ? "i" : "e";
+          } else if(/^\+/.test(rawAmt)){
+            type = "i";
+          } else {
+            type = "e";
+          }
+        }
+        if(!(amt > 0)) continue;
+
+        var rawCat = cCat >= 0 ? (cols[cCat] || "").trim() : "";
+        var cat = (CATS.indexOf(rawCat) !== -1) ? rawCat : guessCategory(note, type);
+        var sig = makeSig(dt, type, amt, note);
+        var isDup = !!(existing[sig] || seenInFile[sig]);
+        seenInFile[sig] = true;
+        parsedRows.push({ d: dt, t: type, a: Math.round(amt*100)/100, c: cat, n: note, isDup: isDup, selected: !isDup });
+      }
+
+      if(!parsedRows.length){ toast("No valid transactions found in CSV."); return; }
+      renderImportModal();
+      var modal = document.getElementById("csvImportModal");
+      if(modal) modal.style.display = "flex";
+    };
+    reader.readAsText(file);
+  });
+
+  var closeBtn = document.getElementById("csvImportClose");
+  var cancelBtn = document.getElementById("csvImportCancel");
+  if(closeBtn) closeBtn.onclick = closeModal;
+  if(cancelBtn) cancelBtn.onclick = closeModal;
+
+  var selAll = document.getElementById("csvSelectAll");
+  if(selAll) selAll.onchange = function(){
+    parsedRows.forEach(function(r){ if(!r.isDup) r.selected = selAll.checked; });
+    renderImportModal();
+  };
+
+  var confirmBtn = document.getElementById("csvImportConfirm");
+  if(confirmBtn) confirmBtn.onclick = async function(){
+    var chosen = parsedRows.filter(function(r){ return r.selected; });
+    if(!chosen.length){ toast("No rows selected."); return; }
+    confirmBtn.disabled = true;
+    var baseId = Date.now();
+    var newEntries = chosen.map(function(r, i){
+      return { id: baseId + i, d: r.d, t: r.t, a: r.a, c: r.c, n: r.n };
+    });
+    newEntries.forEach(function(e){ mem.push(e); });
+    save();
+    if(typeof renderFin === "function") renderFin();
+    if(typeof report === "function") report();
+    if(typeof window.renderFinCharts === "function") window.renderFinCharts();
+
+    var em = localStorage.getItem(EMAIL_KEY);
+    if(sb && em){
+      setSync("Uploading…", "wn");
+      try {
+        var payload = newEntries.map(function(e){
+          return { user_email: em, entry_date: e.d, type: e.t, category: e.c, amount: e.a, note: e.n || "" };
+        });
+        var res = await sb.from("money_entries").insert(payload).select("id");
+        if(!res.error && Array.isArray(res.data)){
+          res.data.forEach(function(row, idx){ if(newEntries[idx]) newEntries[idx].id = row.id; });
+          save();
+        }
+        setSync(res.error ? "Saved locally" : "Cloud synced", res.error ? "wn" : "gr");
+      } catch(e){ setSync("Saved locally", "wn"); }
+    }
+    confirmBtn.disabled = false;
+    closeModal();
+    toast("Imported " + newEntries.length + " transaction" + (newEntries.length === 1 ? "" : "s") + "!");
+  };
+})();
+</script>
+
 </body>
 </html>
+```
