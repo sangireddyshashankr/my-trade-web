@@ -252,8 +252,8 @@ input[type="file"]{padding:7px;font-size:12.5px}
   width:100%;max-width:720px;background:#fff;color:#0f172a;
   border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45);
 }
-.inv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #e2e8f0;padding-bottom:16px;margin-bottom:16px}
-.inv-brand{display:flex;align-items:center;gap:12px}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #e2e8f0;padding-bottom:16px;margin-bottom:16px;flex-wrap:wrap}
+.inv-brand{display:flex;align-items:center;gap:12px;flex:1;min-width:220px}
 .inv-brand img{width:54px;height:54px;border-radius:10px;border:1px solid #e2e8f0;padding:3px;background:#fff;object-fit:contain}
 .inv-paper table{width:100%;border-collapse:collapse;margin:14px 0}
 .inv-paper th,.inv-paper td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-size:13.5px;color:#0f172a!important;background:#fff}
@@ -553,6 +553,14 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
           <span>1. Your Business Profile &amp; Logo</span>
           <span id="profileSyncStatus" class="badge ac">Not saved yet</span>
         </h2>
+        <div id="bizSavedSummary" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card-2)">
+          <div style="min-width:200px">
+            <div id="bizSumName" style="font-size:15px;font-weight:800"></div>
+            <div id="bizSumMeta" class="mu" style="font-size:12.5px;margin-top:2px"></div>
+          </div>
+          <button type="button" class="btn sec sm" id="editBizBtn">Edit Business Details</button>
+        </div>
+        <div id="bizEditForm">
         <div class="logo-uploader">
           <img id="bizLogoPreview" src="/static/logo.png" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
           <div style="flex:1;min-width:200px">
@@ -582,6 +590,8 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         </div>
         <div class="btn-row">
           <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
+          <button type="button" class="btn sec" id="cancelBizEditBtn" style="display:none">Cancel</button>
+        </div>
         </div>
       </div>
 
@@ -936,15 +946,20 @@ async function syncAllFromSupabase(email){
       .eq("user_email", email)
       .maybeSingle();
     if(!bRes.error && bRes.data){
+      var prevUpi = biz.upiId || "";
+      var prevQr = biz.qrUrl || "";
       biz = {
         name: bRes.data.business_name || "",
         gstin: bRes.data.gstin || "",
         phone: bRes.data.phone || "",
         addr: bRes.data.address || "",
-        logoUrl: bRes.data.logo_url || ""
+        logoUrl: bRes.data.logo_url || "",
+        upiId: prevUpi,
+        qrUrl: prevQr
       };
       localStorage.setItem(BIZ_KEY, JSON.stringify(biz));
       if(typeof loadProfileUI === "function") loadProfileUI();
+      if(typeof renderBizSummaryMode === "function") renderBizSummaryMode(false);
       setBillSync("Cloud Synced", "gr");
     }
   } catch(e) {}
@@ -1394,7 +1409,36 @@ if($("removeBizQr")){
     toast("Payment QR removed.");
   };
 }
-if(biz.name) { $("profileSyncStatus").textContent = "Saved"; $("profileSyncStatus").className = "badge gr"; }
+function renderBizSummaryMode(editing){
+  var hasSaved = !!(biz && biz.name);
+  var sumBox = $("bizSavedSummary"), formBox = $("bizEditForm"), cancelBtn = $("cancelBizEditBtn");
+  if(!sumBox || !formBox) return;
+  if(hasSaved && !editing){
+    var parts = [];
+    if(biz.phone) parts.push(biz.phone);
+    if(biz.upiId) parts.push("UPI: " + biz.upiId);
+    if(biz.gstin) parts.push("GSTIN: " + biz.gstin);
+    $("bizSumName").textContent = biz.name;
+    $("bizSumMeta").textContent = parts.length ? parts.join(" · ") : "Business details saved";
+    sumBox.style.display = "flex";
+    formBox.style.display = "none";
+  } else {
+    sumBox.style.display = "none";
+    formBox.style.display = "block";
+    if(cancelBtn) cancelBtn.style.display = hasSaved ? "inline-flex" : "none";
+  }
+}
+if($("editBizBtn")){
+  $("editBizBtn").onclick = function(){ renderBizSummaryMode(true); };
+}
+if($("cancelBizEditBtn")){
+  $("cancelBizEditBtn").onclick = function(){ renderBizSummaryMode(false); };
+}
+if(biz.name) {
+  $("profileSyncStatus").textContent = "Saved";
+  $("profileSyncStatus").className = "badge gr";
+}
+renderBizSummaryMode(false);
 
 // Resize & compress uploaded logo so it stays crisp and lightweight
 function readAndResizeImage(file, maxSize, cb){
@@ -1488,6 +1532,7 @@ $("saveBizBtn").onclick = async function(){
     $("profileSyncStatus").textContent = "Saved locally";
     $("profileSyncStatus").className = "badge gr";
   }
+  renderBizSummaryMode(false);
   toast("Business profile saved!");
 };
 
@@ -1729,7 +1774,7 @@ function openInvoicePreview(inv){
         (inv.biz && inv.biz.addr?'<div style="font-size:12px;color:#475569">'+esc(inv.biz.addr)+'</div>':'')+
         (inv.biz && inv.biz.phone?'<div style="font-size:12px;color:#475569">'+esc(inv.biz.phone)+'</div>':'')+
       '</div></div>'+
-      '<div style="text-align:right">'+
+      '<div style="text-align:right;flex-shrink:0;white-space:nowrap;padding-left:12px">'+
         '<div style="font-size:12px;font-weight:700;color:#2563eb;text-transform:uppercase">Tax Invoice</div>'+
         '<div style="font-size:16px;font-weight:800">'+esc(inv.invNo)+'</div>'+
         '<div style="font-size:12px;color:#475569">Date: '+esc(inv.date)+'</div>'+
@@ -1748,7 +1793,8 @@ function openInvoicePreview(inv){
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-top:10px">'+
       (function(){
         var pMethod = inv.payMethod || "UPI / QR Code";
-        var upiId = (inv.biz && inv.biz.upiId) ? inv.biz.upiId.trim() : (biz.upiId || "").trim();
+        var liveUpi = ($("bUpi") && $("bUpi").value) ? $("bUpi").value.trim() : "";
+        var upiId = (inv.biz && inv.biz.upiId) ? inv.biz.upiId.trim() : ((biz.upiId || liveUpi || "").trim());
         var customQr = (inv.biz && inv.biz.qrUrl) ? inv.biz.qrUrl : (biz.qrUrl || "");
         var qrSrc = "";
         if(customQr){
