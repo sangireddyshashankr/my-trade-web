@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -350,7 +349,8 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
     <div id="invPrintBody"></div>
     <div class="btn-row no-print" style="justify-content:flex-end;margin-top:20px">
       <button type="button" class="btn sec" id="invClose">Close</button>
-      <button type="button" class="btn" id="invPrintBtn">Print / Save PDF</button>
+      <button type="button" class="btn sec" id="invModalSaveBtn">Save Only</button>
+      <button type="button" class="btn" id="invPrintBtn">Print &amp; Save</button>
     </div>
   </div>
 </div>
@@ -486,7 +486,10 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         <h1>Money Tracker</h1>
         <p>Track daily income and expenses — saved locally and synced to Supabase.</p>
       </div>
-      <span id="syncBadge" class="badge gr">Ready</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn sec sm" id="pushLocalBtn" title="Upload older entries saved only on this device to Supabase">&#8593; Sync Local to Cloud</button>
+        <span id="syncBadge" class="badge gr">Ready</span>
+      </div>
     </div>
 
     <div class="kpi-grid" id="finKpis"></div>
@@ -643,8 +646,8 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn" id="saveInv">Save Invoice to Database</button>
-          <button type="button" class="btn sec" id="previewInv">Preview &amp; Print PDF</button>
+          <button type="button" class="btn sec" id="saveInv">Save Invoice</button>
+          <button type="button" class="btn" id="previewInv">Print &amp; Save PDF</button>
         </div>
       </div>
 
@@ -674,11 +677,25 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
 </main>
 
 <footer>
-  <div class="foot-in">
+  <div class="foot-in" style="flex-direction:column;gap:8px;text-align:center">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:12.5px">
+      <button type="button" class="link-btn" data-pol="privacy" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Privacy Policy</button>
+      <button type="button" class="link-btn" data-pol="terms" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Terms &amp; Conditions</button>
+      <button type="button" class="link-btn" data-pol="refund" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Refund Policy</button>
+      <button type="button" class="link-btn" data-pol="contact" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Contact Us</button>
+    </div>
     <span><strong>SSR Trade &amp; Money Manager</strong> · Educational market analytics, personal finance &amp; GST billing.</span>
     <span>Market backtests are not investment advice. Customer data is stored securely in Supabase.</span>
   </div>
 </footer>
+
+<div id="policyModal" class="modal-bg">
+  <div class="modal-card" style="max-width:540px;max-height:82vh;overflow-y:auto">
+    <h2 id="polTitle" style="margin:0 0 10px;font-size:19px;font-weight:800"></h2>
+    <div id="polBody" class="mu" style="font-size:13.5px;line-height:1.6"></div>
+    <button type="button" class="btn sec" id="polCloseBtn" style="width:100%;margin-top:16px">Close</button>
+  </div>
+</div>
 
 <div id="toast" class="toast"></div>
 
@@ -1131,6 +1148,74 @@ $("add").onclick=function(){
   mem.push(entry); save(); syncEntryToSupabase(entry);
   $("am2").value=""; $("nt").value=""; renderFin(); toast("Entry added.");
 };
+
+if($("pushLocalBtn")) $("pushLocalBtn").onclick = async function(){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(!sb || !em){ toast("Please sign in first."); return; }
+  var btn = $("pushLocalBtn");
+  btn.disabled = true;
+  setSync("Uploading…", "wn");
+  try {
+    var uploaded = 0;
+    // Deduplicate against existing cloud money_entries
+    var existingRes = await sb.from("money_entries")
+      .select("entry_date,type,category,amount,note")
+      .eq("user_email", em);
+    if(existingRes.error) throw existingRes.error;
+    var seen = {};
+    (existingRes.data || []).forEach(function(r){
+      var k = [r.entry_date, r.type, String(r.category||""), Number(r.amount)||0, String(r.note||"")].join("|");
+      seen[k] = true;
+    });
+    var toInsert = [];
+    (mem || []).forEach(function(x){
+      var k = [x.d, x.t, String(x.c||""), Number(x.a)||0, String(x.n||"")].join("|");
+      if(!seen[k]){
+        seen[k] = true;
+        toInsert.push({
+          user_email: em,
+          entry_date: x.d,
+          type: x.t,
+          category: x.c || "Other",
+          amount: Number(x.a) || 0,
+          note: x.n || ""
+        });
+      }
+    });
+    if(toInsert.length > 0){
+      var ins = await sb.from("money_entries").insert(toInsert);
+      if(ins.error) throw ins.error;
+      uploaded = toInsert.length;
+    }
+    // Also push local business profile if present
+    var profUploaded = false;
+    if(biz && (biz.name || biz.gstin || biz.phone || biz.addr)){
+      var bp = await sb.from("business_profiles").upsert({
+        user_email: em,
+        business_name: biz.name || "",
+        gstin: biz.gstin || "",
+        phone: biz.phone || "",
+        address: biz.addr || "",
+        logo_url: biz.logoUrl || "",
+        updated_at: new Date().toISOString()
+      });
+      if(!bp.error) profUploaded = true;
+    }
+    setSync("Cloud synced", "gr");
+    if(uploaded > 0){
+      toast("Uploaded " + uploaded + " entr" + (uploaded === 1 ? "y" : "ies") + (profUploaded ? " + business profile" : "") + " to cloud!");
+    } else if(profUploaded){
+      toast("All entries already in cloud! Business profile synced.");
+    } else {
+      toast("Everything is already synced to the cloud!");
+    }
+  } catch(e) {
+    setSync("Sync issue", "wn");
+    toast("Sync failed: " + (e.message || "Please try again."));
+  } finally {
+    btn.disabled = false;
+  }
+};
 function sums(list){ var i=0,e=0; list.forEach(function(x){ if(x.t==="i")i+=x.a; else e+=x.a; }); return{i:i,e:e}; }
 function renderFin(){
   var t=mem.filter(function(x){ return x.d===today(); }), s=sums(t);
@@ -1467,43 +1552,75 @@ function openInvoicePreview(inv){
 
   $("invModal").style.display = "flex";
 }
-$("invClose").onclick = function(){ $("invModal").style.display = "none"; };
-$("invPrintBtn").onclick = function(){ window.print(); };
-$("previewInv").onclick = function(){ openInvoicePreview(buildInvoiceObj()); };
+var currentPreviewInv = null;
 
-$("saveInv").onclick = async function(){
+async function saveInvoiceRecord(inv, resetForm){
+  if(!inv || !(inv.grand > 0)){ toast("Add at least one item with a rate."); return false; }
+  // Avoid saving the exact same invoice number twice
+  var alreadySaved = invoices.some(function(x){ return x.invNo === inv.invNo && x.date === inv.date && Number(x.grand) === Number(inv.grand); });
+  if(!alreadySaved){
+    invoices.unshift(inv);
+    saveInvoices();
+    var em = localStorage.getItem(EMAIL_KEY);
+    if(sb && em){
+      try {
+        var res = await sb.from("invoices").insert({
+          user_email: em,
+          invoice_no: inv.invNo,
+          invoice_date: inv.date,
+          customer_name: inv.customer,
+          customer_phone: inv.cPhone,
+          items_json: inv.items,
+          subtotal: inv.sub,
+          gst_rate: inv.gstPct,
+          gst_amount: inv.tax,
+          grand_total: inv.grand,
+          status: inv.status,
+          notes: inv.notes
+        });
+        setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
+      } catch(e){
+        setBillSync("Local Mode", "wn");
+      }
+    }
+    renderBills();
+    toast("Invoice " + inv.invNo + " saved to cloud!");
+  } else {
+    toast("Invoice " + inv.invNo + " is already saved.");
+  }
+  if(resetForm){
+    draftItems = [{desc:"", qty:1, rate:0}];
+    $("cName").value = ""; $("cPhone").value = ""; $("invNotes").value = "";
+    $("invNo").value = nextInvNo();
+    renderBillItems();
+  }
+  return true;
+}
+
+var _origOpenPreview = openInvoicePreview;
+openInvoicePreview = function(inv){
+  currentPreviewInv = inv;
+  _origOpenPreview(inv);
+};
+
+$("invClose").onclick = function(){ $("invModal").style.display = "none"; };
+$("invModalSaveBtn").onclick = async function(){
+  await saveInvoiceRecord(currentPreviewInv || buildInvoiceObj(), false);
+};
+$("invPrintBtn").onclick = async function(){
+  var inv = currentPreviewInv || buildInvoiceObj();
+  if(inv && inv.grand > 0){
+    await saveInvoiceRecord(inv, false);
+  }
+  window.print();
+};
+$("previewInv").onclick = function(){
   var inv = buildInvoiceObj();
   if(!(inv.grand > 0)){ toast("Add at least one item with a rate."); return; }
-  invoices.unshift(inv);
-  saveInvoices();
-
-  var em = localStorage.getItem(EMAIL_KEY);
-  if(sb && em){
-    try {
-      var res = await sb.from("invoices").insert({
-        user_email: em,
-        invoice_no: inv.invNo,
-        invoice_date: inv.date,
-        customer_name: inv.customer,
-        customer_phone: inv.cPhone,
-        items_json: inv.items,
-        subtotal: inv.sub,
-        gst_rate: inv.gstPct,
-        gst_amount: inv.tax,
-        grand_total: inv.grand,
-        status: inv.status,
-        notes: inv.notes
-      });
-      setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
-    } catch(e){}
-  }
-
-  draftItems = [{desc:"", qty:1, rate:0}];
-  $("cName").value = ""; $("cPhone").value = ""; $("invNotes").value = "";
-  $("invNo").value = nextInvNo();
-  renderBillItems();
-  renderBills();
-  toast("Invoice " + inv.invNo + " saved!");
+  openInvoicePreview(inv);
+};
+$("saveInv").onclick = async function(){
+  await saveInvoiceRecord(buildInvoiceObj(), true);
 };
 
 function renderBills(){
@@ -1700,6 +1817,57 @@ $("go").onclick=function(){
   });
 };
 </script>
+<script>
+(function(){
+  var POLICIES = {
+    privacy: {
+      title: "Privacy Policy",
+      body: "<p><strong>SSR Trade &amp; Money Manager</strong> respects your privacy.</p>"
+        + "<p><strong>Data we collect:</strong> Your email address (for Google or email magic-link login) and the money entries, business profile, items catalog, and invoices you choose to save inside the app.</p>"
+        + "<p><strong>What we never ask for:</strong> We never ask for your bank password, UPI PIN, ATM PIN, or card details inside the app. Payments are processed securely through Razorpay.</p>"
+        + "<p><strong>How we use your data:</strong> Only to sync your account across devices, generate GST invoices, and send your monthly expenditure report email. We never sell or rent your data to third parties.</p>"
+        + "<p><strong>Data deletion:</strong> Email <strong>sangireddyshashankr@gmail.com</strong> anytime to request export or permanent deletion of your account data.</p>"
+    },
+    terms: {
+      title: "Terms & Conditions",
+      body: "<p>By using <strong>SSR Trade &amp; Money Manager</strong>, you agree to the following terms:</p>"
+        + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
+        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 5-month free trial (150 days) of Intraday Suggestions and Business GST Billing. Continuing access afterwards costs <strong>&#8377;399 / year</strong> (early-member offer, regular &#8377;799/year). Money Tracker, Calculator, and Monthly Report remain free.</p>"
+        + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
+    },
+    refund: {
+      title: "Refund & Cancellation Policy",
+      body: "<p>Because every new user receives a full <strong>5-month free trial</strong> before paying, we encourage testing all features thoroughly before upgrading.</p>"
+        + "<p><strong>Duplicate or failed payments:</strong> If money is deducted twice or a payment fails to activate your Premium plan, email <strong>sangireddyshashankr@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days via Razorpay to your original payment method.</p>"
+        + "<p><strong>Cancellation:</strong> Annual Premium plans do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
+    },
+    contact: {
+      title: "Contact Us",
+      body: "<p>Need help with your account, billing activation, or feedback?</p>"
+        + "<p><strong>Service:</strong> SSR Trade &amp; Money Manager<br>"
+        + "<strong>Operated by:</strong> Sangireddy Shashank Reddy<br>"
+        + "<strong>Email:</strong> sangireddyshashankr@gmail.com<br>"
+        + "<strong>Location:</strong> India<br>"
+        + "<strong>Response time:</strong> Usually within 24–48 hours</p>"
+    }
+  };
+  var modal = document.getElementById("policyModal");
+  var tEl = document.getElementById("polTitle");
+  var bEl = document.getElementById("polBody");
+  document.querySelectorAll("[data-pol]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-pol");
+      var item = POLICIES[key];
+      if(!item) return;
+      tEl.textContent = item.title;
+      bEl.innerHTML = item.body;
+      modal.style.display = "flex";
+    });
+  });
+  var closeBtn = document.getElementById("polCloseBtn");
+  if(closeBtn) closeBtn.addEventListener("click", function(){ modal.style.display = "none"; });
+  if(modal) modal.addEventListener("click", function(e){ if(e.target === modal) modal.style.display = "none"; });
+})();
+</script>
 </body>
 </html>
-```
