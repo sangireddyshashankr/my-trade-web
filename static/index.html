@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1136,9 +1137,23 @@ async function syncEntryToSupabase(entry){
     var res = await sb.from("money_entries").insert({
       user_email: em, entry_date: entry.d, type: entry.t,
       category: entry.c, amount: Number(entry.a), note: entry.n || ""
-    });
+    }).select("id").maybeSingle();
+    if(!res.error && res.data && res.data.id != null){
+      entry.id = res.data.id;
+      save();
+    }
     setSync(res.error ? "Saved locally" : "Cloud synced", res.error ? "wn" : "gr");
   } catch(e) { setSync("Saved locally", "wn"); }
+}
+
+async function deleteEntryFromSupabase(entry){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(!sb || !em || !entry) return;
+  setSync("Syncing…", "wn");
+  try {
+    var res = await sb.from("money_entries").delete().eq("id", entry.id).eq("user_email", em);
+    setSync(res.error ? "Sync issue" : "Cloud synced", res.error ? "wn" : "gr");
+  } catch(e) { setSync("Sync issue", "wn"); }
 }
 
 $("add").onclick=function(){
@@ -1241,7 +1256,12 @@ function renderFin(){
   }).join(""):'<span class="mu">No entries yet. Add your first income or expense above.</span>';
 
   document.querySelectorAll("#list button").forEach(function(b){
-    b.onclick=function(){ mem=mem.filter(function(x){ return x.id!=b.dataset.id; }); save(); renderFin(); toast("Entry removed."); };
+    b.onclick=function(){
+      var removed = mem.find(function(x){ return x.id==b.dataset.id; });
+      mem=mem.filter(function(x){ return x.id!=b.dataset.id; });
+      save(); renderFin(); toast("Entry removed.");
+      if(removed) deleteEntryFromSupabase(removed);
+    };
   });
 }
 
@@ -1399,9 +1419,17 @@ function renderCatalog(){
     };
   });
   document.querySelectorAll("[data-delcat]").forEach(function(b){
-    b.onclick = function(){
+    b.onclick = async function(){
+      var removed = catalog.find(function(x){ return x.id == b.dataset.delcat; });
       catalog = catalog.filter(function(x){ return x.id != b.dataset.delcat; });
       saveCatalog(); renderCatalog(); toast("Item removed.");
+      var em = localStorage.getItem(EMAIL_KEY);
+      if(sb && em && removed){
+        try {
+          var res = await sb.from("business_items").delete().eq("id", removed.id).eq("user_email", em);
+          setBillSync(res.error ? "Sync issue" : "Cloud Synced", res.error ? "wn" : "gr");
+        } catch(e){}
+      }
     };
   });
 }
@@ -1439,7 +1467,12 @@ $("addCatBtn").onclick = async function(){
     try {
       var res = await sb.from("business_items").insert({
         user_email: em, item_name: name, unit_price: price, default_gst: gst
-      });
+      }).select("id").maybeSingle();
+      if(!res.error && res.data && res.data.id != null && catalog.length > 0){
+        catalog[catalog.length - 1].id = res.data.id;
+        saveCatalog();
+        renderCatalog();
+      }
       setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
     } catch(e){}
   }
@@ -1577,7 +1610,11 @@ async function saveInvoiceRecord(inv, resetForm){
           grand_total: inv.grand,
           status: inv.status,
           notes: inv.notes
-        });
+        }).select("id").maybeSingle();
+        if(!res.error && res.data && res.data.id != null){
+          inv.id = res.data.id;
+          saveInvoices();
+        }
         setBillSync(res.error ? "Local Mode" : "Cloud Synced", res.error ? "wn" : "gr");
       } catch(e){
         setBillSync("Local Mode", "wn");
@@ -1653,9 +1690,18 @@ function renderBills(){
     b.onclick=function(){ var v=invoices.find(function(x){ return x.id==b.dataset.view; }); if(v) openInvoicePreview(v); };
   });
   document.querySelectorAll("[data-tog]").forEach(function(b){
-    b.onclick=function(){
+    b.onclick=async function(){
       var v=invoices.find(function(x){ return x.id==b.dataset.tog; });
-      if(v){ v.status = v.status==="Paid" ? "Pending" : "Paid"; saveInvoices(); renderBills(); }
+      if(!v) return;
+      v.status = v.status==="Paid" ? "Pending" : "Paid";
+      saveInvoices(); renderBills();
+      var em = localStorage.getItem(EMAIL_KEY);
+      if(sb && em){
+        try {
+          var res = await sb.from("invoices").update({ status: v.status }).eq("invoice_no", v.invNo).eq("user_email", em);
+          setBillSync(res.error ? "Sync issue" : "Cloud Synced", res.error ? "wn" : "gr");
+        } catch(e){}
+      }
     };
   });
   document.querySelectorAll("[data-log]").forEach(function(b){
@@ -1669,7 +1715,18 @@ function renderBills(){
     };
   });
   document.querySelectorAll("[data-rm]").forEach(function(b){
-    b.onclick=function(){ invoices=invoices.filter(function(x){ return x.id!=b.dataset.rm; }); saveInvoices(); renderBills(); };
+    b.onclick=async function(){
+      var removed=invoices.find(function(x){ return x.id==b.dataset.rm; });
+      invoices=invoices.filter(function(x){ return x.id!=b.dataset.rm; });
+      saveInvoices(); renderBills();
+      var em = localStorage.getItem(EMAIL_KEY);
+      if(sb && em && removed){
+        try {
+          var res = await sb.from("invoices").delete().eq("invoice_no", removed.invNo).eq("user_email", em);
+          setBillSync(res.error ? "Sync issue" : "Cloud Synced", res.error ? "wn" : "gr");
+        } catch(e){}
+      }
+    };
   });
 }
 
@@ -1677,6 +1734,13 @@ renderCatalog();
 renderBillItems();
 renderFin();
 renderBills();
+
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible"){
+    var em = localStorage.getItem(EMAIL_KEY);
+    if(sb && em) syncAllFromSupabase(em);
+  }
+});
 
 // ---- Monthly Report
 function report(){
@@ -1871,3 +1935,4 @@ $("go").onclick=function(){
 </script>
 </body>
 </html>
+```
