@@ -1142,7 +1142,15 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 
     <div class="grid-2">
       <div class="card">
-        <h2>Add Entry</h2>
+        <h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span>Add Entry</span>
+          <button type="button" class="btn sec" id="scanPayBtn" style="padding:7px 12px;font-size:12.5px;border-radius:10px;display:inline-flex;align-items:center;gap:6px">
+            <span aria-hidden="true">&#128247;</span> Scan Screenshot
+          </button>
+          <input type="file" id="scanPayInput" accept="image/*" style="display:none">
+        </h2>
+        <div id="scanPayStatus" style="display:none;margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;line-height:1.4"></div>
+        <div class="mu" style="font-size:11px;margin:-4px 0 10px">Tip: Upload a PhonePe, GPay, or Paytm screenshot to auto-fill (image is never saved).</div>
         <div class="grid">
           <div><label>Type</label><select id="ty"><option value="e">Expense (Spent)</option><option value="i">Income (Earned)</option></select></div>
           <div><label>Amount (₹)</label><input id="am2" type="number" min="0" step="0.01" placeholder="0"></div>
@@ -4776,5 +4784,121 @@ $("go").onclick=function(){
 </script>
 
 
+
+<script>
+(function(){
+  document.addEventListener("DOMContentLoaded", function(){
+    var btn = document.getElementById("scanPayBtn");
+    var inp = document.getElementById("scanPayInput");
+    var st  = document.getElementById("scanPayStatus");
+    if (!btn || !inp || !st) return;
+
+    function showStatus(msg, kind){
+      st.style.display = "block";
+      st.textContent = msg;
+      if (kind === "ok"){
+        st.style.background = "rgba(16,185,129,0.14)";
+        st.style.border = "1px solid rgba(16,185,129,0.45)";
+        st.style.color = "#6ee7b7";
+      } else if (kind === "err"){
+        st.style.background = "rgba(239,68,68,0.14)";
+        st.style.border = "1px solid rgba(239,68,68,0.45)";
+        st.style.color = "#fca5a5";
+      } else {
+        st.style.background = "rgba(59,130,246,0.14)";
+        st.style.border = "1px solid rgba(59,130,246,0.45)";
+        st.style.color = "#93c5fd";
+      }
+    }
+
+    function compressImageToDataUrl(file){
+      return new Promise(function(resolve, reject){
+        var reader = new FileReader();
+        reader.onerror = function(){ reject(new Error("Could not read image file.")); };
+        reader.onload = function(){
+          var img = new Image();
+          img.onerror = function(){ resolve({ dataUrl: String(reader.result || ""), mime: file.type || "image/jpeg" }); };
+          img.onload = function(){
+            var maxDim = 1280;
+            var w = img.width || 1, h = img.height || 1;
+            var scale = Math.min(1, maxDim / Math.max(w, h));
+            var tw = Math.max(1, Math.round(w * scale));
+            var th = Math.max(1, Math.round(h * scale));
+            var c = document.createElement("canvas");
+            c.width = tw; c.height = th;
+            var ctx = c.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, tw, th);
+            ctx.drawImage(img, 0, 0, tw, th);
+            resolve({ dataUrl: c.toDataURL("image/jpeg", 0.84), mime: "image/jpeg" });
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    btn.addEventListener("click", function(){ inp.click(); });
+    inp.addEventListener("change", async function(){
+      var file = inp.files && inp.files[0];
+      inp.value = "";
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")){
+        showStatus("Please select an image screenshot (JPG, PNG, or WebP).", "err");
+        return;
+      }
+      btn.disabled = true;
+      showStatus("Reading payment screenshot with TradeZen AI...", "info");
+      try {
+        var imgObj = await compressImageToDataUrl(file);
+        var resp = await fetch("/api/scan-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image_b64: imgObj.dataUrl, mime_type: imgObj.mime })
+        });
+        var data = await resp.json().catch(function(){ return {}; });
+        if (!resp.ok || !data.ok || !data.entry){
+          showStatus((data && data.error) ? data.error : "Could not read this screenshot. Please enter manually.", "err");
+          return;
+        }
+        var en = data.entry;
+        var tyEl = document.getElementById("ty");
+        var amEl = document.getElementById("am2");
+        var ctEl = document.getElementById("ct");
+        var mdEl = document.getElementById("mMode");
+        var dtEl = document.getElementById("dt");
+        var ntEl = document.getElementById("nt");
+        if (tyEl) tyEl.value = (en.type === "i" ? "i" : "e");
+        if (amEl) amEl.value = en.amount;
+        if (ctEl && en.category){
+          for (var i = 0; i < ctEl.options.length; i++){
+            if (ctEl.options[i].value === en.category || ctEl.options[i].text === en.category){
+              ctEl.selectedIndex = i; break;
+            }
+          }
+        }
+        if (mdEl) mdEl.value = (en.mode === "Cash" ? "Cash" : "Digital");
+        if (dtEl && en.date) dtEl.value = en.date;
+        if (ntEl && en.note) ntEl.value = en.note;
+        if (amEl){
+          amEl.focus();
+          amEl.style.transition = "box-shadow .25s";
+          amEl.style.boxShadow = "0 0 0 3px rgba(16,185,129,0.55)";
+          setTimeout(function(){ amEl.style.boxShadow = ""; }, 2000);
+        }
+        showStatus(
+          "Scanned: " + (en.type === "i" ? "Income" : "Expense") + " Rs." + en.amount +
+          " (" + en.category + ", " + en.mode + "). Please verify and click Add Entry.",
+          "ok"
+        );
+      } catch (err) {
+        showStatus("Network error while scanning screenshot. Please try again.", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
