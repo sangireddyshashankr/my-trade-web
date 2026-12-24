@@ -1,8 +1,12 @@
-
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
 import datetime, hashlib, hmac, json, math, os, re, time, urllib.error, urllib.parse, urllib.request
+import base64
+import html
+import re
+import urllib.parse
+import zlib
 import numpy as np, pandas as pd, yfinance as yf
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -263,6 +267,187 @@ async def razorpay_webhook(request: Request):
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
     return {"ok": True, "upgraded": email, "paid_until": paid_until}
+
+
+@app.get("/bill")
+def public_bill_view(d: str = ""):
+    """Renders a clean, printable/PDF-ready customer bill from a compact URL-safe token (zero DB / zero cost)."""
+    from fastapi.responses import HTMLResponse
+    if not d:
+        return HTMLResponse("<h2 style='font-family:sans-serif;text-align:center;margin-top:60px'>Bill link is missing or incomplete.</h2>", status_code=400)
+    try:
+        pad = "=" * (-len(d) % 4)
+        raw = base64.urlsafe_b64decode((d + pad).encode("ascii"))
+        try:
+            data = json.loads(zlib.decompress(raw).decode("utf-8"))
+        except Exception:
+            data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Invalid bill payload")
+    except Exception:
+        return HTMLResponse("<h2 style='font-family:sans-serif;text-align:center;margin-top:60px'>Invalid or corrupted bill link.</h2>", status_code=400)
+
+    def e(val):
+        return html.escape(str(val if val is not None else ""))
+
+    def money(val):
+        try:
+            return f"₹{float(val or 0):,.2f}"
+        except Exception:
+            return "₹0.00"
+
+    shop_name = e(data.get("sn") or "Business Invoice")
+    shop_addr = e(data.get("sa") or "")
+    shop_phone = e(data.get("sp") or "")
+    shop_gst = e(data.get("sg") or "")
+    upi_id = str(data.get("su") or "").strip()
+
+    inv_no = e(data.get("no") or "-")
+    inv_date = e(data.get("dt") or "")
+    cust_name = e(data.get("cn") or "Customer")
+    cust_phone = e(data.get("cp") or "")
+    pay_mode = str(data.get("pm") or "UPI / QR Code").strip()
+    notes = e(data.get("nt") or "")
+
+    sub = float(data.get("sub") or 0)
+    gst_pct = float(data.get("gr") or 0)
+    tax = float(data.get("tx") or 0)
+    half_tax = float(data.get("ht") or (tax / 2))
+    grand = float(data.get("g") or (sub + tax))
+
+    items = data.get("it") if isinstance(data.get("it"), list) else []
+    rows_html = []
+    for it in items:
+        if not isinstance(it, list) or len(it) < 3:
+            continue
+        nm = e(it[0] or "Item")
+        qty = float(it[1] or 0)
+        rate = float(it[2] or 0)
+        amt = qty * rate
+        q_str = str(int(qty)) if qty.is_integer() else f"{qty:.2f}"
+        rows_html.append(
+            f"<tr><td>{nm}</td><td class='r'>{q_str}</td><td class='r'>{money(rate)}</td><td class='r'><b>{money(amt)}</b></td></tr>"
+        )
+    if not rows_html:
+        rows_html.append("<tr><td colspan='4' style='color:#64748b;text-align:center'>No items</td></tr>")
+
+    meta_parts = []
+    if shop_gst:
+        meta_parts.append(f"GSTIN: {shop_gst}")
+    if shop_phone:
+        meta_parts.append(f"Phone: {shop_phone}")
+    if shop_addr:
+        meta_parts.append(shop_addr)
+    meta_html = "<br>".join(meta_parts)
+
+    gst_rows = ""
+    if gst_pct > 0:
+        half_pct = gst_pct / 2
+        hp_str = str(int(half_pct)) if half_pct.is_integer() else f"{half_pct:g}"
+        gst_rows = (
+            f"<div class='tr'><span>CGST ({hp_str}%)</span><span>{money(half_tax)}</span></div>"
+            f"<div class='tr'><span>SGST ({hp_str}%)</span><span>{money(half_tax)}</span></div>"
+        )
+
+    qr_html = ""
+    is_upi = bool(re.match(r"^(upi\b|.*qr\s*code)", pay_mode, re.IGNORECASE))
+    if is_upi and upi_id and grand > 0:
+        pn = urllib.parse.quote((str(data.get("sn") or "Business"))[:40])
+        tn = urllib.parse.quote("Bill " + str(data.get("no") or ""))
+        upi_str = f"upi://pay?pa={urllib.parse.quote(upi_id)}&pn={pn}&am={grand:.2f}&cu=INR&tn={tn}"
+        qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + urllib.parse.quote(upi_str, safe="")
+        qr_html = f"""
+        <div class='qr-box'>
+          <img src='{e(qr_url)}' alt='UPI QR Code'>
+          <div>
+            <b>Scan to Pay {money(grand)}</b>
+            <div>PhonePe &middot; GPay &middot; Paytm &middot; Any UPI</div>
+            <div class='upi'>{e(upi_id)}</div>
+          </div>
+        </div>"""
+
+    notes_html = f"<div class='notes'><b>Notes:</b> {notes}</div>" if notes else ""
+
+    page = f"""<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1.0'>
+<title>Invoice {inv_no} — {shop_name}</title>
+<style>
+  *{{box-sizing:border-box}}
+  body{{margin:0;padding:18px;background:#f1f5f9;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a}}
+  .toolbar{{max-width:720px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}}
+  .dl-btn{{background:#1e1b5e;color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 14px/1 inherit;cursor:pointer}}
+  .dl-btn:hover{{background:#312e81}}
+  .sheet{{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 12px 32px rgba(15,23,42,.08)}}
+  .top{{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:2px solid #1e1b5e;flex-wrap:wrap}}
+  .shop{{font-size:22px;font-weight:800;color:#1e1b5e}}
+  .meta{{font-size:12.5px;color:#475569;line-height:1.5;margin-top:4px}}
+  .inv-right{{text-align:right;font-size:13px;color:#475569;line-height:1.55}}
+  .inv-right .lbl{{font-size:11px;font-weight:800;color:#6d28d9;letter-spacing:.08em;text-transform:uppercase}}
+  .inv-right .no{{font-size:17px;font-weight:800;color:#0f172a}}
+  .billto{{display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;font-size:13.5px}}
+  .billto small{{display:block;font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}}
+  table{{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}}
+  th{{text-align:left;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;padding:9px 6px;background:#f8fafc;border-bottom:1px solid #e2e8f0}}
+  td{{padding:10px 6px;border-bottom:1px solid #f1f5f9}}
+  .r{{text-align:right}}
+  .totals{{margin-top:16px;margin-left:auto;max-width:260px;font-size:13.5px}}
+  .tr{{display:flex;justify-content:space-between;padding:4px 0;color:#475569}}
+  .grand{{border-top:2px solid #0f172a;margin-top:6px;padding-top:8px;font-size:17px;font-weight:800;color:#0f172a}}
+  .qr-box{{margin-top:18px;display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;font-size:12px;color:#475569}}
+  .qr-box img{{width:92px;height:92px;border-radius:6px;background:#fff;border:1px solid #e2e8f0;padding:3px}}
+  .qr-box b{{display:block;font-size:13.5px;color:#0f172a}}
+  .qr-box .upi{{color:#2563eb;font-weight:700;margin-top:3px}}
+  .notes{{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569}}
+  .caution{{margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;font-weight:700;color:#0f172a}}
+  .brand{{margin-top:5px;text-align:center;font-size:11px;color:#94a3b8}}
+  @media print{{
+    body{{background:#fff;padding:0}}
+    .toolbar{{display:none !important}}
+    .sheet{{border:0;box-shadow:none;padding:12px}}
+  }}
+</style>
+</head>
+<body>
+  <div class='toolbar'>
+    <div style='font-size:13px;color:#475569'><b>Official Invoice</b> &middot; {inv_no}</div>
+    <button class='dl-btn' onclick='window.print()'>Download / Save as PDF</button>
+  </div>
+  <div class='sheet'>
+    <div class='top'>
+      <div>
+        <div class='shop'>{shop_name}</div>
+        <div class='meta'>{meta_html}</div>
+      </div>
+      <div class='inv-right'>
+        <div class='lbl'>Tax Invoice</div>
+        <div class='no'>{inv_no}</div>
+        <div>Date: {inv_date}</div>
+      </div>
+    </div>
+    <div class='billto'>
+      <div><small>Billed To</small><b>{cust_name}</b>{f"<div style='color:#475569;margin-top:2px'>{cust_phone}</div>" if cust_phone else ""}</div>
+      <div style='text-align:right'><small>Payment Method</small><b>{e(pay_mode)}</b></div>
+    </div>
+    <table>
+      <thead><tr><th>Item / Description</th><th class='r'>Qty</th><th class='r'>Rate</th><th class='r'>Amount</th></tr></thead>
+      <tbody>{"".join(rows_html)}</tbody>
+    </table>
+    <div class='totals'>
+      <div class='tr'><span>Subtotal</span><span>{money(sub)}</span></div>
+      {gst_rows}
+      <div class='tr grand'><span>Grand Total</span><span>{money(grand)}</span></div>
+    </div>
+    {qr_html}
+    {notes_html}
+    <div class='caution'>This is a computer-generated invoice and does not require a signature.</div>
+    <div class='brand'>Generated with SSR Trade &amp; Money Manager</div>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(page)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
