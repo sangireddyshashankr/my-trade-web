@@ -706,6 +706,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 .bill-more-box.open{display:block}
 .btn-wa{background:#16a34a !important;color:#fff !important;border:0 !important}
 .btn-wa:hover{filter:brightness(1.07)}
+.btn-wa:disabled,.btn-wa.wa-disabled{opacity:.42 !important;filter:blur(0.7px) grayscale(35%) !important;cursor:not-allowed !important;pointer-events:auto !important}
 .bill-live-pv{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 10px 26px rgba(15,23,42,.08);position:sticky;top:14px}
 .bill-live-pv .lp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:10px;border-bottom:2px solid #1e1b5e}
 .bill-live-pv .lp-shop{font-size:15px;font-weight:800;color:#0f172a}
@@ -4225,8 +4226,35 @@ $("go").onclick=function(){
     return { blob: doc.output("blob"), filename: safeNo + ".pdf" };
   };
 
+  function hasValidWaPhone(phone){
+    var d = String(phone || "").replace(/\D/g, "");
+    return d.length >= 10;
+  }
+
+  function syncNewBillWaBtn(){
+    var btn = $("waSendInv");
+    if(!btn) return;
+    var ok = hasValidWaPhone($("cPhone") ? $("cPhone").value : "");
+    btn.disabled = !ok;
+    btn.classList.toggle("wa-disabled", !ok);
+    btn.title = ok ? "Send bill on WhatsApp" : "Enter customer phone number (10+ digits) to enable WhatsApp";
+  }
+
+  function syncModalWaBtn(inv){
+    var btn = $("invWaBtn");
+    if(!btn) return;
+    var ok = hasValidWaPhone(inv && inv.cPhone);
+    btn.disabled = !ok;
+    btn.classList.toggle("wa-disabled", !ok);
+    btn.title = ok ? "Send bill on WhatsApp" : "No customer phone number on this bill";
+  }
+
   window.sendInvoiceWhatsApp = async function(inv){
-    if(!inv || !(Number(inv.grand) > 0)){
+    if(!inv || !hasValidWaPhone(inv.cPhone)){
+      toast("Enter the customer's 10-digit phone number first.");
+      return;
+    }
+    if(!(Number(inv.grand) > 0)){
       toast("Add at least one item before sending on WhatsApp.");
       return;
     }
@@ -4276,13 +4304,13 @@ $("go").onclick=function(){
     // Generate real PDF
     var pdf = window.buildInvoicePdfBlob(inv);
 
-    // Best mobile path: share actual PDF file via native Share Sheet (WhatsApp appears right there)
-    if(pdf && navigator.canShare && typeof File !== "undefined"){
+    // If NO customer phone number is typed, use mobile Share Sheet with PDF attached (lets cashier pick contact)
+    if(digits.length < 11 && pdf && navigator.canShare && typeof File !== "undefined"){
       try {
         var file = new File([pdf.blob], pdf.filename, { type: "application/pdf" });
         if(navigator.canShare({ files: [file] })){
           await navigator.share({ title: pdf.filename, text: caption, files: [file] });
-          toast("PDF ready to share on WhatsApp!");
+          toast("PDF ready — pick customer in WhatsApp!");
           return;
         }
       } catch(e){
@@ -4290,7 +4318,7 @@ $("go").onclick=function(){
       }
     }
 
-    // Desktop / exact customer phone path: download PDF + open exact customer WhatsApp chat
+    // Exact customer phone entered: download PDF + jump DIRECTLY to that customer's WhatsApp chat (no "select contact" prompt!)
     if(pdf){
       var a = document.createElement("a");
       var objUrl = URL.createObjectURL(pdf.blob);
@@ -4323,6 +4351,11 @@ $("go").onclick=function(){
       window.sendInvoiceWhatsApp(currentPreviewInv || buildInvoiceObj());
     };
   }
+  var _origOpenPreviewForWa = openInvoicePreview;
+  openInvoicePreview = function(inv){
+    _origOpenPreviewForWa(inv);
+    syncModalWaBtn(inv);
+  };
 
   // Live Mini Invoice Preview
   window.renderLiveBillPreview = function(){
@@ -4458,8 +4491,13 @@ $("go").onclick=function(){
       });
     }
     $("invList").querySelectorAll("[data-wa]").forEach(function(b){
+      var v = invoices.find(function(x){ return x.id == b.dataset.wa; });
+      var ok = hasValidWaPhone(v && v.cPhone);
+      b.disabled = !ok;
+      b.classList.toggle("wa-disabled", !ok);
+      b.title = ok ? "Send bill on WhatsApp" : "No customer phone number on this bill";
       b.onclick = function(){
-        var v = invoices.find(function(x){ return x.id == b.dataset.wa; });
+        if(!ok){ toast("No customer phone number saved on this bill."); return; }
         if(v) window.sendInvoiceWhatsApp(v);
       };
     });
@@ -4483,10 +4521,16 @@ $("go").onclick=function(){
     }
   });
 
+  if($("cPhone")){
+    $("cPhone").addEventListener("input", syncNewBillWaBtn);
+    $("cPhone").addEventListener("change", syncNewBillWaBtn);
+  }
+
   // Initial sync
   renderCatalog();
   renderBills();
   renderLiveBillPreview();
+  syncNewBillWaBtn();
 })();
 </script>
 
