@@ -682,6 +682,45 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   .ssr-auth-bars{display:none}
   .ssr-auth-right{padding:20px 20px 22px}
 }
+
+/* === Redesigned 3-Tab Business Billing === */
+.bill-tabs{display:inline-flex;gap:6px;background:var(--card);border:1px solid var(--bd);padding:5px;border-radius:14px;margin:6px 0 16px;flex-wrap:wrap}
+.bill-tab{border:0;background:transparent;color:var(--mu);padding:9px 15px;border-radius:10px;font:700 13px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.bill-tab:hover{color:var(--tx);background:var(--card-2)}
+.bill-tab.active{background:#1e1b5e;color:#fff}
+.bill-tab .bt-cnt{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(100,116,139,.18);color:inherit}
+.bill-tab.active .bt-cnt{background:rgba(255,255,255,.22)}
+.bill-pane{display:none}
+.bill-pane.active{display:block}
+.bill-new-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:16px;align-items:start}
+.bill-quick-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.bill-qchip{border:1px solid var(--bd);background:var(--card-2);color:var(--tx);border-radius:999px;padding:6px 12px;font:700 12px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+.bill-qchip:hover{border-color:#6d28d9;background:rgba(109,40,217,.12);color:#7c3aed}
+.bill-qchip small{color:var(--mu);font-weight:600}
+.bill-pay-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bill-pay-pill{border:1px solid var(--bd);background:var(--card-2);color:var(--tx);padding:7px 11px;border-radius:9px;font:700 12px/1 inherit;cursor:pointer}
+.bill-pay-pill.active{background:#1e1b5e;border-color:#1e1b5e;color:#fff}
+.bill-more-btn{margin-top:10px;border:0;background:transparent;color:#7c3aed;font:700 12.5px/1 inherit;cursor:pointer;padding:4px 0;display:inline-flex;align-items:center;gap:5px}
+.bill-more-box{display:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--card-2);border:1px solid var(--bd)}
+.bill-more-box.open{display:block}
+.btn-wa{background:#16a34a !important;color:#fff !important;border:0 !important}
+.btn-wa:hover{filter:brightness(1.07)}
+.bill-live-pv{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 10px 26px rgba(15,23,42,.08);position:sticky;top:14px}
+.bill-live-pv .lp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:10px;border-bottom:2px solid #1e1b5e}
+.bill-live-pv .lp-shop{font-size:15px;font-weight:800;color:#0f172a}
+.bill-live-pv .lp-meta{font-size:11px;color:#64748b;line-height:1.4;margin-top:2px}
+.bill-live-pv .lp-tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+.bill-live-pv .lp-tbl th{text-align:left;font-size:10px;color:#64748b;text-transform:uppercase;padding:5px 0;border-bottom:1px solid #e2e8f0}
+.bill-live-pv .lp-tbl td{padding:6px 0;border-bottom:1px dashed #e2e8f0;color:#0f172a}
+.bill-live-pv .lp-tbl .r{text-align:right}
+.bill-live-pv .lp-tot{margin-top:10px;margin-left:auto;width:190px;font-size:12px;color:#334155}
+.bill-live-pv .lp-tot .r{display:flex;justify-content:space-between;padding:2px 0}
+.bill-live-pv .lp-tot .grand{border-top:2px solid #0f172a;margin-top:4px;padding-top:5px;font-size:15px;font-weight:800;color:#0f172a}
+.bill-live-pv .lp-qr{margin-top:10px;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:10px;display:flex;align-items:center;gap:10px;background:#f8fafc;font-size:11px;color:#334155}
+.bill-saved-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bill-saved-bar input{flex:1;min-width:190px;height:38px}
+@media(max-width:900px){.bill-new-grid{grid-template-columns:1fr}.bill-live-pv{position:static}}
+@media print{.bill-tabs,.bill-live-pv,.bill-saved-bar,.btn-wa{display:none !important}}
 </style>
 </head>
 <body>
@@ -774,7 +813,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     <div class="btn-row no-print" style="justify-content:flex-end;margin-top:20px">
       <button type="button" class="btn sec" id="invClose">Close</button>
       <button type="button" class="btn sec" id="invModalSaveBtn">Save Only</button>
-      <button type="button" class="btn" id="invPrintBtn">Print &amp; Save</button>
+      <button type="button" class="btn btn-wa" id="invWaBtn">Send on WhatsApp</button><button type="button" class="btn" id="invPrintBtn">Print &amp; Save</button>
     </div>
   </div>
 </div>
@@ -1117,162 +1156,210 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     <div id="billContent">
       <div class="kpi-grid" id="billKpis"></div>
 
-      <!-- 1. Customer Business Profile + Logo Upload -->
-      <div class="card">
-        <h2>
-          <span>1. Your Business Profile &amp; Logo</span>
-          <span id="profileSyncStatus" class="badge ac">Not saved yet</span>
-        </h2>
-        <div id="bizSavedSummary" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card-2)">
-          <div style="min-width:200px">
-            <div id="bizSumName" style="font-size:15px;font-weight:800"></div>
-            <div id="bizSumMeta" class="mu" style="font-size:12.5px;margin-top:2px"></div>
-          </div>
-          <button type="button" class="btn sec sm" id="editBizBtn">Edit Business Details</button>
-        </div>
-        <div id="bizEditForm">
-        <div class="logo-uploader">
-          <img id="bizLogoPreview" src="/static/logo.png" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
-          <div style="flex:1;min-width:200px">
-            <label for="bizLogoFile">Upload Customer Business Logo (PNG / JPG)</label>
-            <input id="bizLogoFile" type="file" accept="image/*">
-            <div class="mu" style="margin-top:4px">This logo automatically appears on top of every invoice PDF you generate.</div>
-          </div>
-          <button type="button" class="btn danger sm" id="removeBizLogo">Remove Logo</button>
-        </div>
-        <div class="grid">
-          <div><label>Business / Shop Name</label><input id="bName" type="text" placeholder="e.g. Sri Sai Traders"></div>
-          <div><label>GSTIN (optional)</label><input id="bGstin" type="text" placeholder="29ABCDE1234F1Z5"></div>
-          <div><label>Business Phone</label><input id="bPhone" type="text" placeholder="+91 98765 43210"></div>
-          <div><label>Business Address</label><input id="bAddr" type="text" placeholder="Street, City, State"></div>
-          <div style="grid-column:1/-1"><label>UPI ID for Auto Payment QR <span class="mu">(optional — e.g. myshop@okaxis or 9876543210@ybl)</span></label><input id="bUpi" type="text" placeholder="e.g. yourbusiness@upi"></div>
-        </div>
-        <div style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
-          <img id="bizQrPreview" alt="Payment QR Preview" style="width:68px;height:68px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd);padding:3px;display:none">
-          <div style="flex:1;min-width:180px">
-            <div style="font-size:13px;font-weight:700">Payment QR Code <span class="mu" style="font-weight:400">(optional)</span></div>
-            <div class="mu" style="font-size:12px">Upload your PhonePe / GPay / Paytm QR image — or leave blank and enter your <b>UPI ID</b> above to auto-generate a QR with the exact bill amount!</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <label class="btn sec sm" style="margin:0;cursor:pointer">Upload QR<input id="bizQrFile" type="file" accept="image/*" style="display:none"></label>
-            <button type="button" class="btn danger sm" id="removeBizQr" style="display:none">Remove QR</button>
-          </div>
-        </div>
-        <div style="margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <div>
-              <div style="font-size:13px;font-weight:700">Customer Bill Fields <span class="mu" style="font-weight:400">(optional — set once, appears on every bill)</span></div>
-              <div class="mu" style="font-size:12px">Add fields your business needs on every invoice — e.g. <b>Referred Doctor</b>, <b>Age / Sex</b>, <b>Sample ID</b>, or <b>Vehicle No</b>.</div>
+      <div class="bill-tabs" id="billTabs">
+        <button type="button" class="bill-tab active" data-btab="new">+ New Bill</button>
+        <button type="button" class="bill-tab" data-btab="saved">Saved Bills <span class="bt-cnt" id="billSavedCnt">0</span></button>
+        <button type="button" class="bill-tab" data-btab="setup">Shop Setup &amp; Items</button>
+      </div>
+
+      <!-- TAB 1: NEW BILL -->
+      <div class="bill-pane active" id="btab-new">
+        <div class="bill-new-grid">
+          <div class="card" style="margin:0">
+            <h2 style="margin-bottom:12px">
+              <span>Create Quick Bill</span>
+              <span class="mu" style="font-size:12px;font-weight:500">Auto-saves to cloud</span>
+            </h2>
+            <div class="grid">
+              <div><label>Customer / Client Name</label><input id="cName" type="text" placeholder="Client or Shop Name"></div>
+              <div><label>Customer Phone (for WhatsApp)</label><input id="cPhone" type="text" placeholder="e.g. 9876543210"></div>
+              <div><label>Invoice Number</label><input id="invNo" type="text"></div>
+              <div><label>Invoice Date</label><input id="invDate" type="date"></div>
             </div>
-            <button type="button" class="btn sec sm" id="addBizFieldBtn">+ Add Bill Field</button>
+
+            <div id="quickChipsWrap" class="hide" style="margin-top:12px">
+              <label style="display:flex;justify-content:space-between"><span>Tap to Quick-Add Item</span><span class="mu" style="font-weight:400">Tap again = Qty +1</span></label>
+              <div id="quickChips" class="bill-quick-chips"></div>
+            </div>
+
+            <div id="quickPickWrap" class="hide" style="display:none">
+              <select id="quickPickSelect"></select>
+              <button type="button" id="quickPickBtn">+ Add Selected Item</button>
+            </div>
+
+            <table class="bill-table">
+              <thead>
+                <tr>
+                  <th style="width:45%">Item / Service Description</th>
+                  <th class="num" style="width:15%">Qty</th>
+                  <th class="num" style="width:18%">Rate (₹)</th>
+                  <th class="num" style="width:16%">Amount</th>
+                  <th style="width:6%"></th>
+                </tr>
+              </thead>
+              <tbody id="billItems"></tbody>
+            </table>
+
+            <div class="btn-row" style="margin-top:10px">
+              <button type="button" class="btn sec sm" id="addItemRow">+ Add Blank Row</button>
+            </div>
+
+            <div class="totals-box" id="billTotals"></div>
+
+            <div style="margin-top:12px">
+              <label>Payment Method</label>
+              <div class="bill-pay-pills" id="billPayPills">
+                <button type="button" class="bill-pay-pill active" data-pm="UPI / QR Code">UPI / QR</button>
+                <button type="button" class="bill-pay-pill" data-pm="Cash">Cash</button>
+                <button type="button" class="bill-pay-pill" data-pm="Card">Card</button>
+                <button type="button" class="bill-pay-pill" data-pm="Bank Transfer">Bank Transfer</button>
+                <button type="button" class="bill-pay-pill" data-pm="Credit / Pending">Credit</button>
+              </div>
+              <select id="invPayMethod" style="display:none">
+                <option value="UPI / QR Code" selected>UPI / QR Code</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Credit / Pending">Credit / Pending</option>
+              </select>
+            </div>
+
+            <div style="margin-top:10px">
+              <label>Payment Status</label>
+              <select id="invStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option></select>
+            </div>
+
+            <button type="button" class="bill-more-btn" id="billMoreBtn">▸ More Options (GST %, Extra Fields, Notes)</button>
+            <div class="bill-more-box" id="billMoreBox">
+              <div class="grid">
+                <div><label>GST Rate</label>
+                  <select id="gstRate">
+                    <option value="0" selected>0% (No GST)</option><option value="5">5% GST</option><option value="12">12% GST</option>
+                    <option value="18">18% GST</option><option value="28">28% GST</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:flex-end">
+                  <button type="button" class="btn sec sm" id="addCustomFieldBtn" style="height:40px;width:100%">+ Extra Field</button>
+                </div>
+                <div id="customFieldsWrap" style="display:contents"></div>
+              </div>
+              <div style="margin-top:10px">
+                <label>Notes / Payment Terms (optional)</label>
+                <input id="invNotes" type="text" placeholder="e.g. Thank you for your business! UPI accepted.">
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:14px">
+              <button type="button" class="btn" id="saveInv">Save Bill</button>
+              <button type="button" class="btn sec" id="previewInv">Print / PDF</button>
+              <button type="button" class="btn btn-wa" id="waSendInv">Send on WhatsApp</button>
+            </div>
           </div>
-          <div id="bizCustomFieldsList" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
-          <button type="button" class="btn sec" id="cancelBizEditBtn" style="display:none">Cancel</button>
-        </div>
+
+          <!-- Live Invoice Mini Preview -->
+          <div class="bill-live-pv" id="billLivePv">
+            <div style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:8px">Live Bill Preview</div>
+            <div id="billLivePvBody"></div>
+          </div>
         </div>
       </div>
 
-      <!-- 2. Saved Items & Prices Catalog -->
-      <div class="card">
-        <h2>
-          <span>2. Available Items &amp; Prices Catalog</span>
-          <span class="mu" id="catCount">0 items saved</span>
-        </h2>
-        <div class="grid">
-          <div style="grid-column:span 2"><label>Item / Service Name</label><input id="catName" type="text" placeholder="e.g. Consulting, Rice Bag 25kg, AC Service"></div>
-          <div><label>Unit Price (₹)</label><input id="catPrice" type="number" min="0" step="0.01" placeholder="500"></div>
-          <div><label>Default GST %</label>
-            <select id="catGst">
-              <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option>
-              <option value="18" selected>18%</option><option value="28">28%</option>
-            </select>
+      <!-- TAB 2: SAVED BILLS -->
+      <div class="bill-pane" id="btab-saved">
+        <div class="card">
+          <h2>Saved Invoices</h2>
+          <div class="bill-saved-bar">
+            <input id="billSearch" type="text" placeholder="Search by customer name or bill number...">
+            <div class="bill-pay-pills" id="billFilterPills" style="margin:0">
+              <button type="button" class="bill-pay-pill active" data-bf="all">All</button>
+              <button type="button" class="bill-pay-pill" data-bf="Paid">Paid</button>
+              <button type="button" class="bill-pay-pill" data-bf="Pending">Pending</button>
+            </div>
           </div>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn sec" id="addCatBtn">+ Save Item to Catalog</button>
-        </div>
-        <div id="catalogList" class="catalog-list"></div>
-      </div>
-
-      <!-- 3. Invoice Builder -->
-      <div class="card">
-        <h2>3. Generate GST Invoice</h2>
-        <div class="grid">
-          <div><label>Invoice Number</label><input id="invNo" type="text"></div>
-          <div><label>Invoice Date</label><input id="invDate" type="date"></div>
-          <div><label>Customer / Client Name</label><input id="cName" type="text" placeholder="Client or Shop Name"></div>
-          <div><label>Customer Phone / GSTIN</label><input id="cPhone" type="text" placeholder="Optional"></div>
-          <div><label>GST Rate</label>
-            <select id="gstRate">
-              <option value="0" selected>0% (No GST)</option><option value="5">5% GST</option><option value="12">12% GST</option>
-              <option value="18">18% GST</option><option value="28">28% GST</option>
-            </select>
-          </div>
-          <div><label>Payment Status</label>
-            <select id="invStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option></select>
-          </div>
-          <div><label>Payment Method</label>
-            <select id="invPayMethod">
-              <option value="UPI / QR Code">UPI / QR Code</option>
-              <option value="Cash">Cash</option>
-              <option value="Card">Card</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-              <option value="Cheque">Cheque</option>
-              <option value="Credit / Pending">Credit / Pending</option>
-            </select>
-          </div>
-          <div id="customFieldsWrap" style="display:contents"></div>
-          <div style="display:flex;align-items:flex-end">
-            <button type="button" class="btn sec sm" id="addCustomFieldBtn" style="height:40px;width:100%">+ Extra Field</button>
-          </div>
-        </div>
-
-        <div id="quickPickWrap" class="hide" style="margin-top:12px">
-          <label>Quick-Add from Your Catalog</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <select id="quickPickSelect" style="flex:1;min-width:200px"></select>
-            <button type="button" class="btn sec sm" id="quickPickBtn">+ Add Selected Item</button>
-          </div>
-        </div>
-
-        <table class="bill-table">
-          <thead>
-            <tr>
-              <th style="width:45%">Item / Service Description</th>
-              <th class="num" style="width:15%">Qty</th>
-              <th class="num" style="width:18%">Rate (₹)</th>
-              <th class="num" style="width:16%">Amount</th>
-              <th style="width:6%"></th>
-            </tr>
-          </thead>
-          <tbody id="billItems"></tbody>
-        </table>
-
-        <div class="btn-row" style="margin-top:10px">
-          <button type="button" class="btn sec sm" id="addItemRow">+ Add Blank Row</button>
-        </div>
-
-        <div class="totals-box" id="billTotals"></div>
-
-
-        <div style="margin-top:12px">
-          <label>Notes / Payment Terms (optional)</label>
-          <input id="invNotes" type="text" placeholder="e.g. Thank you for your business! UPI accepted.">
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn sec" id="saveInv">Save Invoice</button>
-          <button type="button" class="btn" id="previewInv">Print &amp; Save PDF</button>
+          <div id="invList"></div>
         </div>
       </div>
 
-      <!-- 4. Saved Invoices -->
-      <div class="card">
-        <h2>Saved Invoices</h2>
-        <div id="invList"></div>
+      <!-- TAB 3: SHOP SETUP & ITEMS -->
+      <div class="bill-pane" id="btab-setup">
+        <div class="card">
+          <h2>
+            <span>1. Your Business Profile &amp; Logo</span>
+            <span id="profileSyncStatus" class="badge ac">Not saved yet</span>
+          </h2>
+          <div id="bizSavedSummary" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card-2)">
+            <div style="min-width:200px">
+              <div id="bizSumName" style="font-size:15px;font-weight:800"></div>
+              <div id="bizSumMeta" class="mu" style="font-size:12.5px;margin-top:2px"></div>
+            </div>
+            <button type="button" class="btn sec sm" id="editBizBtn">Edit Business Details</button>
+          </div>
+          <div id="bizEditForm">
+          <div class="logo-uploader">
+            <img id="bizLogoPreview" src="/static/logo.png" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
+            <div style="flex:1;min-width:200px">
+              <label for="bizLogoFile">Upload Customer Business Logo (PNG / JPG)</label>
+              <input id="bizLogoFile" type="file" accept="image/*">
+              <div class="mu" style="margin-top:4px">This logo automatically appears on top of every invoice PDF you generate.</div>
+            </div>
+            <button type="button" class="btn danger sm" id="removeBizLogo">Remove Logo</button>
+          </div>
+          <div class="grid">
+            <div><label>Business / Shop Name</label><input id="bName" type="text" placeholder="e.g. Sri Sai Traders"></div>
+            <div><label>GSTIN (optional)</label><input id="bGstin" type="text" placeholder="29ABCDE1234F1Z5"></div>
+            <div><label>Business Phone</label><input id="bPhone" type="text" placeholder="+91 98765 43210"></div>
+            <div><label>Business Address</label><input id="bAddr" type="text" placeholder="Street, City, State"></div>
+            <div style="grid-column:1/-1"><label>UPI ID for Auto Payment QR <span class="mu">(optional — e.g. myshop@okaxis or 9876543210@ybl)</span></label><input id="bUpi" type="text" placeholder="e.g. yourbusiness@upi"></div>
+          </div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+            <img id="bizQrPreview" alt="Payment QR Preview" style="width:68px;height:68px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd);padding:3px;display:none">
+            <div style="flex:1;min-width:180px">
+              <div style="font-size:13px;font-weight:700">Payment QR Code <span class="mu" style="font-weight:400">(optional)</span></div>
+              <div class="mu" style="font-size:12px">Upload your PhonePe / GPay / Paytm QR image — or leave blank and enter your <b>UPI ID</b> above to auto-generate a QR with the exact bill amount!</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <label class="btn sec sm" style="margin:0;cursor:pointer">Upload QR<input id="bizQrFile" type="file" accept="image/*" style="display:none"></label>
+              <button type="button" class="btn danger sm" id="removeBizQr" style="display:none">Remove QR</button>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:13px;font-weight:700">Customer Bill Fields <span class="mu" style="font-weight:400">(optional — set once, appears on every bill)</span></div>
+                <div class="mu" style="font-size:12px">Add fields your business needs on every invoice — e.g. <b>Referred Doctor</b>, <b>Age / Sex</b>, <b>Sample ID</b>, or <b>Vehicle No</b>.</div>
+              </div>
+              <button type="button" class="btn sec sm" id="addBizFieldBtn">+ Add Bill Field</button>
+            </div>
+            <div id="bizCustomFieldsList" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn ok" id="saveBizBtn">Save Business Profile &amp; Logo</button>
+            <button type="button" class="btn sec" id="cancelBizEditBtn" style="display:none">Cancel</button>
+          </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>2. Available Items &amp; Prices Catalog</span>
+            <span class="mu" id="catCount">0 items saved</span>
+          </h2>
+          <div class="grid">
+            <div style="grid-column:span 2"><label>Item / Service Name</label><input id="catName" type="text" placeholder="e.g. Consulting, Rice Bag 25kg, AC Service"></div>
+            <div><label>Unit Price (₹)</label><input id="catPrice" type="number" min="0" step="0.01" placeholder="500"></div>
+            <div><label>Default GST %</label>
+              <select id="catGst">
+                <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option>
+                <option value="18" selected>18%</option><option value="28">28%</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn sec" id="addCatBtn">+ Save Item to Catalog</button>
+          </div>
+          <div id="catalogList" class="catalog-list"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -3934,7 +4021,272 @@ $("go").onclick=function(){
     toast("Imported " + newEntries.length + " transaction" + (newEntries.length === 1 ? "" : "s") + "!");
   };
 })();
+
+// === Redesigned 3-Tab Billing + WhatsApp Share ===
+(function(){
+  var billFilter = "all";
+
+  // Tab switching
+  document.querySelectorAll("#billTabs .bill-tab").forEach(function(btn){
+    btn.onclick = function(){
+      document.querySelectorAll("#billTabs .bill-tab").forEach(function(b){ b.classList.remove("active"); });
+      document.querySelectorAll(".bill-pane").forEach(function(p){ p.classList.remove("active"); });
+      btn.classList.add("active");
+      var pane = $("btab-" + btn.dataset.btab);
+      if(pane) pane.classList.add("active");
+    };
+  });
+
+  // Payment mode pills synced to hidden #invPayMethod
+  document.querySelectorAll("#billPayPills .bill-pay-pill").forEach(function(b){
+    b.onclick = function(){
+      document.querySelectorAll("#billPayPills .bill-pay-pill").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      if($("invPayMethod")) $("invPayMethod").value = b.dataset.pm;
+      renderLiveBillPreview();
+    };
+  });
+
+  // More Options toggle
+  if($("billMoreBtn") && $("billMoreBox")){
+    $("billMoreBtn").onclick = function(){
+      var open = $("billMoreBox").classList.toggle("open");
+      $("billMoreBtn").textContent = (open ? "▾ " : "▸ ") + "More Options (GST %, Extra Fields, Notes)";
+    };
+  }
+
+  // Clean WhatsApp sender (works free via wa.me)
+  window.sendInvoiceWhatsApp = function(inv){
+    if(!inv || !(Number(inv.grand) > 0)){
+      toast("Add at least one item before sending on WhatsApp.");
+      return;
+    }
+    var shopName = (inv.biz && inv.biz.name) || (biz && biz.name) || "Invoice";
+    var shopPhone = (inv.biz && inv.biz.phone) || (biz && biz.phone) || "";
+    var shopGstin = (inv.biz && inv.biz.gstin) || (biz && biz.gstin) || "";
+    var rawItems = inv.items;
+    if(typeof rawItems === "string"){ try { rawItems = JSON.parse(rawItems); } catch(e){ rawItems = []; } }
+    var list = Array.isArray(rawItems) ? rawItems : [];
+
+    var lines = [];
+    lines.push("*" + shopName + "*");
+    if(shopGstin) lines.push("GSTIN: " + shopGstin);
+    if(shopPhone) lines.push("Phone: " + shopPhone);
+    lines.push("------------------");
+    lines.push("Bill No: *" + (inv.invNo || "-") + "*");
+    lines.push("Date: " + (inv.date || today()));
+    lines.push("Customer: " + (inv.customer || "Walk-in Customer"));
+    lines.push("------------------");
+    list.forEach(function(it){
+      var nm = it.desc || it.name || "Item";
+      var q = Number(it.qty != null ? it.qty : 1) || 0;
+      var r = Number(it.rate != null ? it.rate : 0) || 0;
+      lines.push(nm + " x" + q + " = ₹" + (q * r).toFixed(2));
+    });
+    lines.push("------------------");
+    if(Number(inv.gstPct) > 0){
+      lines.push("Subtotal: ₹" + Number(inv.sub || 0).toFixed(2));
+      lines.push("GST (" + inv.gstPct + "%): ₹" + Number(inv.tax || 0).toFixed(2));
+    }
+    lines.push("*Grand Total: ₹" + Number(inv.grand || 0).toFixed(2) + "*");
+    var pm = String(inv.payMethod || "UPI / QR Code").trim();
+    lines.push("Payment: " + pm + " (" + (inv.status || "Pending") + ")");
+    var isUpi = /^upi\b|qr\s*code/i.test(pm);
+    var upiId = ((inv.biz && inv.biz.upiId) || (biz && biz.upiId) || "").trim();
+    if(isUpi && upiId && String(inv.status || "").toLowerCase() !== "paid"){
+      lines.push("UPI ID: " + upiId);
+    }
+    if(inv.notes) lines.push("\n" + inv.notes);
+    lines.push("\nThank you for your business!");
+
+    var digits = String(inv.cPhone || "").replace(/\D/g, "");
+    if(digits.length === 10) digits = "91" + digits;
+    var msg = encodeURIComponent(lines.join("\n"));
+    var url = digits.length >= 11
+      ? "https://wa.me/" + digits + "?text=" + msg
+      : "https://wa.me/?text=" + msg;
+    window.open(url, "_blank", "noopener");
+    toast(digits.length >= 11 ? "Opening WhatsApp chat..." : "Opening WhatsApp — pick contact to send.");
+  };
+
+  if($("waSendInv")){
+    $("waSendInv").onclick = function(){
+      var inv = buildInvoiceObj();
+      window.sendInvoiceWhatsApp(inv);
+    };
+  }
+  if($("invWaBtn")){
+    $("invWaBtn").onclick = function(){
+      window.sendInvoiceWhatsApp(currentPreviewInv || buildInvoiceObj());
+    };
+  }
+
+  // Live Mini Invoice Preview
+  window.renderLiveBillPreview = function(){
+    var box = $("billLivePvBody");
+    if(!box) return;
+    var shopName = (($("bName") && $("bName").value) || (biz && biz.name) || "Your Shop Name").trim();
+    var shopAddr = (($("bAddr") && $("bAddr").value) || (biz && biz.addr) || "").trim();
+    var shopPhone = (($("bPhone") && $("bPhone").value) || (biz && biz.phone) || "").trim();
+    var shopGstin = (($("bGstin") && $("bGstin").value) || (biz && biz.gstin) || "").trim();
+    var cust = ($("cName") && $("cName").value.trim()) || "Walk-in Customer";
+    var no = ($("invNo") && $("invNo").value.trim()) || nextInvNo();
+    var dt = ($("invDate") && $("invDate").value) || today();
+    var status = ($("invStatus") && $("invStatus").value) || "Pending";
+    var pm = ($("invPayMethod") && $("invPayMethod").value) || "UPI / QR Code";
+    var notes = ($("invNotes") && $("invNotes").value.trim()) || "";
+    var t = calcBill();
+
+    var rows = draftItems.filter(function(it){ return (it.desc||"").trim() || Number(it.rate) > 0; }).map(function(it){
+      var q = Number(it.qty) || 0, r = Number(it.rate) || 0;
+      return '<tr><td>' + esc(it.desc || "Item") + '</td><td class="r">' + esc(q) + '</td><td class="r">₹' + r.toFixed(2) + '</td><td class="r"><b>₹' + (q*r).toFixed(2) + '</b></td></tr>';
+    }).join("") || '<tr><td colspan="4" style="color:#94a3b8;text-align:center;padding:12px 0">Add items to preview your bill</td></tr>';
+
+    var showQr = /^upi\b|qr\s*code/i.test(pm) && t.grand > 0;
+    var upiId = (($("bUpi") && $("bUpi").value) || (biz && biz.upiId) || "").trim();
+
+    box.innerHTML =
+      '<div class="lp-top">' +
+        '<div><div class="lp-shop">' + esc(shopName) + '</div>' +
+        '<div class="lp-meta">' + esc([shopAddr, shopPhone, shopGstin ? "GST: " + shopGstin : ""].filter(Boolean).join(" • ") || "Set shop details in Shop Setup tab") + '</div></div>' +
+        '<div style="text-align:right;font-size:11px;color:#475569;white-space:nowrap">' +
+          '<b style="color:#1e1b5e;display:block">' + esc(no) + '</b>' + esc(dt) +
+          '<div style="margin-top:3px"><span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:' + (status==="Paid"?"#d1fae5;color:#065f46":"#fef3c7;color:#92400e") + '">' + esc(status) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid #e2e8f0;color:#334155">' +
+        '<span><span style="color:#64748b">To:</span> <b>' + esc(cust) + '</b></span><b>' + esc(pm) + '</b>' +
+      '</div>' +
+      '<table class="lp-tbl"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="lp-tot">' +
+        '<div class="r"><span>Subtotal</span><span>' + fmt2(t.sub) + '</span></div>' +
+        (t.gstPct > 0 ? '<div class="r"><span>GST (' + t.gstPct + '%)</span><span>' + fmt2(t.tax) + '</span></div>' : '') +
+        '<div class="r grand"><span>Total</span><span>' + fmt2(t.grand) + '</span></div>' +
+      '</div>' +
+      (showQr ? '<div class="lp-qr"><b style="color:#1e1b5e">UPI QR</b><span>Auto-generated on Print/PDF for <b>' + fmt2(t.grand) + '</b>' + (upiId ? ' · ' + esc(upiId) : ' (add UPI ID in Setup)') + '</span></div>' : '') +
+      (notes ? '<div style="margin-top:8px;font-size:11px;color:#64748b">' + esc(notes) + '</div>' : '');
+  };
+
+  // Wrap renderCatalog to populate 1-tap quick-add chips
+  var _origRenderCatalog = renderCatalog;
+  renderCatalog = function(){
+    _origRenderCatalog();
+    var wrap = $("quickChipsWrap"), box = $("quickChips");
+    if(!wrap || !box) return;
+    wrap.classList.toggle("hide", catalog.length === 0);
+    if(!catalog.length) return;
+    box.innerHTML = catalog.map(function(it){
+      return '<button type="button" class="bill-qchip" data-qchip="' + it.id + '">+ ' + esc(it.name) + ' <small>₹' + Number(it.price || 0) + '</small></button>';
+    }).join("");
+    box.querySelectorAll("[data-qchip]").forEach(function(b){
+      b.onclick = function(){
+        var it = catalog.find(function(x){ return x.id == b.dataset.qchip; });
+        if(!it) return;
+        var existing = draftItems.find(function(d){ return d.desc === it.name && Number(d.rate) === Number(it.price); });
+        if(existing){
+          existing.qty = (Number(existing.qty) || 0) + 1;
+          renderBillItems();
+          toast(it.name + " qty → " + existing.qty);
+        } else {
+          addCatalogItemToDraft(it);
+        }
+      };
+    });
+  };
+
+  // Wrap renderBillTotals so live preview always updates
+  var _origRenderTotals = renderBillTotals;
+  renderBillTotals = function(){
+    _origRenderTotals();
+    renderLiveBillPreview();
+  };
+
+  // Wrap renderBills to add live count badge, search/filter, and WhatsApp button on every saved row
+  var _origRenderBills = renderBills;
+  renderBills = function(){
+    _origRenderBills();
+    if($("billSavedCnt")) $("billSavedCnt").textContent = invoices.length;
+    var q = ($("billSearch") && $("billSearch").value || "").toLowerCase().trim();
+    var filtered = invoices.filter(function(v){
+      var matchStatus = billFilter === "all" || v.status === billFilter;
+      var matchQ = !q || (v.customer||"").toLowerCase().includes(q) || (v.invNo||"").toLowerCase().includes(q);
+      return matchStatus && matchQ;
+    });
+    if(q || billFilter !== "all"){
+      $("invList").innerHTML = filtered.length ? filtered.map(function(v){
+        return '<div class="row">'+
+          '<div><strong>'+esc(v.invNo)+'</strong> · '+esc(v.customer)+' <span class="badge '+(v.status==="Paid"?"gr":"wn")+'">'+esc(v.status)+'</span>'+
+          '<div class="mu">'+esc(v.date)+' · GST '+v.gstPct+'% ('+fmt2(v.tax)+')</div></div>'+
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+            '<b style="margin-right:4px">'+fmt2(v.grand)+'</b>'+
+            '<button class="btn sec sm" data-view="'+v.id+'">View / PDF</button>'+
+            '<button class="btn btn-wa sm" data-wa="'+v.id+'">WhatsApp</button>'+
+            '<button class="btn sm '+(v.status==="Paid"?"sec":"ok")+'" data-tog="'+v.id+'">'+(v.status==="Paid"?"Mark Pending":"Mark Paid")+'</button>'+
+            '<button class="btn danger sm" data-rm="'+v.id+'">✕</button>'+
+          '</div></div>';
+      }).join("") : '<span class="mu">No matching invoices found.</span>';
+      document.querySelectorAll("[data-view]").forEach(function(b){
+        b.onclick=function(){ var v=invoices.find(function(x){ return x.id==b.dataset.view; }); if(v) openInvoicePreview(v); };
+      });
+      document.querySelectorAll("[data-tog]").forEach(function(b){
+        b.onclick=async function(){
+          var v=invoices.find(function(x){ return x.id==b.dataset.tog; }); if(!v) return;
+          v.status = v.status==="Paid" ? "Pending" : "Paid";
+          saveInvoices(); renderBills();
+        };
+      });
+      document.querySelectorAll("[data-rm]").forEach(function(b){
+        b.onclick=function(){
+          invoices = invoices.filter(function(x){ return x.id!=b.dataset.rm; });
+          saveInvoices(); renderBills();
+        };
+      });
+    } else {
+      // Inject WhatsApp button onto each rendered saved invoice row
+      $("invList").querySelectorAll(".row").forEach(function(row){
+        var viewBtn = row.querySelector("[data-view]");
+        if(viewBtn && !row.querySelector("[data-wa]")){
+          var waBtn = document.createElement("button");
+          waBtn.className = "btn btn-wa sm";
+          waBtn.setAttribute("data-wa", viewBtn.dataset.view);
+          waBtn.textContent = "WhatsApp";
+          viewBtn.insertAdjacentElement("afterend", waBtn);
+        }
+      });
+    }
+    $("invList").querySelectorAll("[data-wa]").forEach(function(b){
+      b.onclick = function(){
+        var v = invoices.find(function(x){ return x.id == b.dataset.wa; });
+        if(v) window.sendInvoiceWhatsApp(v);
+      };
+    });
+  };
+
+  if($("billSearch")) $("billSearch").addEventListener("input", function(){ renderBills(); });
+  document.querySelectorAll("#billFilterPills .bill-pay-pill").forEach(function(b){
+    b.onclick = function(){
+      document.querySelectorAll("#billFilterPills .bill-pay-pill").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      billFilter = b.dataset.bf;
+      renderBills();
+    };
+  });
+
+  ["cName","cPhone","invNo","invDate","invStatus","invNotes","gstRate","bName","bAddr","bPhone","bGstin","bUpi"].forEach(function(id){
+    var el = $(id);
+    if(el){
+      el.addEventListener("input", renderLiveBillPreview);
+      el.addEventListener("change", renderLiveBillPreview);
+    }
+  });
+
+  // Initial sync
+  renderCatalog();
+  renderBills();
+  renderLiveBillPreview();
+})();
 </script>
 
 </body>
 </html>
+```
