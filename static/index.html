@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -723,6 +724,41 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 .bill-saved-bar input{flex:1;min-width:190px;height:38px}
 @media(max-width:900px){.bill-new-grid{grid-template-columns:1fr}.bill-live-pv{position:static}}
 @media print{.bill-tabs,.bill-live-pv,.bill-saved-bar,.btn-wa{display:none !important}}
+
+/* === SSR AI Support & Live Feedback Widget === */
+.ssr-ai-fab{position:fixed;right:20px;bottom:20px;z-index:990;background:linear-gradient(135deg,#1e1b5e,#6d28d9);color:#fff;border:0;border-radius:999px;padding:11px 17px;font:800 13px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 12px 28px rgba(30,27,94,.38);transition:transform .15s}
+.ssr-ai-fab:hover{transform:translateY(-2px)}
+.ssr-ai-dot{width:8px;height:8px;border-radius:999px;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.3)}
+.ssr-ai-panel{position:fixed;right:20px;bottom:72px;width:356px;max-width:calc(100vw - 24px);height:450px;max-height:calc(100vh - 100px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;box-shadow:0 20px 50px rgba(15,23,42,.28);display:none;flex-direction:column;overflow:hidden;z-index:995}
+.ssr-ai-panel.open{display:flex}
+.ssr-ai-head{background:linear-gradient(135deg,#1e1b5e,#4c1d95);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.ssr-ai-head b{font-size:14px;display:block}
+.ssr-ai-head small{font-size:11px;color:rgba(255,255,255,.8)}
+.ssr-ai-x{border:0;background:rgba(255,255,255,.16);color:#fff;width:28px;height:28px;border-radius:8px;font:800 15px/1 inherit;cursor:pointer}
+.ssr-ai-tabs{display:flex;border-bottom:1px solid var(--bd);background:var(--card-2)}
+.ssr-ai-tab{flex:1;border:0;background:transparent;color:var(--mu);padding:9px 4px;font:700 12px/1 inherit;cursor:pointer;border-bottom:2px solid transparent}
+.ssr-ai-tab.active{color:#7c3aed;border-bottom-color:#7c3aed;background:var(--card)}
+.ssr-ai-pane{display:none;flex:1;flex-direction:column;min-height:0}
+.ssr-ai-pane.active{display:flex}
+.ssr-ai-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ssr-ai-msg{max-width:86%;padding:9px 12px;border-radius:13px;font-size:12.5px;line-height:1.45;word-wrap:break-word}
+.ssr-ai-msg.bot{background:var(--card-2);border:1px solid var(--bd);align-self:flex-start;border-bottom-left-radius:4px}
+.ssr-ai-msg.user{background:#1e1b5e;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.ssr-ai-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.ssr-ai-q{border:1px solid var(--bd);background:var(--card-2);color:var(--tx);border-radius:999px;padding:5px 10px;font:700 11px/1 inherit;cursor:pointer}
+.ssr-ai-q:hover{border-color:#7c3aed;color:#7c3aed}
+.ssr-ai-inrow{display:flex;gap:7px;padding:10px;border-top:1px solid var(--bd);background:var(--card)}
+.ssr-ai-inrow input{flex:1;height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--card-2);color:var(--tx);padding:0 11px;font:500 12.5px/1 inherit}
+.ssr-ai-fb{padding:13px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+.ssr-ai-fb label{font-size:11.5px;font-weight:700;color:var(--mu);display:block;margin-bottom:4px}
+.ssr-ai-fb textarea{min-height:86px;resize:vertical}
+.ssr-ai-stars{display:flex;gap:5px}
+.ssr-ai-star{border:1px solid var(--bd);background:var(--card-2);color:var(--mu);border-radius:8px;padding:6px 10px;font:800 14px/1 inherit;cursor:pointer}
+.ssr-ai-star.on{background:#fef3c7;border-color:#f59e0b;color:#d97706}
+.ssr-ai-inbox{padding:11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.ssr-ai-fbit{border:1px solid var(--bd);background:var(--card-2);border-radius:11px;padding:9px 11px;font-size:12px}
+@media(max-width:520px){.ssr-ai-fab{right:12px;bottom:12px;padding:10px 14px}.ssr-ai-panel{right:12px;left:12px;width:auto;bottom:64px}}
+@media print{.ssr-ai-fab,.ssr-ai-panel{display:none !important}}
 </style>
 </head>
 <body>
@@ -4518,7 +4554,222 @@ $("go").onclick=function(){
   renderLiveBillPreview();
   syncNewBillWaBtn();
 })();
+
+// === SSR AI Support & Live Feedback Widget ===
+(function(){
+  var OWNER_EMAIL_UI = "sangireddyshashankr@gmail.com";
+  var fbRating = 5;
+
+  function activePageName(){
+    var ids = ["home","fin","sug","calc","bill","rep"];
+    for(var i = 0; i < ids.length; i++){
+      var el = $(ids[i]);
+      if(el && !el.classList.contains("hide")) return ids[i];
+    }
+    return "app";
+  }
+
+  function isOwnerLoggedIn(){
+    var em = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
+    return em === OWNER_EMAIL_UI;
+  }
+
+  function syncOwnerTab(){
+    var tab = $("ssrAiInboxTab");
+    if(tab) tab.classList.toggle("hide", !isOwnerLoggedIn());
+  }
+
+  function addAiMsg(text, who){
+    var box = $("ssrAiMsgs");
+    if(!box) return;
+    var d = document.createElement("div");
+    d.className = "ssr-ai-msg " + who;
+    d.textContent = text;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+    return d;
+  }
+
+  async function askAi(preset){
+    var inp = $("ssrAiInput");
+    var q = String(preset != null ? preset : (inp ? inp.value : "")).trim();
+    if(!q) return;
+    if(inp && preset == null) inp.value = "";
+    addAiMsg(q, "user");
+    var typing = addAiMsg("Thinking...", "bot");
+    try {
+      var res = await fetch("/api/ai-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: q, page: activePageName() })
+      });
+      var data = await res.json();
+      if(typing) typing.textContent = (data && data.reply) ? data.reply : "Please try again or send us a note in the Feedback tab.";
+    } catch(e){
+      if(typing) typing.textContent = "Couldn't reach AI Support right now. Please switch to the Feedback tab to message the owner directly.";
+    }
+  }
+
+  async function loadOwnerInbox(){
+    var box = $("ssrAiInboxList");
+    if(!box || !sb) return;
+    box.innerHTML = '<div class="mu">Loading live feedback...</div>';
+    try {
+      var s = await sb.auth.getSession();
+      var token = s && s.data && s.data.session && s.data.session.access_token;
+      if(!token){ box.innerHTML = '<div class="mu">Sign in again to view Owner Inbox.</div>'; return; }
+      var res = await fetch("/api/feedback", { headers: { "Authorization": "Bearer " + token } });
+      var data = await res.json();
+      if(!res.ok || !data.ok){
+        box.innerHTML = '<div class="mu">Could not load feedback yet. Make sure the client_feedback table is created in Supabase.</div>';
+        return;
+      }
+      var list = data.items || [];
+      if(!list.length){
+        box.innerHTML = '<div class="mu">No client feedback yet.</div>';
+        return;
+      }
+      box.innerHTML = list.map(function(it){
+        var st = Math.max(1, Math.min(5, Number(it.rating) || 5));
+        var stars = "★★★★★".slice(0, st) + "☆☆☆☆☆".slice(0, 5 - st);
+        var dt = it.created_at ? String(it.created_at).slice(0, 10) : "";
+        return '<div class="ssr-ai-fbit">' +
+          '<div style="display:flex;justify-content:space-between;gap:6px"><b>' + esc(it.category || "Feedback") + '</b><span class="mu" style="font-size:10.5px">' + esc(dt) + '</span></div>' +
+          '<div style="color:#f59e0b;font-size:11.5px;margin:2px 0">' + stars + '</div>' +
+          '<div>' + esc(it.message || "") + '</div>' +
+          '<div class="mu" style="font-size:10.5px;margin-top:4px">' + esc(it.user_email || "anonymous") + ' · ' + esc(it.page || "app") + '</div>' +
+        '</div>';
+      }).join("");
+    } catch(e){
+      box.innerHTML = '<div class="mu">Network error loading feedback.</div>';
+    }
+  }
+
+  if($("ssrAiFab")) $("ssrAiFab").onclick = function(){
+    syncOwnerTab();
+    $("ssrAiPanel").classList.toggle("open");
+  };
+  if($("ssrAiClose")) $("ssrAiClose").onclick = function(){ $("ssrAiPanel").classList.remove("open"); };
+
+  document.querySelectorAll(".ssr-ai-tab").forEach(function(btn){
+    btn.onclick = function(){
+      document.querySelectorAll(".ssr-ai-tab").forEach(function(b){ b.classList.remove("active"); });
+      document.querySelectorAll(".ssr-ai-pane").forEach(function(p){ p.classList.remove("active"); });
+      btn.classList.add("active");
+      var pane = $("aipane-" + btn.dataset.aitab);
+      if(pane) pane.classList.add("active");
+      if(btn.dataset.aitab === "inbox") loadOwnerInbox();
+    };
+  });
+
+  if($("ssrAiSend")) $("ssrAiSend").onclick = function(){ askAi(); };
+  if($("ssrAiInput")) $("ssrAiInput").onkeydown = function(e){ if(e.key === "Enter") askAi(); };
+  document.querySelectorAll(".ssr-ai-q").forEach(function(b){ b.onclick = function(){ askAi(b.dataset.aiq); }; });
+
+  document.querySelectorAll("#ssrAiStars .ssr-ai-star").forEach(function(st){
+    st.onclick = function(){
+      fbRating = Number(st.dataset.st) || 5;
+      document.querySelectorAll("#ssrAiStars .ssr-ai-star").forEach(function(x){
+        x.classList.toggle("on", Number(x.dataset.st) <= fbRating);
+      });
+    };
+  });
+
+  if($("ssrFbSend")) $("ssrFbSend").onclick = async function(){
+    var msg = ($("ssrFbMsg") && $("ssrFbMsg").value || "").trim();
+    if(!msg){ toast("Please enter a short feedback message."); return; }
+    var btn = $("ssrFbSend");
+    btn.disabled = true; btn.textContent = "Sending...";
+    try {
+      var res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: $("ssrFbCat").value,
+          rating: fbRating,
+          message: msg,
+          page: activePageName(),
+          user_email: localStorage.getItem(EMAIL_KEY) || "anonymous"
+        })
+      });
+      var data = await res.json();
+      if(res.ok && data.ok){
+        $("ssrFbMsg").value = "";
+        toast("Thanks! Your feedback was sent to the owner.");
+      } else {
+        toast("Could not save feedback yet. Please try again soon.");
+      }
+    } catch(e){
+      toast("Network error sending feedback.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Send Live Feedback";
+    }
+  };
+
+  syncOwnerTab();
+})();
 </script>
 
+
+<button type="button" class="ssr-ai-fab" id="ssrAiFab" aria-label="Open AI Support">
+  <span class="ssr-ai-dot"></span> Ask SSR AI
+</button>
+<div class="ssr-ai-panel" id="ssrAiPanel" role="dialog" aria-label="SSR AI Support">
+  <div class="ssr-ai-head">
+    <div><b>SSR AI Support</b><small>Instant help &amp; live feedback</small></div>
+    <button type="button" class="ssr-ai-x" id="ssrAiClose" title="Close">−</button>
+  </div>
+  <div class="ssr-ai-tabs">
+    <button type="button" class="ssr-ai-tab active" data-aitab="chat">AI Chat</button>
+    <button type="button" class="ssr-ai-tab" data-aitab="fb">Feedback</button>
+    <button type="button" class="ssr-ai-tab hide" id="ssrAiInboxTab" data-aitab="inbox">Owner Inbox</button>
+  </div>
+  <div class="ssr-ai-pane active" id="aipane-chat">
+    <div class="ssr-ai-msgs" id="ssrAiMsgs">
+      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>₹399 Premium</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
+    </div>
+    <div class="ssr-ai-quick">
+      <button type="button" class="ssr-ai-q" data-aiq="How do I send a bill on WhatsApp?">WhatsApp PDF</button>
+      <button type="button" class="ssr-ai-q" data-aiq="How to import PhonePe PDF?">PhonePe Import</button>
+      <button type="button" class="ssr-ai-q" data-aiq="What is included in ₹399 Premium?">₹399 Premium</button>
+      <button type="button" class="ssr-ai-q" data-aiq="How does Cash vs Digital work?">Cash vs Digital</button>
+    </div>
+    <div class="ssr-ai-inrow">
+      <input id="ssrAiInput" type="text" placeholder="Ask a question..." maxlength="500">
+      <button type="button" class="btn sm" id="ssrAiSend">Send</button>
+    </div>
+  </div>
+  <div class="ssr-ai-pane" id="aipane-fb">
+    <div class="ssr-ai-fb">
+      <div>
+        <label>How's your experience?</label>
+        <div class="ssr-ai-stars" id="ssrAiStars">
+          <button type="button" class="ssr-ai-star on" data-st="1">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="2">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="3">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="4">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="5">★</button>
+        </div>
+      </div>
+      <div>
+        <label>Topic</label>
+        <select id="ssrFbCat">
+          <option>Suggestion / Idea</option>
+          <option>Bug / Issue</option>
+          <option>Billing / Payment Help</option>
+          <option>Compliment</option>
+        </select>
+      </div>
+      <div>
+        <label>Message (sent to owner)</label>
+        <textarea id="ssrFbMsg" placeholder="Tell us what's working well or what we should fix..." maxlength="1000"></textarea>
+      </div>
+      <button type="button" class="btn ok" id="ssrFbSend">Send Live Feedback</button>
+    </div>
+  </div>
+  <div class="ssr-ai-pane" id="aipane-inbox">
+    <div class="ssr-ai-inbox" id="ssrAiInboxList"><div class="mu">Loading feedback...</div></div>
+  </div>
+</div>
 </body>
 </html>
