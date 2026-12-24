@@ -4096,7 +4096,6 @@ $("go").onclick=function(){
     doc.setFont("helvetica", "normal");
     doc.setTextColor(71, 85, 105);
     doc.text("Date: " + (inv.date || today()), pw - margin, 77, { align: "right" });
-    doc.text("Status: " + (inv.status || "Pending"), pw - margin, 90, { align: "right" });
 
     y = Math.max(y, 106) + 6;
     doc.setDrawColor(30, 27, 94);
@@ -4265,8 +4264,11 @@ $("go").onclick=function(){
     if(typeof rawItems === "string"){ try { rawItems = JSON.parse(rawItems); } catch(e){ rawItems = []; } }
     var list = Array.isArray(rawItems) ? rawItems : [];
 
+    var shopAddr = ((inv.biz && inv.biz.addr) || (biz && biz.addr) || "").trim();
     var lines = [];
+    lines.push("Hello " + (inv.customer || "Customer") + ", here is *your bill from " + shopName + "*.");
     lines.push("*" + shopName + "*");
+    if(shopAddr) lines.push(shopAddr);
     if(shopGstin) lines.push("GSTIN: " + shopGstin);
     if(shopPhone) lines.push("Phone: " + shopPhone);
     lines.push("------------------");
@@ -4287,7 +4289,7 @@ $("go").onclick=function(){
     }
     lines.push("*Grand Total: ₹" + Number(inv.grand || 0).toFixed(2) + "*");
     var pm = String(inv.payMethod || "UPI / QR Code").trim();
-    lines.push("Payment: " + pm + " (" + (inv.status || "Pending") + ")");
+    lines.push("Payment: " + pm);
     var isUpi = /^upi\b|qr\s*code/i.test(pm);
     var upiId = ((inv.biz && inv.biz.upiId) || (biz && biz.upiId) || "").trim();
     if(isUpi && upiId && String(inv.status || "").toLowerCase() !== "paid"){
@@ -4301,43 +4303,48 @@ $("go").onclick=function(){
     var digits = String(inv.cPhone || "").replace(/\D/g, "");
     if(digits.length === 10) digits = "91" + digits;
 
-    // Generate real PDF
-    var pdf = window.buildInvoicePdfBlob(inv);
+    // Build compact shareable /bill?d=... link (zero DB, zero cost, works after server restarts!)
+    var compactItems = list.map(function(it){
+      return [
+        String(it.desc || it.name || "Item").slice(0, 60),
+        Number(it.qty != null ? it.qty : 1) || 0,
+        Number(it.rate != null ? it.rate : 0) || 0
+      ];
+    });
+    var payload = {
+      sn: String(shopName).slice(0, 60),
+      sa: String(((inv.biz && inv.biz.addr) || (biz && biz.addr) || "")).slice(0, 90),
+      sp: String(shopPhone).slice(0, 24),
+      sg: String(shopGstin).slice(0, 24),
+      su: isUpi ? String(upiId).slice(0, 60) : "",
+      no: String(inv.invNo || "-").slice(0, 24),
+      dt: String(inv.date || today()).slice(0, 16),
+      cn: String(inv.customer || "Customer").slice(0, 50),
+      cp: String(inv.cPhone || "").slice(0, 20),
+      pm: pm,
+      nt: String(inv.notes || "").slice(0, 120),
+      it: compactItems,
+      sub: Number(inv.sub || 0),
+      gr: Number(inv.gstPct || 0),
+      tx: Number(inv.tax || 0),
+      ht: Number(inv.halfTax || (Number(inv.tax || 0) / 2)),
+      g: Number(inv.grand || 0)
+    };
+    var billLink = "";
+    try {
+      var jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
+      var binStr = "";
+      for(var bi = 0; bi < jsonBytes.length; bi++){ binStr += String.fromCharCode(jsonBytes[bi]); }
+      var b64 = btoa(binStr).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      var baseUrl = (location.origin && /^https?:/.test(location.origin)) ? location.origin : "https://my-trade-web.onrender.com";
+      billLink = baseUrl + "/bill?d=" + b64;
+    } catch(e){}
 
-    // If NO customer phone number is typed, use mobile Share Sheet with PDF attached (lets cashier pick contact)
-    if(digits.length < 11 && pdf && navigator.canShare && typeof File !== "undefined"){
-      try {
-        var file = new File([pdf.blob], pdf.filename, { type: "application/pdf" });
-        if(navigator.canShare({ files: [file] })){
-          await navigator.share({ title: pdf.filename, text: caption, files: [file] });
-          toast("PDF ready — pick customer in WhatsApp!");
-          return;
-        }
-      } catch(e){
-        if(e && e.name === "AbortError") return;
-      }
-    }
-
-    // Exact customer phone entered: download PDF + jump DIRECTLY to that customer's WhatsApp chat (no "select contact" prompt!)
-    if(pdf){
-      var a = document.createElement("a");
-      var objUrl = URL.createObjectURL(pdf.blob);
-      a.href = objUrl;
-      a.download = pdf.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(objUrl); }, 5000);
-    }
-
-    var msg = encodeURIComponent(caption);
-    var url = digits.length >= 11
-      ? "https://wa.me/" + digits + "?text=" + msg
-      : "https://wa.me/?text=" + msg;
+    var finalCaption = caption + (billLink ? "\n\nView & Download Official PDF Bill:\n" + billLink : "");
+    var msg = encodeURIComponent(finalCaption);
+    var url = "https://wa.me/" + digits + "?text=" + msg;
     window.open(url, "_blank", "noopener");
-    toast(digits.length >= 11
-      ? "PDF downloaded + opening customer's WhatsApp chat — attach PDF & hit Send!"
-      : "PDF downloaded + opening WhatsApp — pick contact & attach PDF!");
+    toast("Opening customer's WhatsApp chat with clickable PDF bill link!");
   };
 
   if($("waSendInv")){
@@ -4387,7 +4394,7 @@ $("go").onclick=function(){
         '<div class="lp-meta">' + esc([shopAddr, shopPhone, shopGstin ? "GST: " + shopGstin : ""].filter(Boolean).join(" • ") || "Set shop details in Shop Setup tab") + '</div></div>' +
         '<div style="text-align:right;font-size:11px;color:#475569;white-space:nowrap">' +
           '<b style="color:#1e1b5e;display:block">' + esc(no) + '</b>' + esc(dt) +
-          '<div style="margin-top:3px"><span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:' + (status==="Paid"?"#d1fae5;color:#065f46":"#fef3c7;color:#92400e") + '">' + esc(status) + '</span></div>' +
+          
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:8px 0;border-bottom:1px solid #e2e8f0;color:#334155">' +
