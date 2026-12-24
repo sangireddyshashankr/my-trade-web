@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   --bg:#f4f6fb;
@@ -2876,7 +2877,7 @@ function openInvoicePreview(inv){
       '</div>'+
     '</div>'+
     (inv.notes?'<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569"><b>Notes:</b> '+esc(inv.notes)+'</div>':'')+
-    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">Generated with SSR Trade &amp; Money Manager</div>';
+    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">This is a computer-generated invoice and does not require a signature.<br>Generated with SSR Trade &amp; Money Manager</div>';
 
   $("invModal").style.display = "flex";
 }
@@ -4056,7 +4057,175 @@ $("go").onclick=function(){
   }
 
   // Clean WhatsApp sender (works free via wa.me)
-  window.sendInvoiceWhatsApp = function(inv){
+  window.buildInvoicePdfBlob = function(inv){
+    if(!window.jspdf || !window.jspdf.jsPDF) return null;
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ unit: "pt", format: "a4" });
+    var pw = doc.internal.pageSize.getWidth();
+    var margin = 44, y = 48;
+
+    var shopName = (inv.biz && inv.biz.name) || (biz && biz.name) || "Business Invoice";
+    var shopGstin = (inv.biz && inv.biz.gstin) || (biz && biz.gstin) || "";
+    var shopAddr = (inv.biz && inv.biz.addr) || (biz && biz.addr) || "";
+    var shopPhone = (inv.biz && inv.biz.phone) || (biz && biz.phone) || "";
+
+    // Header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(30, 27, 94);
+    doc.text(shopName, margin, y);
+
+    doc.setFontSize(11);
+    doc.setTextColor(109, 40, 217);
+    doc.text("TAX INVOICE", pw - margin, y, { align: "right" });
+
+    y += 16;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(71, 85, 105);
+    var shopMeta = [shopGstin ? "GSTIN: " + shopGstin : "", shopPhone ? "Phone: " + shopPhone : "", shopAddr].filter(Boolean);
+    shopMeta.forEach(function(line){
+      doc.text(String(line).slice(0, 75), margin, y);
+      y += 13;
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("Bill No: " + (inv.invNo || "-"), pw - margin, 64, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(71, 85, 105);
+    doc.text("Date: " + (inv.date || today()), pw - margin, 77, { align: "right" });
+    doc.text("Status: " + (inv.status || "Pending"), pw - margin, 90, { align: "right" });
+
+    y = Math.max(y, 106) + 6;
+    doc.setDrawColor(30, 27, 94);
+    doc.setLineWidth(1.5);
+    doc.line(margin, y, pw - margin, y);
+    y += 18;
+
+    // Customer
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text("BILLED TO", margin, y);
+    y += 14;
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    doc.text(inv.customer || "Walk-in Customer", margin, y);
+    if(inv.cPhone){
+      y += 14;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(71, 85, 105);
+      doc.text("Phone: " + inv.cPhone, margin, y);
+    }
+
+    var pm = String(inv.payMethod || "UPI / QR Code").trim();
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Payment: " + pm, pw - margin, y, { align: "right" });
+
+    y += 22;
+    // Table Header
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y - 12, pw - margin * 2, 22, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text("ITEM / DESCRIPTION", margin + 6, y + 3);
+    doc.text("QTY", pw - 210, y + 3, { align: "right" });
+    doc.text("RATE (INR)", pw - 130, y + 3, { align: "right" });
+    doc.text("AMOUNT (INR)", pw - margin - 6, y + 3, { align: "right" });
+    y += 22;
+
+    var rawItems = inv.items;
+    if(typeof rawItems === "string"){ try { rawItems = JSON.parse(rawItems); } catch(e){ rawItems = []; } }
+    var list = Array.isArray(rawItems) ? rawItems : [];
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    list.forEach(function(it){
+      var nm = String(it.desc || it.name || "Item").slice(0, 48);
+      var q = Number(it.qty != null ? it.qty : 1) || 0;
+      var r = Number(it.rate != null ? it.rate : 0) || 0;
+      doc.text(nm, margin + 6, y);
+      doc.text(String(q), pw - 210, y, { align: "right" });
+      doc.text(r.toFixed(2), pw - 130, y, { align: "right" });
+      doc.text((q * r).toFixed(2), pw - margin - 6, y, { align: "right" });
+      y += 18;
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.6);
+      doc.line(margin, y - 6, pw - margin, y - 6);
+    });
+
+    y += 12;
+    var tx = pw - 190;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text("Subtotal", tx, y);
+    doc.text("INR " + Number(inv.sub || 0).toFixed(2), pw - margin - 6, y, { align: "right" });
+    y += 16;
+
+    if(Number(inv.gstPct) > 0){
+      doc.text("CGST (" + (inv.gstPct/2) + "%)", tx, y);
+      doc.text("INR " + Number(inv.halfTax || (inv.tax/2) || 0).toFixed(2), pw - margin - 6, y, { align: "right" });
+      y += 16;
+      doc.text("SGST (" + (inv.gstPct/2) + "%)", tx, y);
+      doc.text("INR " + Number(inv.halfTax || (inv.tax/2) || 0).toFixed(2), pw - margin - 6, y, { align: "right" });
+      y += 16;
+    }
+
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(1.2);
+    doc.line(tx, y - 6, pw - margin, y - 6);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(15, 23, 42);
+    doc.text("Grand Total", tx, y + 10);
+    doc.text("INR " + Number(inv.grand || 0).toFixed(2), pw - margin - 6, y + 10, { align: "right" });
+    y += 34;
+
+    // UPI line ONLY if UPI / QR and not Paid
+    var isUpi = /^upi\b|qr\s*code/i.test(pm);
+    var upiId = ((inv.biz && inv.biz.upiId) || (biz && biz.upiId) || "").trim();
+    if(isUpi && upiId && String(inv.status || "").toLowerCase() !== "paid"){
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(30, 27, 94);
+      doc.text("Pay via UPI ID: " + upiId, margin, y);
+      y += 16;
+    }
+
+    if(inv.notes){
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text("Notes: " + String(inv.notes).slice(0, 95), margin, y);
+      y += 18;
+    }
+
+    // Caution footer
+    var fy = doc.internal.pageSize.getHeight() - 56;
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.8);
+    doc.line(margin, fy - 12, pw - margin, fy - 12);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text("This is a computer-generated invoice and does not require a signature.", pw / 2, fy + 4, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(148, 163, 184);
+    doc.text("Generated with SSR Trade & Money Manager", pw / 2, fy + 18, { align: "center" });
+
+    var safeNo = String(inv.invNo || "Invoice").replace(/[^a-zA-Z0-9_-]/g, "_");
+    return { blob: doc.output("blob"), filename: safeNo + ".pdf" };
+  };
+
+  window.sendInvoiceWhatsApp = async function(inv){
     if(!inv || !(Number(inv.grand) > 0)){
       toast("Add at least one item before sending on WhatsApp.");
       return;
@@ -4097,16 +4266,50 @@ $("go").onclick=function(){
       lines.push("UPI ID: " + upiId);
     }
     if(inv.notes) lines.push("\n" + inv.notes);
-    lines.push("\nThank you for your business!");
+    lines.push("\n_Note: This is a computer-generated invoice and does not require a signature._");
+    var caption = lines.join("\n");
 
+    // Clean customer phone number (auto-add India 91 for 10-digit numbers)
     var digits = String(inv.cPhone || "").replace(/\D/g, "");
     if(digits.length === 10) digits = "91" + digits;
-    var msg = encodeURIComponent(lines.join("\n"));
+
+    // Generate real PDF
+    var pdf = window.buildInvoicePdfBlob(inv);
+
+    // Best mobile path: share actual PDF file via native Share Sheet (WhatsApp appears right there)
+    if(pdf && navigator.canShare && typeof File !== "undefined"){
+      try {
+        var file = new File([pdf.blob], pdf.filename, { type: "application/pdf" });
+        if(navigator.canShare({ files: [file] })){
+          await navigator.share({ title: pdf.filename, text: caption, files: [file] });
+          toast("PDF ready to share on WhatsApp!");
+          return;
+        }
+      } catch(e){
+        if(e && e.name === "AbortError") return;
+      }
+    }
+
+    // Desktop / exact customer phone path: download PDF + open exact customer WhatsApp chat
+    if(pdf){
+      var a = document.createElement("a");
+      var objUrl = URL.createObjectURL(pdf.blob);
+      a.href = objUrl;
+      a.download = pdf.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(objUrl); }, 5000);
+    }
+
+    var msg = encodeURIComponent(caption);
     var url = digits.length >= 11
       ? "https://wa.me/" + digits + "?text=" + msg
       : "https://wa.me/?text=" + msg;
     window.open(url, "_blank", "noopener");
-    toast(digits.length >= 11 ? "Opening WhatsApp chat..." : "Opening WhatsApp — pick contact to send.");
+    toast(digits.length >= 11
+      ? "PDF downloaded + opening customer's WhatsApp chat — attach PDF & hit Send!"
+      : "PDF downloaded + opening WhatsApp — pick contact & attach PDF!");
   };
 
   if($("waSendInv")){
@@ -4164,7 +4367,7 @@ $("go").onclick=function(){
         '<div class="r grand"><span>Total</span><span>' + fmt2(t.grand) + '</span></div>' +
       '</div>' +
       (showQr ? '<div class="lp-qr"><b style="color:#1e1b5e">UPI QR</b><span>Auto-generated on Print/PDF for <b>' + fmt2(t.grand) + '</b>' + (upiId ? ' · ' + esc(upiId) : ' (add UPI ID in Setup)') + '</span></div>' : '') +
-      (notes ? '<div style="margin-top:8px;font-size:11px;color:#64748b">' + esc(notes) + '</div>' : '');
+      (notes ? '<div style="margin-top:8px;font-size:11px;color:#64748b">' + esc(notes) + '</div>' : '') + '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;font-size:10px;color:#64748b;text-align:center">This is a computer-generated invoice and does not require a signature.</div>';
   };
 
   // Wrap renderCatalog to populate 1-tap quick-add chips
@@ -4289,4 +4492,3 @@ $("go").onclick=function(){
 
 </body>
 </html>
-```
