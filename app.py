@@ -467,17 +467,38 @@ def public_bill_view(d: str = ""):
 
 _SSR_FAQ_SYSTEM = (
     "You are SSR AI Support for 'SSR Trade & Money Manager' (https://my-trade-web.onrender.com). "
-    "Answer briefly (2-4 sentences) in a warm, helpful, beginner-friendly tone. "
+    "Understand the user's EXACT problem first and answer with clear, step-by-step logic (never repeat generic pricing info when they report a problem). "
+    "Keep answers concise, warm, and beginner-friendly (under 120 words, short numbered steps when troubleshooting). "
     "Facts about the app: "
-    "Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
-    "All 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 5-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
-    "Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'computer-generated invoice, no signature required'. "
-    "Never give guaranteed stock/financial tips (always note trading tools are educational). Never reveal API keys, passwords, or backend code. "
-    "If you cannot solve an account or bug issue, politely tell the user to switch to the Feedback tab to message the owner directly."
+    "1) Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
+    "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 5-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
+    "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their SSR login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
+    "4) Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'This is a computer-generated invoice and does not require a signature.' "
+    "5) Password reset: click 'Forgot password?' on the Sign In popup, or use the Password button in the bottom-left sidebar. "
+    "6) Never give guaranteed stock/financial tips (always note trading tools are educational). Never reveal API keys, passwords, or backend code. "
+    "7) For bugs, account-specific issues, or refunds you cannot verify directly, guide them to the Feedback tab to message the owner."
 )
 
 def _ssr_fallback_reply(q: str) -> str:
     s = (q or "").lower()
+    # Payment / activation issues MUST be checked before general pricing/bill FAQs
+    if any(k in s for k in (
+        "not reflect", "not reflecting", "not activated", "not active", "not unlock",
+        "not showing", "not updated", "not working", "deducted", "already paid",
+        "have paid", "i paid", "paid 399", "paid rs", "payment failed", "payment stuck",
+        "refund", "charged twice", "double payment", "money cut", "amount cut"
+    )):
+        return (
+            "Sorry about that! If your Rs.399 payment hasn't unlocked Premium yet, try these 3 quick checks: "
+            "1) Refresh the page or sign out and sign back in (wait 2-5 minutes for Razorpay to sync). "
+            "2) Make sure the email used on Razorpay matches your SSR login email. "
+            "3) If it still shows locked, switch to the Feedback tab and send your login email + Razorpay Payment ID (starts with pay_) so the owner can activate it right away."
+        )
+    if any(k in s for k in ("bug", "error", "crash", "broken", "issue", "problem", "glitch")):
+        return (
+            "Sorry you ran into an issue! Please try a hard refresh (Ctrl+Shift+R on PC or reload on phone). "
+            "If it still happens, switch to the Feedback tab, choose 'Bug / Error', and describe what you tapped so the owner can fix it quickly."
+        )
     if any(k in s for k in ("whatsapp", "bill", "invoice", "pdf", "gst")):
         return (
             "Open Business Billing -> + New Bill, enter the customer's 10-digit phone number, and tap Send on WhatsApp. "
@@ -525,22 +546,33 @@ async def ai_chat(request: Request):
 
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if gemini_key:
-        try:
-            prompt = f"{_SSR_FAQ_SYSTEM}\nCurrent page: {page or 'unknown'}\nUser question: {msg}"
-            payload = json.dumps({
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.4, "maxOutputTokens": 220}
-            }).encode("utf-8")
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={urllib.parse.quote(gemini_key)}"
-            req = urllib.request.Request(url, data=payload, method="POST", headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
-                reply = "".join(str(p.get("text") or "") for p in parts).strip()
-                if reply:
-                    return {"ok": True, "reply": reply, "mode": "ai"}
-        except Exception:
-            pass
+        env_model = os.getenv("GEMINI_MODEL", "").strip()
+        models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+        prompt = f"{_SSR_FAQ_SYSTEM}\nCurrent page: {page or 'unknown'}\nUser question: {msg}"
+        payload = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 350}
+        }).encode("utf-8")
+        for model_name in models_to_try:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
+                req = urllib.request.Request(
+                    url,
+                    data=payload,
+                    method="POST",
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": gemini_key,
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
+                    reply = "".join(str(p.get("text") or "") for p in parts).strip()
+                    if reply:
+                        return {"ok": True, "reply": reply, "mode": "ai"}
+            except Exception:
+                continue
 
     return {"ok": True, "reply": _ssr_fallback_reply(msg), "mode": "faq"}
 
