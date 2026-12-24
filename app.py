@@ -1,3 +1,4 @@
+
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
@@ -679,7 +680,7 @@ _SCAN_CATS = [
 
 @app.post("/api/scan-payment")
 async def scan_payment_screenshot(request: Request):
-    """Extracts Money Tracker entry fields from a payment screenshot using Gemini Vision (never stores image)."""
+    """Extracts ALL transactions (1 or many) from a payment screenshot using Gemini Vision (never stores image)."""
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not gemini_key:
         return JSONResponse(
@@ -705,18 +706,21 @@ async def scan_payment_screenshot(request: Request):
 
     today_str = datetime.date.today().isoformat()
     prompt = (
-        "You extract ONE transaction from an Indian payment screenshot "
-        "(PhonePe, GPay, Paytm, BHIM, bank transfer, or receipt photo) for a Money Tracker app. "
-        "Return ONLY valid JSON with these exact keys: "
-        '{"type":"e" or "i","amount":number,"category":string,"mode":"Digital" or "Cash","date":"YYYY-MM-DD","note":string}. '
-        "Rules: "
-        "- type: 'e' for Expense (Paid to, Sent, Debited, Bill paid), 'i' for Income (Received from, Credited, Refund). "
-        "- amount: positive numeric value only (no Rs, comma, or symbol). "
-        f"- category: pick the best match ONLY from this exact list: {', '.join(_SCAN_CATS)}. "
-        "- mode: 'Digital' for UPI/PhonePe/GPay/Paytm/bank/card, 'Cash' only if clearly a cash receipt. "
-        f"- date: YYYY-MM-DD from the screenshot (if year missing, infer nearest; if unreadable, use '{today_str}'). "
-        "- note: concise 2-6 word summary like 'Swiggy (PhonePe)' or 'Received from Ramesh (UPI)'. "
-        "If this image is NOT a payment/receipt or has no readable amount, return {'error':'Could not find a payment amount in this screenshot.'}."
+        "You extract ALL individual payment transactions visible in an Indian payment screenshot "
+        "(either a single receipt OR a full transaction history list from Google Pay, PhonePe, Paytm, BHIM, or a bank app). "
+        "Return ONLY valid JSON with this exact schema: "
+        '{"entries":[{"type":"e" or "i","amount":number,"category":string,"mode":"Digital" or "Cash","date":"YYYY-MM-DD","note":string}]}. '
+        "CRITICAL RULES: "
+        "1) If the image is a transaction history list (multiple rows), extract EVERY individual visible transaction row in top-to-bottom order (up to 40). "
+        "2) SKIP monthly/header summary totals (for example 'December 2026 + Rs.28,016' at the top of Google Pay). Never include summary totals! "
+        "3) type: 'i' (Income) when the amount has a '+' sign, green color, 'Received from', 'Credited', 'Cashback', 'Reward', or 'Refund'. "
+        "   type: 'e' (Expense) when it has NO '+' sign (white/red/black text), '-', 'Paid to', 'Sent', 'Debited', or is a bill/subscription (e.g. PocketFM, Swiggy). "
+        "4) amount: positive numeric value only (strip Rs, commas, +, -). "
+        f"5) category: pick the best match ONLY from this exact list: {', '.join(_SCAN_CATS)}. "
+        "6) mode: 'Digital' for UPI/GPay/PhonePe/Paytm/bank/card, 'Cash' only if clearly a cash receipt. "
+        f"7) date: YYYY-MM-DD (use the year shown in the month header if the row only says '24 December'; if unreadable, use '{today_str}'). "
+        "8) note: concise name/description from the row (e.g. 'MAJJIGA UPENDRA', 'Google Pay rewards', 'PocketFM'). "
+        "9) If there is NO readable payment in the image, return {'error':'Could not find any payments in this screenshot.'}."
     )
 
     payload = json.dumps({
@@ -728,7 +732,7 @@ async def scan_payment_screenshot(request: Request):
         }],
         "generationConfig": {
             "temperature": 0.1,
-            "maxOutputTokens": 260,
+            "maxOutputTokens": 2048,
             "responseMimeType": "application/json",
         },
     }).encode("utf-8")
@@ -745,38 +749,52 @@ async def scan_payment_screenshot(request: Request):
                 method="POST",
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
             )
-            with urllib.request.urlopen(req, timeout=22) as resp:
+            with urllib.request.urlopen(req, timeout=28) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
             raw_txt = "".join(str(pt.get("text") or "") for pt in parts).strip()
             if raw_txt.startswith("```"):
                 raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.S).strip()
             parsed = json.loads(raw_txt)
-            if parsed.get("error"):
+            if isinstance(parsed, dict) and parsed.get("error"):
                 return JSONResponse({"ok": False, "error": str(parsed["error"])[:180]}, status_code=422)
-            amt = float(str(parsed.get("amount") or 0).replace(",", "").strip())
-            if amt <= 0:
-                return JSONResponse({"ok": False, "error": "Could not read a valid payment amount."}, status_code=422)
-            tx_type = "i" if str(parsed.get("type") or "e").strip().lower().startswith("i") else "e"
-            cat = str(parsed.get("category") or "Other").strip()
-            if cat not in _SCAN_CATS:
-                cat = "Other"
-            mode = "Cash" if str(parsed.get("mode") or "Digital").strip().lower() == "cash" else "Digital"
-            dt = str(parsed.get("date") or today_str).strip()
-            if not re.match(r"^\d{4}-\d{2}-\d{2}$", dt):
-                dt = today_str
-            note = str(parsed.get("note") or "UPI Payment").strip()[:120]
-            return {
-                "ok": True,
-                "entry": {
+
+            raw_list = parsed.get("entries") if isinstance(parsed, dict) else (parsed if isinstance(parsed, list) else [])
+            if not raw_list and isinstance(parsed, dict) and parsed.get("amount"):
+                raw_list = [parsed]
+
+            entries = []
+            for item in (raw_list or [])[:40]:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    amt = float(str(item.get("amount") or 0).replace(",", "").replace("₹", "").replace("+", "").replace("-", "").strip())
+                except Exception:
+                    continue
+                if amt <= 0:
+                    continue
+                tx_type = "i" if str(item.get("type") or "e").strip().lower().startswith("i") else "e"
+                cat = str(item.get("category") or "Other").strip()
+                if cat not in _SCAN_CATS:
+                    cat = "Other"
+                mode = "Cash" if str(item.get("mode") or "Digital").strip().lower() == "cash" else "Digital"
+                dt = str(item.get("date") or today_str).strip()
+                if not re.match(r"^\d{4}-\d{2}-\d{2}$", dt):
+                    dt = today_str
+                note = str(item.get("note") or "UPI Payment").strip()[:120]
+                entries.append({
                     "type": tx_type,
                     "amount": round(amt, 2),
                     "category": cat,
                     "mode": mode,
                     "date": dt,
                     "note": note,
-                },
-            }
+                })
+
+            if not entries:
+                return JSONResponse({"ok": False, "error": "Could not read any valid payments from this screenshot."}, status_code=422)
+
+            return {"ok": True, "entries": entries, "entry": entries[0], "count": len(entries)}
         except urllib.error.HTTPError as e:
             last_err = f"Gemini HTTP {e.code}"
             continue
@@ -788,7 +806,6 @@ async def scan_payment_screenshot(request: Request):
         {"ok": False, "error": f"Could not scan screenshot right now ({last_err or 'try again'})."},
         status_code=502,
     )
-
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
