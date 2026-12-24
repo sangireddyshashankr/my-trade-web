@@ -28,7 +28,7 @@ def _norm_phone(raw: str) -> str:
     return digits
 
 def _sb_headers(sb_key: str, extra: dict = None) -> dict:
-    h = {"apikey": sb_key, "User-Agent": "SSR-Trade-Manager/1.0"}
+    h = {"apikey": sb_key, "User-Agent": "TradeZen/1.0"}
     if not sb_key.startswith("sb_"):
         h["Authorization"] = f"Bearer {sb_key}"
     if extra:
@@ -128,7 +128,7 @@ async def save_phone(request: Request):
     user_req = urllib.request.Request(
         f"{sb_url}/auth/v1/user",
         method="GET",
-        headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "SSR-Trade-Manager/1.0"},
+        headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "TradeZen/1.0"},
     )
     try:
         with urllib.request.urlopen(user_req, timeout=15) as resp:
@@ -458,7 +458,7 @@ def public_bill_view(d: str = ""):
     {qr_html}
     {notes_html}
     <div class='caution'>This is a computer-generated invoice and does not require a signature.</div>
-    <div class='brand'>Generated with SSR Trade &amp; Money Manager</div>
+    <div class='brand'>Generated with TradeZen</div>
   </div>
 </body>
 </html>"""
@@ -466,13 +466,13 @@ def public_bill_view(d: str = ""):
 
 
 _SSR_FAQ_SYSTEM = (
-    "You are SSR AI Support for 'SSR Trade & Money Manager' (https://my-trade-web.onrender.com). "
+    "You are TradeZen AI Support for 'TradeZen' (https://my-trade-web.onrender.com). "
     "Understand the user's EXACT problem first and answer with clear, step-by-step logic (never repeat generic pricing info when they report a problem). "
     "Keep answers concise, warm, and beginner-friendly (under 120 words, short numbered steps when troubleshooting). "
     "Facts about the app: "
     "1) Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
     "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 5-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
-    "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their SSR login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
+    "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their TradeZen login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
     "4) Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'This is a computer-generated invoice and does not require a signature.' "
     "5) Password reset: click 'Forgot password?' on the Sign In popup, or use the Password button in the bottom-left sidebar. "
     "6) Never give guaranteed stock/financial tips (always note trading tools are educational). Never reveal API keys, passwords, or backend code. "
@@ -491,7 +491,7 @@ def _ssr_fallback_reply(q: str) -> str:
         return (
             "Sorry about that! If your Rs.399 payment hasn't unlocked Premium yet, try these 3 quick checks: "
             "1) Refresh the page or sign out and sign back in (wait 2-5 minutes for Razorpay to sync). "
-            "2) Make sure the email used on Razorpay matches your SSR login email. "
+            "2) Make sure the email used on Razorpay matches your TradeZen login email. "
             "3) If it still shows locked, switch to the Feedback tab and send your login email + Razorpay Payment ID (starts with pay_) so the owner can activate it right away."
         )
     if any(k in s for k in ("bug", "error", "crash", "broken", "issue", "problem", "glitch")):
@@ -644,7 +644,7 @@ async def list_feedback(request: Request):
     try:
         ureq = urllib.request.Request(
             f"{sb_url}/auth/v1/user",
-            headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "SSR-Trade-Manager/1.0"},
+            headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "TradeZen/1.0"},
         )
         with urllib.request.urlopen(ureq, timeout=10) as uresp:
             u = json.loads(uresp.read().decode("utf-8"))
