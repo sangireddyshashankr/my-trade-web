@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SSR Trade &amp; Money Manager</title>
+<title>TradeZen — Trade, Money &amp; GST Manager</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
 <link rel="icon" type="image/png" href="/static/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -766,8 +767,8 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 <div id="emailGate" class="modal-bg">
   <div class="modal-card ssr-auth-split">
     <div class="ssr-auth-left">
-      <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
-      <h2>SSR Trade &amp; Money<br>Manager</h2>
+      <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
+      <h2>TradeZen</h2>
       <p>Money Tracker is <strong style="color:#34d399">free forever</strong>. Start your <strong style="color:#facc15">5-month free trial</strong> on all Premium tools.</p>
       <svg class="ssr-auth-bars" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect x="0" y="52" width="28" height="38" rx="6" fill="#60a5fa"/>
@@ -828,7 +829,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 <!-- Set New Password Modal (for Forgot Password links & Google users) -->
 <div id="resetPwdModal" class="modal-bg">
   <div class="modal-card" style="max-width:420px">
-    <img src="/static/logo.png" alt="SSR Logo" class="gate-logo" onerror="this.style.display='none'">
+    <img src="/static/logo.png" alt="TradeZen Logo" class="gate-logo" onerror="this.style.display='none'">
     <h2 style="margin:0 0 6px;font-size:20px;font-weight:800">Set New Password</h2>
     <p class="mu" style="margin:0 0 14px">Choose a password (min 8 characters) so you can sign in anytime with your email or phone number + password.</p>
     <form id="resetPwdForm">
@@ -887,10 +888,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   <!-- Modern Left Sidebar -->
   <aside class="ssr-sidebar" id="ssrSidebar">
     <a class="brand" href="#top">
-      <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
+      <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
       <div>
-        <div class="brand-title">SSR Trade</div>
-        <div class="brand-sub">Money &amp; GST Suite</div>
+        <div class="brand-title">TradeZen</div>
+        <div class="brand-sub">Trade, Money &amp; GST</div>
       </div>
     </a>
     <nav id="sideNav">
@@ -940,9 +941,9 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <div style="display:flex;align-items:center;gap:10px">
           <button type="button" class="mob-menu-btn" id="mobMenuBtn" aria-label="Open menu">&#9776;</button>
           <a class="brand mob-brand" href="#top">
-            <img src="/static/logo.png" alt="SSR Logo" onerror="this.style.display='none'">
+            <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
             <div>
-              <div class="brand-title" style="font-size:15px">SSR Trade &amp; Money</div>
+              <div class="brand-title" style="font-size:15px">TradeZen</div>
             </div>
           </a>
         </div>
@@ -1432,7 +1433,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <button type="button" class="link-btn" data-pol="refund" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Refund Policy</button>
       <button type="button" class="link-btn" data-pol="contact" style="background:none;border:0;color:var(--ac);cursor:pointer;font:600 12.5px/1 inherit;padding:2px 4px">Contact Us</button>
     </div>
-    <span><strong>SSR Trade &amp; Money Manager</strong> · Educational market analytics, personal finance &amp; GST billing.</span>
+    <span><strong>TradeZen</strong> · Educational market analytics, personal finance &amp; GST billing.</span>
     <span>Market backtests are not investment advice. Customer data is stored securely in Supabase.</span>
   </div>
 </footer>
@@ -2913,7 +2914,7 @@ function openInvoicePreview(inv){
       '</div>'+
     '</div>'+
     (inv.notes?'<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569"><b>Notes:</b> '+esc(inv.notes)+'</div>':'')+
-    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">This is a computer-generated invoice and does not require a signature.<br>Generated with SSR Trade &amp; Money Manager</div>';
+    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">This is a computer-generated invoice and does not require a signature.<br>Generated with TradeZen</div>';
 
   $("invModal").style.display = "flex";
 }
@@ -3152,7 +3153,7 @@ $("exportFormatted").onclick=function(){
   var title=m||"All Entries";
   var email=localStorage.getItem(EMAIL_KEY)||"";
   var doc='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">'
-    +'<title>SSR Money Report - '+esc(title)+'</title>'
+    +'<title>TradeZen Money Report - '+esc(title)+'</title>'
     +'<style>'
     +'*{box-sizing:border-box}body{margin:0;padding:24px 12px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#0f172a}'
     +'.wrap{max-width:740px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.08)}'
@@ -3177,7 +3178,7 @@ $("exportFormatted").onclick=function(){
     +'.ftr{background:#f8fafc;border-top:1px solid #e2e8f0;padding:14px 24px;text-align:center;font-size:12px;color:#64748b}'
     +'@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;border:0}.print-btn{display:none}}'
     +'</style></head><body><div class="wrap">'
-    +'<div class="hdr"><div><div class="eyebrow">SSR Trade &amp; Money Manager</div><h1>Monthly Money Report</h1><div class="sub">'+esc(title)+' &bull; '+rows.length+' entries'+(email?' &bull; '+esc(email):'')+'</div></div><button class="print-btn" onclick="window.print()">Print / Save PDF</button></div>'
+    +'<div class="hdr"><div><div class="eyebrow">TradeZen</div><h1>Monthly Money Report</h1><div class="sub">'+esc(title)+' &bull; '+rows.length+' entries'+(email?' &bull; '+esc(email):'')+'</div></div><button class="print-btn" onclick="window.print()">Print / Save PDF</button></div>'
     +'<div class="sec"><div class="kpis">'
     +'<div class="kpi"><div class="lbl">Income</div><div class="val" style="color:#059669">'+fmt(inc)+'</div></div>'
     +'<div class="kpi"><div class="lbl">Expenses</div><div class="val" style="color:#dc2626">'+fmt(exp)+'</div></div>'
@@ -3190,7 +3191,7 @@ $("exportFormatted").onclick=function(){
     +'</tbody></table></div>'
     +'<div class="sec" style="padding-top:0"><h2>Spending by Category</h2><table><thead><tr><th>Category</th><th>Share</th><th class="r">%</th><th class="r">Amount</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'
     +'<div class="sec" style="padding-top:0"><h2>All Entries ('+rows.length+')</h2><table><thead><tr><th>Date</th><th>Type</th><th>Mode</th><th>Category</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>'+txRows+'</tbody></table></div>'
-    +'<div class="ftr">Generated by SSR Trade &amp; Money Manager &bull; '+new Date().toLocaleDateString("en-IN")+'</div>'
+    +'<div class="ftr">Generated by TradeZen &bull; '+new Date().toLocaleDateString("en-IN")+'</div>'
     +'</div></body></html>';
   var blob=new Blob([doc],{type:"text/html;charset=utf-8;"});
   var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ssr-money-report-"+(m||"all")+".html"; a.click();
@@ -3250,7 +3251,7 @@ $("go").onclick=function(){
   var POLICIES = {
     privacy: {
       title: "Privacy Policy",
-      body: "<p><strong>SSR Trade &amp; Money Manager</strong> respects your privacy.</p>"
+      body: "<p><strong>TradeZen</strong> respects your privacy.</p>"
         + "<p><strong>Data we collect:</strong> Your email address (for Google or email magic-link login) and the money entries, business profile, items catalog, and invoices you choose to save inside the app.</p>"
         + "<p><strong>What we never ask for:</strong> We never ask for your bank password, UPI PIN, ATM PIN, or card details inside the app. Payments are processed securely through Razorpay.</p>"
         + "<p><strong>How we use your data:</strong> Only to sync your account across devices, generate GST invoices, and send your monthly expenditure report email. We never sell or rent your data to third parties.</p>"
@@ -3258,7 +3259,7 @@ $("go").onclick=function(){
     },
     terms: {
       title: "Terms & Conditions",
-      body: "<p>By using <strong>SSR Trade &amp; Money Manager</strong>, you agree to the following terms:</p>"
+      body: "<p>By using <strong>TradeZen</strong>, you agree to the following terms:</p>"
         + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
         + "<p><strong>Trial &amp; subscription:</strong> New users receive a 5-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while Intraday Suggestions, Position Calculator, Business GST Billing, and Monthly Reports require Premium at <strong>&#8377;399 / year</strong> (early-member offer, regular &#8377;799/year).</p>"
         + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
@@ -3272,7 +3273,7 @@ $("go").onclick=function(){
     contact: {
       title: "Contact Us",
       body: "<p>Need help with your account, billing activation, or feedback?</p>"
-        + "<p><strong>Service:</strong> SSR Trade &amp; Money Manager<br>"
+        + "<p><strong>Service:</strong> TradeZen<br>"
         + "<strong>Operated by:</strong> Sangireddy Shashank Reddy<br>"
         + "<strong>Email:</strong> sangireddyshashankr@gmail.com<br>"
         + "<strong>Location:</strong> India<br>"
@@ -3486,11 +3487,11 @@ $("go").onclick=function(){
 </div>
 
 <button type="button" class="ssr-ai-fab" id="ssrAiFab" aria-label="Open AI Support">
-  <span class="ssr-ai-dot"></span> Ask SSR AI
+  <span class="ssr-ai-dot"></span> Ask TradeZen AI
 </button>
-<div class="ssr-ai-panel" id="ssrAiPanel" role="dialog" aria-label="SSR AI Support">
+<div class="ssr-ai-panel" id="ssrAiPanel" role="dialog" aria-label="TradeZen AI Support">
   <div class="ssr-ai-head">
-    <div><b>SSR AI Support</b><small>Instant help &amp; live feedback</small></div>
+    <div><b>TradeZen AI Support</b><small>Instant help &amp; live feedback</small></div>
     <button type="button" class="ssr-ai-x" id="ssrAiClose" title="Close">−</button>
   </div>
   <div class="ssr-ai-tabs">
@@ -4315,7 +4316,7 @@ $("go").onclick=function(){
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(148, 163, 184);
-    doc.text("Generated with SSR Trade & Money Manager", pw / 2, fy + 18, { align: "center" });
+    doc.text("Generated with TradeZen", pw / 2, fy + 18, { align: "center" });
 
     var safeNo = String(inv.invNo || "Invoice").replace(/[^a-zA-Z0-9_-]/g, "_");
     return { blob: doc.output("blob"), filename: safeNo + ".pdf" };
