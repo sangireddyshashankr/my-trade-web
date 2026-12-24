@@ -3486,6 +3486,67 @@ $("go").onclick=function(){
   </div>
 </div>
 
+<button type="button" class="ssr-ai-fab" id="ssrAiFab" aria-label="Open AI Support">
+  <span class="ssr-ai-dot"></span> Ask SSR AI
+</button>
+<div class="ssr-ai-panel" id="ssrAiPanel" role="dialog" aria-label="SSR AI Support">
+  <div class="ssr-ai-head">
+    <div><b>SSR AI Support</b><small>Instant help &amp; live feedback</small></div>
+    <button type="button" class="ssr-ai-x" id="ssrAiClose" title="Close">−</button>
+  </div>
+  <div class="ssr-ai-tabs">
+    <button type="button" class="ssr-ai-tab active" data-aitab="chat">AI Chat</button>
+    <button type="button" class="ssr-ai-tab" data-aitab="fb">Feedback</button>
+    <button type="button" class="ssr-ai-tab hide" id="ssrAiInboxTab" data-aitab="inbox">Owner Inbox</button>
+  </div>
+  <div class="ssr-ai-pane active" id="aipane-chat">
+    <div class="ssr-ai-msgs" id="ssrAiMsgs">
+      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>₹399 Premium</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
+    </div>
+    <div class="ssr-ai-quick">
+      <button type="button" class="ssr-ai-q" data-aiq="How do I send a bill on WhatsApp?">WhatsApp PDF</button>
+      <button type="button" class="ssr-ai-q" data-aiq="How to import PhonePe PDF?">PhonePe Import</button>
+      <button type="button" class="ssr-ai-q" data-aiq="What is included in ₹399 Premium?">₹399 Premium</button>
+      <button type="button" class="ssr-ai-q" data-aiq="How does Cash vs Digital work?">Cash vs Digital</button>
+    </div>
+    <div class="ssr-ai-inrow">
+      <input id="ssrAiInput" type="text" placeholder="Ask a question..." maxlength="500">
+      <button type="button" class="btn sm" id="ssrAiSend">Send</button>
+    </div>
+  </div>
+  <div class="ssr-ai-pane" id="aipane-fb">
+    <div class="ssr-ai-fb">
+      <div>
+        <label>How's your experience?</label>
+        <div class="ssr-ai-stars" id="ssrAiStars">
+          <button type="button" class="ssr-ai-star on" data-st="1">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="2">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="3">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="4">★</button>
+          <button type="button" class="ssr-ai-star on" data-st="5">★</button>
+        </div>
+      </div>
+      <div>
+        <label>Topic</label>
+        <select id="ssrFbCat">
+          <option>Suggestion / Idea</option>
+          <option>Bug / Issue</option>
+          <option>Billing / Payment Help</option>
+          <option>Compliment</option>
+        </select>
+      </div>
+      <div>
+        <label>Message (sent to owner)</label>
+        <textarea id="ssrFbMsg" placeholder="Tell us what's working well or what we should fix..." maxlength="1000"></textarea>
+      </div>
+      <button type="button" class="btn ok" id="ssrFbSend">Send Live Feedback</button>
+    </div>
+  </div>
+  <div class="ssr-ai-pane" id="aipane-inbox">
+    <div class="ssr-ai-inbox" id="ssrAiInboxList"><div class="mu">Loading feedback...</div></div>
+  </div>
+</div>
+
 <script>
 (function(){
   var CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
@@ -4557,6 +4618,7 @@ $("go").onclick=function(){
 
 // === SSR AI Support & Live Feedback Widget ===
 (function(){
+  function initSsrAiWidget(){
   var OWNER_EMAIL_UI = "sangireddyshashankr@gmail.com";
   var fbRating = 5;
 
@@ -4707,69 +4769,11 @@ $("go").onclick=function(){
   };
 
   syncOwnerTab();
+  }
+  if(document.readyState === "loading"){ document.addEventListener("DOMContentLoaded", initSsrAiWidget); } else { initSsrAiWidget(); }
 })();
 </script>
 
 
-<button type="button" class="ssr-ai-fab" id="ssrAiFab" aria-label="Open AI Support">
-  <span class="ssr-ai-dot"></span> Ask SSR AI
-</button>
-<div class="ssr-ai-panel" id="ssrAiPanel" role="dialog" aria-label="SSR AI Support">
-  <div class="ssr-ai-head">
-    <div><b>SSR AI Support</b><small>Instant help &amp; live feedback</small></div>
-    <button type="button" class="ssr-ai-x" id="ssrAiClose" title="Close">−</button>
-  </div>
-  <div class="ssr-ai-tabs">
-    <button type="button" class="ssr-ai-tab active" data-aitab="chat">AI Chat</button>
-    <button type="button" class="ssr-ai-tab" data-aitab="fb">Feedback</button>
-    <button type="button" class="ssr-ai-tab hide" id="ssrAiInboxTab" data-aitab="inbox">Owner Inbox</button>
-  </div>
-  <div class="ssr-ai-pane active" id="aipane-chat">
-    <div class="ssr-ai-msgs" id="ssrAiMsgs">
-      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>₹399 Premium</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
-    </div>
-    <div class="ssr-ai-quick">
-      <button type="button" class="ssr-ai-q" data-aiq="How do I send a bill on WhatsApp?">WhatsApp PDF</button>
-      <button type="button" class="ssr-ai-q" data-aiq="How to import PhonePe PDF?">PhonePe Import</button>
-      <button type="button" class="ssr-ai-q" data-aiq="What is included in ₹399 Premium?">₹399 Premium</button>
-      <button type="button" class="ssr-ai-q" data-aiq="How does Cash vs Digital work?">Cash vs Digital</button>
-    </div>
-    <div class="ssr-ai-inrow">
-      <input id="ssrAiInput" type="text" placeholder="Ask a question..." maxlength="500">
-      <button type="button" class="btn sm" id="ssrAiSend">Send</button>
-    </div>
-  </div>
-  <div class="ssr-ai-pane" id="aipane-fb">
-    <div class="ssr-ai-fb">
-      <div>
-        <label>How's your experience?</label>
-        <div class="ssr-ai-stars" id="ssrAiStars">
-          <button type="button" class="ssr-ai-star on" data-st="1">★</button>
-          <button type="button" class="ssr-ai-star on" data-st="2">★</button>
-          <button type="button" class="ssr-ai-star on" data-st="3">★</button>
-          <button type="button" class="ssr-ai-star on" data-st="4">★</button>
-          <button type="button" class="ssr-ai-star on" data-st="5">★</button>
-        </div>
-      </div>
-      <div>
-        <label>Topic</label>
-        <select id="ssrFbCat">
-          <option>Suggestion / Idea</option>
-          <option>Bug / Issue</option>
-          <option>Billing / Payment Help</option>
-          <option>Compliment</option>
-        </select>
-      </div>
-      <div>
-        <label>Message (sent to owner)</label>
-        <textarea id="ssrFbMsg" placeholder="Tell us what's working well or what we should fix..." maxlength="1000"></textarea>
-      </div>
-      <button type="button" class="btn ok" id="ssrFbSend">Send Live Feedback</button>
-    </div>
-  </div>
-  <div class="ssr-ai-pane" id="aipane-inbox">
-    <div class="ssr-ai-inbox" id="ssrAiInboxList"><div class="mu">Loading feedback...</div></div>
-  </div>
-</div>
 </body>
 </html>
