@@ -1,11 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TradeZen — Trade, Money &amp; GST Manager</title>
-<link rel="icon" type="image/png" href="/static/logo.png">
-<link rel="icon" type="image/png" href="/static/logo.png">
+<link rel="icon" type="image/png" href="/static/logo.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -767,7 +767,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 <div id="emailGate" class="modal-bg">
   <div class="modal-card ssr-auth-split">
     <div class="ssr-auth-left">
-      <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
+      <img src="/static/logo.png?v=2" alt="TradeZen Logo" onerror="this.style.display='none'">
       <h2>TradeZen</h2>
       <p>Money Tracker is <strong style="color:#34d399">free forever</strong>. Start your <strong style="color:#facc15">5-month free trial</strong> on all Premium tools.</p>
       <svg class="ssr-auth-bars" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -829,7 +829,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 <!-- Set New Password Modal (for Forgot Password links & Google users) -->
 <div id="resetPwdModal" class="modal-bg">
   <div class="modal-card" style="max-width:420px">
-    <img src="/static/logo.png" alt="TradeZen Logo" class="gate-logo" onerror="this.style.display='none'">
+    <img src="/static/logo.png?v=2" alt="TradeZen Logo" class="gate-logo" onerror="this.style.display='none'">
     <h2 style="margin:0 0 6px;font-size:20px;font-weight:800">Set New Password</h2>
     <p class="mu" style="margin:0 0 14px">Choose a password (min 8 characters) so you can sign in anytime with your email or phone number + password.</p>
     <form id="resetPwdForm">
@@ -888,7 +888,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   <!-- Modern Left Sidebar -->
   <aside class="ssr-sidebar" id="ssrSidebar">
     <a class="brand" href="#top">
-      <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
+      <img src="/static/logo.png?v=2" alt="TradeZen Logo" onerror="this.style.display='none'">
       <div>
         <div class="brand-title">TradeZen</div>
         <div class="brand-sub">Trade, Money &amp; GST</div>
@@ -941,7 +941,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <div style="display:flex;align-items:center;gap:10px">
           <button type="button" class="mob-menu-btn" id="mobMenuBtn" aria-label="Open menu">&#9776;</button>
           <a class="brand mob-brand" href="#top">
-            <img src="/static/logo.png" alt="TradeZen Logo" onerror="this.style.display='none'">
+            <img src="/static/logo.png?v=2" alt="TradeZen Logo" onerror="this.style.display='none'">
             <div>
               <div class="brand-title" style="font-size:15px">TradeZen</div>
             </div>
@@ -1335,7 +1335,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           </div>
           <div id="bizEditForm">
           <div class="logo-uploader">
-            <img id="bizLogoPreview" src="/static/logo.png" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
+            <img id="bizLogoPreview" src="/static/logo.png?v=2" alt="Business Logo" class="biz-logo-preview" onerror="this.style.display='none'">
             <div style="flex:1;min-width:200px">
               <label for="bizLogoFile">Upload Customer Business Logo (PNG / JPG)</label>
               <input id="bizLogoFile" type="file" accept="image/*">
@@ -2313,7 +2313,7 @@ function updateBizQrPreview(){
 }
 function updateBizLogoPreview(){
   var img = $("bizLogoPreview");
-  img.src = biz.logoUrl || "/static/logo.png";
+  img.src = biz.logoUrl || "/static/logo.png?v=2";
   img.style.display = "block";
 }
 function saveCatalog(){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); }catch(e){} }
@@ -2835,7 +2835,7 @@ function buildInvoiceObj(){
 }
 
 function openInvoicePreview(inv){
-  var logoSrc = (inv.biz && inv.biz.logoUrl) ? inv.biz.logoUrl : "/static/logo.png";
+  var logoSrc = (inv.biz && inv.biz.logoUrl) ? inv.biz.logoUrl : "/static/logo.png?v=2";
   var rawList = inv.items;
   if(typeof rawList === "string"){
     try { rawList = JSON.parse(rawList); } catch(e){ rawList = []; }
