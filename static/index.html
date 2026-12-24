@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4683,7 +4682,7 @@ $("go").onclick=function(){
       var res = await fetch("/api/feedback", { headers: { "Authorization": "Bearer " + token } });
       var data = await res.json();
       if(!res.ok || !data.ok){
-        box.innerHTML = '<div class="mu">Could not load feedback yet. Make sure the client_feedback table is created in Supabase.</div>';
+        box.innerHTML = '<div class="mu">Inbox error (' + res.status + '): ' + esc(data.error || "Check Supabase client_feedback table") + '</div>';
         return;
       }
       var list = data.items || [];
@@ -4754,12 +4753,14 @@ $("go").onclick=function(){
           user_email: localStorage.getItem(EMAIL_KEY) || "anonymous"
         })
       });
-      var data = await res.json();
+      var rawText = await res.text();
+      var data = {};
+      try { data = JSON.parse(rawText); } catch(e){}
       if(res.ok && data.ok){
         $("ssrFbMsg").value = "";
         toast("Thanks! Your feedback was sent to the owner.");
       } else {
-        toast("Could not save feedback yet. Please try again soon.");
+        toast("Feedback error (" + res.status + "): " + (data.error || "Check app.py deploy & Supabase SQL"));
       }
     } catch(e){
       toast("Network error sending feedback.");
