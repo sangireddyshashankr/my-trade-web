@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4265,36 +4266,15 @@ $("go").onclick=function(){
     var list = Array.isArray(rawItems) ? rawItems : [];
 
     var shopAddr = ((inv.biz && inv.biz.addr) || (biz && biz.addr) || "").trim();
+    var pm = String(inv.payMethod || "UPI / QR Code").trim();
+    var isUpi = /^upi\b|qr\s*code/i.test(pm);
+    var upiId = ((inv.biz && inv.biz.upiId) || (biz && biz.upiId) || "").trim();
+
     var lines = [];
     lines.push("Hello " + (inv.customer || "Customer") + ", here is *your bill from " + shopName + "*.");
     lines.push("*" + shopName + "*");
-    if(shopAddr) lines.push(shopAddr);
     if(shopGstin) lines.push("GSTIN: " + shopGstin);
     if(shopPhone) lines.push("Phone: " + shopPhone);
-    lines.push("------------------");
-    lines.push("Bill No: *" + (inv.invNo || "-") + "*");
-    lines.push("Date: " + (inv.date || today()));
-    lines.push("Customer: " + (inv.customer || "Walk-in Customer"));
-    lines.push("------------------");
-    list.forEach(function(it){
-      var nm = it.desc || it.name || "Item";
-      var q = Number(it.qty != null ? it.qty : 1) || 0;
-      var r = Number(it.rate != null ? it.rate : 0) || 0;
-      lines.push(nm + " x" + q + " = ₹" + (q * r).toFixed(2));
-    });
-    lines.push("------------------");
-    if(Number(inv.gstPct) > 0){
-      lines.push("Subtotal: ₹" + Number(inv.sub || 0).toFixed(2));
-      lines.push("GST (" + inv.gstPct + "%): ₹" + Number(inv.tax || 0).toFixed(2));
-    }
-    lines.push("*Grand Total: ₹" + Number(inv.grand || 0).toFixed(2) + "*");
-    var pm = String(inv.payMethod || "UPI / QR Code").trim();
-    lines.push("Payment: " + pm);
-    var isUpi = /^upi\b|qr\s*code/i.test(pm);
-    var upiId = ((inv.biz && inv.biz.upiId) || (biz && biz.upiId) || "").trim();
-    if(isUpi && upiId && String(inv.status || "").toLowerCase() !== "paid"){
-      lines.push("UPI ID: " + upiId);
-    }
     if(inv.notes) lines.push("\n" + inv.notes);
     lines.push("\n_Note: This is a computer-generated invoice and does not require a signature._");
     var caption = lines.join("\n");
