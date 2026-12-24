@@ -27,6 +27,14 @@ def _norm_phone(raw: str) -> str:
         digits = digits[-10:]
     return digits
 
+def _sb_headers(sb_key: str, extra: dict = None) -> dict:
+    h = {"apikey": sb_key, "User-Agent": "SSR-Trade-Manager/1.0"}
+    if not sb_key.startswith("sb_"):
+        h["Authorization"] = f"Bearer {sb_key}"
+    if extra:
+        h.update(extra)
+    return h
+
 def _sb_env():
     sb_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
@@ -120,7 +128,7 @@ async def save_phone(request: Request):
     user_req = urllib.request.Request(
         f"{sb_url}/auth/v1/user",
         method="GET",
-        headers={"apikey": sb_key, "Authorization": f"Bearer {token}"},
+        headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "SSR-Trade-Manager/1.0"},
     )
     try:
         with urllib.request.urlopen(user_req, timeout=15) as resp:
@@ -179,7 +187,7 @@ async def login_with_phone(request: Request):
     lookup_req = urllib.request.Request(
         f"{sb_url}/rest/v1/user_emails?{q}",
         method="GET",
-        headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"},
+        headers=_sb_headers(sb_key),
     )
     try:
         with urllib.request.urlopen(lookup_req, timeout=15) as resp:
@@ -263,6 +271,13 @@ async def razorpay_webhook(request: Request):
         with urllib.request.urlopen(req, timeout=15) as resp:
             if resp.status not in (200, 201, 204):
                 return JSONResponse({"ok": False, "error": f"Supabase HTTP {resp.status}"}, status_code=500)
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", errors="ignore")[:180]
+        except Exception:
+            pass
+        return JSONResponse({"ok": False, "error": f"Supabase {e.code}: {detail or e.reason}"}, status_code=500)
     except Exception as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
@@ -561,17 +576,19 @@ async def submit_feedback(request: Request):
         f"{sb_url}/rest/v1/client_feedback",
         data=row,
         method="POST",
-        headers={
-            "apikey": sb_key,
-            "Authorization": f"Bearer {sb_key}",
-            "Content-Type": "application/json",
-            "Prefer": "return=minimal",
-        },
+        headers=_sb_headers(sb_key, {"Content-Type": "application/json", "Prefer": "return=minimal"}),
     )
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             if resp.status not in (200, 201, 204):
                 return JSONResponse({"ok": False, "error": f"Supabase HTTP {resp.status}"}, status_code=500)
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", errors="ignore")[:180]
+        except Exception:
+            pass
+        return JSONResponse({"ok": False, "error": f"Supabase {e.code}: {detail or e.reason}"}, status_code=500)
     except urllib.error.HTTPError as e:
         detail = ""
         try:
@@ -595,7 +612,7 @@ async def list_feedback(request: Request):
     try:
         ureq = urllib.request.Request(
             f"{sb_url}/auth/v1/user",
-            headers={"apikey": sb_key, "Authorization": f"Bearer {token}"},
+            headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "SSR-Trade-Manager/1.0"},
         )
         with urllib.request.urlopen(ureq, timeout=10) as uresp:
             u = json.loads(uresp.read().decode("utf-8"))
@@ -607,12 +624,19 @@ async def list_feedback(request: Request):
 
     req = urllib.request.Request(
         f"{sb_url}/rest/v1/client_feedback?select=id,created_at,user_email,category,rating,page,message,resolved&order=created_at.desc&limit=50",
-        headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"},
+        headers=_sb_headers(sb_key),
     )
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             items = json.loads(resp.read().decode("utf-8"))
         return {"ok": True, "items": items}
+    except urllib.error.HTTPError as e:
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", errors="ignore")[:180]
+        except Exception:
+            pass
+        return JSONResponse({"ok": False, "error": f"Supabase {e.code}: {detail or e.reason}"}, status_code=500)
     except Exception as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
