@@ -672,6 +672,124 @@ async def list_feedback(request: Request):
     except Exception as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
+_SCAN_CATS = [
+    "Food", "Transport", "Bills", "Business", "Shopping",
+    "Health", "Entertainment", "Salary", "Sales / Invoice", "Trading P/L", "Other"
+]
+
+@app.post("/api/scan-payment")
+async def scan_payment_screenshot(request: Request):
+    """Extracts Money Tracker entry fields from a payment screenshot using Gemini Vision (never stores image)."""
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        return JSONResponse(
+            {"ok": False, "error": "GEMINI_API_KEY is not configured in Render yet."},
+            status_code=503,
+        )
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+
+    img_b64 = str(body.get("image_b64") or "").strip()
+    mime_type = str(body.get("mime_type") or "image/jpeg").strip().lower()
+    if "," in img_b64 and img_b64.startswith("data:"):
+        hdr, img_b64 = img_b64.split(",", 1)
+        m = re.match(r"data:(image/[a-zA-Z0-9.+-]+);base64", hdr)
+        if m:
+            mime_type = m.group(1).lower()
+    if not mime_type.startswith("image/"):
+        return JSONResponse({"ok": False, "error": "Please upload a valid image screenshot."}, status_code=400)
+    if not img_b64 or len(img_b64) > 8_500_000:
+        return JSONResponse({"ok": False, "error": "Screenshot is empty or too large (max ~6 MB)."}, status_code=400)
+
+    today_str = datetime.date.today().isoformat()
+    prompt = (
+        "You extract ONE transaction from an Indian payment screenshot "
+        "(PhonePe, GPay, Paytm, BHIM, bank transfer, or receipt photo) for a Money Tracker app. "
+        "Return ONLY valid JSON with these exact keys: "
+        '{"type":"e" or "i","amount":number,"category":string,"mode":"Digital" or "Cash","date":"YYYY-MM-DD","note":string}. '
+        "Rules: "
+        "- type: 'e' for Expense (Paid to, Sent, Debited, Bill paid), 'i' for Income (Received from, Credited, Refund). "
+        "- amount: positive numeric value only (no Rs, comma, or symbol). "
+        f"- category: pick the best match ONLY from this exact list: {', '.join(_SCAN_CATS)}. "
+        "- mode: 'Digital' for UPI/PhonePe/GPay/Paytm/bank/card, 'Cash' only if clearly a cash receipt. "
+        f"- date: YYYY-MM-DD from the screenshot (if year missing, infer nearest; if unreadable, use '{today_str}'). "
+        "- note: concise 2-6 word summary like 'Swiggy (PhonePe)' or 'Received from Ramesh (UPI)'. "
+        "If this image is NOT a payment/receipt or has no readable amount, return {'error':'Could not find a payment amount in this screenshot.'}."
+    )
+
+    payload = json.dumps({
+        "contents": [{
+            "parts": [
+                {"text": prompt},
+                {"inlineData": {"mimeType": mime_type, "data": img_b64}},
+            ]
+        }],
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 260,
+            "responseMimeType": "application/json",
+        },
+    }).encode("utf-8")
+
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+    last_err = ""
+    for model_name in models_to_try:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+            )
+            with urllib.request.urlopen(req, timeout=22) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
+            raw_txt = "".join(str(pt.get("text") or "") for pt in parts).strip()
+            if raw_txt.startswith("```"):
+                raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.S).strip()
+            parsed = json.loads(raw_txt)
+            if parsed.get("error"):
+                return JSONResponse({"ok": False, "error": str(parsed["error"])[:180]}, status_code=422)
+            amt = float(str(parsed.get("amount") or 0).replace(",", "").strip())
+            if amt <= 0:
+                return JSONResponse({"ok": False, "error": "Could not read a valid payment amount."}, status_code=422)
+            tx_type = "i" if str(parsed.get("type") or "e").strip().lower().startswith("i") else "e"
+            cat = str(parsed.get("category") or "Other").strip()
+            if cat not in _SCAN_CATS:
+                cat = "Other"
+            mode = "Cash" if str(parsed.get("mode") or "Digital").strip().lower() == "cash" else "Digital"
+            dt = str(parsed.get("date") or today_str).strip()
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", dt):
+                dt = today_str
+            note = str(parsed.get("note") or "UPI Payment").strip()[:120]
+            return {
+                "ok": True,
+                "entry": {
+                    "type": tx_type,
+                    "amount": round(amt, 2),
+                    "category": cat,
+                    "mode": mode,
+                    "date": dt,
+                    "note": note,
+                },
+            }
+        except urllib.error.HTTPError as e:
+            last_err = f"Gemini HTTP {e.code}"
+            continue
+        except Exception as e:
+            last_err = str(e)[:120]
+            continue
+
+    return JSONResponse(
+        {"ok": False, "error": f"Could not scan screenshot right now ({last_err or 'try again'})."},
+        status_code=502,
+    )
+
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.head("/")
