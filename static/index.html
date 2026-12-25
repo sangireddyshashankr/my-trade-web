@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1042,14 +1043,14 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <div class="tz-pack-name">TradeZen Trader</div>
         <div class="tz-pack-sub">For active market learners &amp; traders</div>
         <div class="tz-pack-price"><span class="amt">&#8377;149</span><span class="per">/ year</span></div>
-        <div class="tz-pack-tax">+ applicable tax &amp; GST</div>
+        <div class="tz-pack-tax">Flat yearly price</div>
         <ul class="tz-pack-list">
           <li><span class="ok">&#10003;</span><span>Everything in <strong>Free</strong></span></li>
           <li><span class="ok">&#10003;</span><span>Intraday Nifty Suggestions</span></li>
           <li><span class="ok">&#10003;</span><span>Position &amp; Stop-Loss Calculator</span></li>
           <li><span class="ok">&#10003;</span><span>Historical Backtests &amp; Risk Ratios</span></li>
         </ul>
-        <a id="premPayTrader" class="tz-pack-btn emerald" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Choose Trader</a>
+        <a id="premPayTrader" class="tz-pack-btn emerald" href="https://rzp.io/rzp/Qx4T7dTE" target="_blank" rel="noopener">Choose Trader</a>
       </div>
 
       <!-- Pack 3: Business -->
@@ -1057,14 +1058,14 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <div class="tz-pack-name">TradeZen Business</div>
         <div class="tz-pack-sub">For shops, clinics &amp; small businesses</div>
         <div class="tz-pack-price"><span class="amt">&#8377;299</span><span class="per">/ year</span></div>
-        <div class="tz-pack-tax">+ applicable GST</div>
+        <div class="tz-pack-tax">Flat yearly price</div>
         <ul class="tz-pack-list">
           <li><span class="ok">&#10003;</span><span>Everything in <strong>Free</strong></span></li>
           <li><span class="ok">&#10003;</span><span>GST &amp; Cash Billing + Custom Design</span></li>
           <li><span class="ok">&#10003;</span><span>WhatsApp PDF Links &amp; Thermal Print</span></li>
           <li><span class="ok">&#10003;</span><span>Stock, Catalog AI Scan &amp; Z-Report</span></li>
         </ul>
-        <a id="premPayBusiness" class="tz-pack-btn emerald" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Choose Business</a>
+        <a id="premPayBusiness" class="tz-pack-btn emerald" href="https://rzp.io/rzp/WakD6Ew" target="_blank" rel="noopener">Choose Business</a>
       </div>
 
       <!-- Pack 4: Pro (All-in-One) -->
@@ -1073,14 +1074,14 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <div class="tz-pack-name">TradeZen Pro</div>
         <div class="tz-pack-sub">All-in-one bundle with AI tools</div>
         <div class="tz-pack-price"><span class="amt">&#8377;399</span><span class="per">/ year</span></div>
-        <div class="tz-pack-tax">+ applicable GST</div>
+        <div class="tz-pack-tax">Flat yearly price</div>
         <ul class="tz-pack-list">
           <li><span class="ok">&#10003;</span><span>Everything in <strong>Trader + Business</strong></span></li>
           <li><span class="ok">&#10003;</span><span>Automated Monthly Email Reports</span></li>
           <li><span class="ok">&#10003;</span><span>AI Spending Coach &amp; Priority Support</span></li>
           <li><span class="ok">&#10003;</span><span>Full Cloud Sync across devices</span></li>
         </ul>
-        <a id="premPayLink" class="tz-pack-btn primary" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Get TradeZen Pro</a>
+        <a id="premPayLink" class="tz-pack-btn primary" href="https://rzp.io/rzp/ynigHx9f" target="_blank" rel="noopener">Get TradeZen Pro</a>
       </div>
     </div>
 
@@ -1926,9 +1927,9 @@ var TRIAL_KEY = "ssr_trial_started_at";
 var TRIAL_DAYS = 90; // 3 months free use
 
 // Fixed ₹399 Razorpay Payment Page
-var UPGRADE_URL = "https://rzp.io/rzp/pgJ12x6";
-var PLAN_LINKS = { trader: "https://rzp.io/rzp/pgJ12x6", business: "https://rzp.io/rzp/pgJ12x6", pro: "https://rzp.io/rzp/pgJ12x6" };
-var YEARLY_FEE_LABEL = "₹399 / year + GST";
+var UPGRADE_URL = "https://rzp.io/rzp/ynigHx9f";
+var PLAN_LINKS = { trader: "https://rzp.io/rzp/Qx4T7dTE", business: "https://rzp.io/rzp/WakD6Ew", pro: "https://rzp.io/rzp/ynigHx9f" };
+var YEARLY_FEE_LABEL = "₹399 / year";
 
 var sb = null;
 try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
@@ -2028,12 +2029,12 @@ function computeTrial(){
 
 function buildPaywallHTML(featureName, reqPack){
   var packName = reqPack === "trader" ? "TradeZen Trader" : (reqPack === "business" ? "TradeZen Business" : "TradeZen Pro");
-  var packPrice = reqPack === "trader" ? "&#8377;149 / yr + tax &amp; GST" : (reqPack === "business" ? "&#8377;299 / yr + GST" : "&#8377;399 / yr + GST");
+  var packPrice = reqPack === "trader" ? "&#8377;149 / year" : (reqPack === "business" ? "&#8377;299 / year" : "&#8377;399 / year");
   return '<span class="badge wn">3-Month Free Trial Ended</span>'+
     '<h2>Unlock '+esc(featureName)+'</h2>'+
     '<p>Money Tracker remains free forever. Choose <strong>'+packName+'</strong> or bundle everything inside <strong>TradeZen Pro</strong>.</p>'+
     '<div class="plan-grid" style="max-width:360px">'+
-      '<div class="plan-box featured" style="text-align:center"><div class="badge wn">Recommended Pack</div><div style="margin-top:8px;font-weight:800;font-size:17px">'+packName+'</div><div class="plan-price" style="display:block;margin:6px 0">'+packPrice+'</div><div class="mu" style="font-size:12px">Or get all Trader + Business + Report tools in TradeZen Pro (&#8377;399/yr + GST)</div></div>'+
+      '<div class="plan-box featured" style="text-align:center"><div class="badge wn">Recommended Pack</div><div style="margin-top:8px;font-weight:800;font-size:17px">'+packName+'</div><div class="plan-price" style="display:block;margin:6px 0">'+packPrice+'</div><div class="mu" style="font-size:12px">Or get all Trader + Business + Report tools in TradeZen Pro (&#8377;399/year)</div></div>'+
     '</div>'+
     '<div class="btn-row" style="justify-content:center">'+
       '<button type="button" class="btn" onclick="openPremiumModal()">View All Packs &amp; Upgrade</button>'+
@@ -3863,7 +3864,7 @@ $("go").onclick=function(){
       title: "Terms & Conditions",
       body: "<p>By using <strong>TradeZen</strong>, you agree to the following terms:</p>"
         + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
-        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 3-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while paid packs are <strong>TradeZen Trader (&#8377;149/yr + tax &amp; GST)</strong>, <strong>TradeZen Business (&#8377;299/yr + GST)</strong>, and <strong>TradeZen Pro (&#8377;399/yr + GST)</strong>.</p>"
+        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 3-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while paid packs are <strong>TradeZen Trader (&#8377;149/year)</strong>, <strong>TradeZen Business (&#8377;299/year)</strong>, and <strong>TradeZen Pro (&#8377;399/year)</strong>.</p>"
         + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
     },
     refund: {
