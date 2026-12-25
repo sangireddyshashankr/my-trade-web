@@ -971,3 +971,117 @@ def health():
 @app.get("/")
 def home():
     return FileResponse("static/index.html")
+
+
+@app.post("/api/scan-catalog")
+async def scan_catalog_image(request: Request):
+    """Extracts products/services, prices, and GST% from a menu, rate card, or price-list photo using Gemini Vision (never stores image)."""
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        return JSONResponse(
+            {"ok": False, "error": "GEMINI_API_KEY is not configured in Render yet."},
+            status_code=503,
+        )
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+
+    img_b64 = str(body.get("image_b64") or "").strip()
+    mime_type = str(body.get("mime_type") or "image/jpeg").strip().lower()
+    if "," in img_b64 and img_b64.startswith("data:"):
+        hdr, img_b64 = img_b64.split(",", 1)
+        m = re.match(r"data:(image/[a-zA-Z0-9.+-]+);base64", hdr)
+        if m:
+            mime_type = m.group(1).lower()
+    if not mime_type.startswith("image/"):
+        return JSONResponse({"ok": False, "error": "Please upload a valid image photo."}, status_code=400)
+    if not img_b64 or len(img_b64) > 8_500_000:
+        return JSONResponse({"ok": False, "error": "Image is empty or too large (max ~6 MB)."}, status_code=400)
+
+    prompt = (
+        "You extract ALL product or service items and their prices visible in an Indian shop rate card, "
+        "menu, printed price list, lab test list, purchase bill, or handwritten notebook photo. "
+        "Return ONLY valid JSON with this exact schema: "
+        '{"items":[{"name":string,"price":number,"gst":number}]}. '
+        "RULES: "
+        "1) Extract EVERY readable item row (up to 60 items). "
+        "2) name: clean, concise item or service name (include size/unit if shown, e.g. 'Rice 5kg', 'CBC Test'). "
+        "3) price: positive numeric unit price only (strip Rs, ₹, commas, '/-'). "
+        "4) gst: GST percentage if shown on the image (pick from 0, 5, 12, 18, 28); if not shown, use 0. "
+        "5) Skip phone numbers, invoice totals, headers, addresses, or dates. "
+        '6) If NO items/prices are readable, return {"error":"Could not find any items or prices in this photo."}.'
+    )
+
+    payload = json.dumps({
+        "contents": [{
+            "parts": [
+                {"text": prompt},
+                {"inlineData": {"mimeType": mime_type, "data": img_b64}},
+            ]
+        }],
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 2048,
+            "responseMimeType": "application/json",
+        },
+    }).encode("utf-8")
+
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+    last_err = ""
+    for model_name in models_to_try:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=35) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            txt = (
+                raw.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+            ).strip()
+            if txt.startswith("```"):
+                txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt, flags=re.S).strip()
+            data = json.loads(txt)
+            if isinstance(data, dict) and data.get("error"):
+                return JSONResponse({"ok": False, "error": str(data["error"])}, status_code=422)
+            raw_items = data.get("items") if isinstance(data, dict) else []
+            if not isinstance(raw_items, list) or not raw_items:
+                return JSONResponse({"ok": False, "error": "Could not find any items in this photo."}, status_code=422)
+            cleaned = []
+            allowed_gst = {0, 5, 12, 18, 28}
+            for it in raw_items[:60]:
+                if not isinstance(it, dict):
+                    continue
+                nm = str(it.get("name") or "").strip()[:120]
+                if not nm:
+                    continue
+                try:
+                    pr = round(float(it.get("price") or 0), 2)
+                except Exception:
+                    pr = 0.0
+                if pr < 0:
+                    continue
+                try:
+                    g = int(round(float(it.get("gst") or 0)))
+                except Exception:
+                    g = 0
+                if g not in allowed_gst:
+                    g = 0
+                cleaned.append({"name": nm, "price": pr, "gst": g})
+            if not cleaned:
+                return JSONResponse({"ok": False, "error": "No valid items found in this photo."}, status_code=422)
+            return JSONResponse({"ok": True, "items": cleaned, "model": model_name})
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8", errors="ignore")[:300]
+            last_err = f"{model_name} HTTP {he.code}: {err_body}"
+        except Exception as e:
+            last_err = f"{model_name}: {str(e)[:200]}"
+    return JSONResponse({"ok": False, "error": "AI scan failed. Please try again. " + last_err[:160]}, status_code=502)
