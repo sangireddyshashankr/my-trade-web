@@ -16,7 +16,12 @@ TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","I
            "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TATAMOTORS","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE"]
 ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "sangireddyshashankr@gmail.com"
-MIN_AMOUNT_PAISE = 39900  # ₹399.00
+MIN_AMOUNT_PAISE = 14900  # ₹149.00 (TradeZen Trader minimum)
+PLAN_AMOUNTS_PAISE = {
+    "pro": 39900,       # ₹399/yr + GST
+    "business": 29900,  # ₹299/yr + GST
+    "trader": 14900,    # ₹149/yr + tax & GST
+}
 app, _cache = FastAPI(), {}
 
 def _norm_phone(raw: str) -> str:
@@ -268,8 +273,52 @@ async def razorpay_webhook(request: Request):
     if email == OWNER_EMAIL:
         return {"ok": True, "owner": True}
 
-    paid_until = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=365)).isoformat()
-    row = json.dumps({"email": email, "plan": "pro", "paid_until": paid_until}).encode("utf-8")
+    notes = pay.get("notes") if isinstance(pay.get("notes"), dict) else {}
+    hint = " ".join([
+        str(notes.get("plan") or ""),
+        str(notes.get("pack") or ""),
+        str(pay.get("description") or ""),
+    ]).lower()
+    if "pro" in hint or "bundle" in hint or "all" in hint:
+        new_plan = "pro"
+    elif "business" in hint or "billing" in hint or "shop" in hint:
+        new_plan = "business"
+    elif "trader" in hint or "trade" in hint or "market" in hint:
+        new_plan = "trader"
+    elif amount >= PLAN_AMOUNTS_PAISE["pro"]:
+        new_plan = "pro"
+    elif amount >= PLAN_AMOUNTS_PAISE["business"]:
+        new_plan = "business"
+    else:
+        new_plan = "trader"
+
+    # Protect existing active plan: never downgrade pro, and merge trader + business into pro
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    try:
+        q_url = f"{sb_url}/rest/v1/user_emails?email=eq.{urllib.parse.quote(email)}&select=plan,paid_until&limit=1"
+        q_req = urllib.request.Request(q_url, headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"})
+        with urllib.request.urlopen(q_req, timeout=10) as q_resp:
+            rows = json.loads(q_resp.read().decode("utf-8") or "[]")
+            if rows:
+                prev_plan = str(rows[0].get("plan") or "").lower()
+                prev_until = rows[0].get("paid_until")
+                prev_active = True
+                if prev_until:
+                    try:
+                        prev_dt = datetime.datetime.fromisoformat(str(prev_until).replace("Z", "+00:00"))
+                        prev_active = prev_dt > now_utc
+                    except Exception:
+                        prev_active = False
+                if prev_active:
+                    if prev_plan == "pro":
+                        new_plan = "pro"
+                    elif {prev_plan, new_plan} == {"trader", "business"}:
+                        new_plan = "pro"
+    except Exception:
+        pass
+
+    paid_until = (now_utc + datetime.timedelta(days=365)).isoformat()
+    row = json.dumps({"email": email, "plan": new_plan, "paid_until": paid_until}).encode("utf-8")
     req = urllib.request.Request(
         f"{sb_url}/rest/v1/user_emails?on_conflict=email",
         data=row,
@@ -295,7 +344,7 @@ async def razorpay_webhook(request: Request):
     except Exception as e:
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
-    return {"ok": True, "upgraded": email, "paid_until": paid_until}
+    return {"ok": True, "upgraded": email, "plan": new_plan, "paid_until": paid_until}
 
 
 @app.get("/bill")
@@ -485,7 +534,7 @@ _SSR_FAQ_SYSTEM = (
     "Keep answers concise, warm, and beginner-friendly (under 120 words, short numbered steps when troubleshooting). "
     "Facts about the app: "
     "1) Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
-    "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 5-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
+    "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 3-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
     "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their TradeZen login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
     "4) Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'This is a computer-generated invoice and does not require a signature.' "
     "5) Password reset: click 'Forgot password?' on the Sign In popup, or use the Password button in the bottom-left sidebar. "
@@ -526,7 +575,7 @@ def _ssr_fallback_reply(q: str) -> str:
     if any(k in s for k in ("399", "premium", "trial", "price", "plan", "pay", "upgrade", "razorpay")):
         return (
             "Money Tracker is free forever. The 4 Premium tools (Intraday Suggestions, Calculator, GST Billing, and Monthly Report) "
-            "have a 5-month free trial, followed by Rs.399/year via Razorpay (UPI & Netbanking)."
+            "have a 3-month free trial, followed by Rs.399/year via Razorpay (UPI & Netbanking)."
         )
     if any(k in s for k in ("cash", "digital", "balance", "mode")):
         return (
@@ -543,7 +592,7 @@ def _ssr_fallback_reply(q: str) -> str:
             "These tools do not guarantee profit and are not financial advice — always size trades carefully."
         )
     return (
-        "Thanks for reaching out! I can help with Money Tracker, PhonePe PDF imports, GST Billing, WhatsApp bills, or the Rs.399/year Premium plan. "
+        "Thanks for reaching out! I can help with Money Tracker, PhonePe PDF imports, GST Billing, WhatsApp bills, or the TradeZen packs (Free ₹0, Trader ₹149/yr + GST, Business ₹299/yr + GST, Pro ₹399/yr + GST). "
         "For bugs or direct help from the owner, please switch to the Feedback tab and send a quick note."
     )
 
@@ -1085,3 +1134,120 @@ async def scan_catalog_image(request: Request):
         except Exception as e:
             last_err = f"{model_name}: {str(e)[:200]}"
     return JSONResponse({"ok": False, "error": "AI scan failed. Please try again. " + last_err[:160]}, status_code=502)
+
+
+# ---- Public Legal, Support & Account Deletion Pages (Required for Google Play & Razorpay) ----
+def _render_policy_page(title: str, body_html: str):
+    from fastapi.responses import HTMLResponse
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title} — TradeZen</title>
+<style>
+  body{{margin:0;background:#070d19;color:#e2e8f0;font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.65;padding:32px 16px}}
+  .wrap{{max-width:740px;margin:0 auto;background:#0f172a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:32px 26px;box-shadow:0 20px 50px rgba(0,0,0,.45)}}
+  .brand{{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#38bdf8;text-decoration:none;margin-bottom:14px}}
+  h1{{margin:0 0 14px;font-size:26px;color:#f8fafc;letter-spacing:-.02em}}
+  h2{{margin:22px 0 8px;font-size:16px;color:#38bdf8}}
+  p,li{{color:#cbd5e1;font-size:14.5px}}
+  ul{{padding-left:20px}}
+  .links{{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px;padding-top:18px;border-top:1px solid rgba(148,163,184,.18);font-size:13px}}
+  .links a{{color:#94a3b8;text-decoration:none}}
+  .links a:hover{{color:#38bdf8}}
+  .btn{{display:inline-block;margin-top:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="brand" href="/">← Back to TradeZen</a>
+    <h1>{title}</h1>
+    {body_html}
+    <div class="links">
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms &amp; Conditions</a>
+      <a href="/refund">Refund Policy</a>
+      <a href="/contact">Contact Us</a>
+      <a href="/delete-account">Delete Account</a>
+    </div>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(html)
+
+@app.get("/privacy")
+def page_privacy():
+    return _render_policy_page(
+        "Privacy Policy",
+        "<p><strong>TradeZen</strong> respects your privacy. This policy explains what data we collect and how we protect it.</p>"
+        "<h2>Data we collect</h2>"
+        "<p>Your email address (for Google or email login) and the money entries, business profile, items catalog, and invoices you choose to save inside the app.</p>"
+        "<h2>What we never ask for</h2>"
+        "<p>We never ask for your bank password, UPI PIN, ATM PIN, or card details inside TradeZen. Payments are processed securely through Razorpay (and Google Play Billing where applicable).</p>"
+        "<h2>How we use your data</h2>"
+        "<p>Only to sync your account across devices, generate GST/cash invoices, and send optional monthly expenditure report emails. We never sell or rent your data to third parties.</p>"
+        "<h2>Images &amp; AI features</h2>"
+        "<p>Payment screenshots and rate-card photos scanned with TradeZen AI are processed transiently to extract text and are not permanently stored.</p>"
+        "<h2>Account &amp; data deletion</h2>"
+        "<p>You can request permanent deletion of your account and all saved data anytime via our <a href='/delete-account' style='color:#38bdf8'>Account Deletion page</a> or by emailing <strong>sangireddyshashankr@gmail.com</strong>.</p>"
+    )
+
+@app.get("/terms")
+def page_terms():
+    return _render_policy_page(
+        "Terms &amp; Conditions",
+        "<p>By using <strong>TradeZen</strong>, you agree to the following terms:</p>"
+        "<h2>Educational use only</h2>"
+        "<p>Intraday stock scan outputs and historical backtests are strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
+        "<h2>Free trial &amp; product packs</h2>"
+        "<p>New users receive a <strong>3-month free trial (90 days)</strong> of all features. Afterwards, <strong>TradeZen Free (Money Tracker)</strong> remains ₹0 forever, while paid annual packs are available as:</p>"
+        "<ul>"
+        "<li><strong>TradeZen Trader:</strong> ₹149 / year (+ applicable taxes &amp; GST)</li>"
+        "<li><strong>TradeZen Business:</strong> ₹299 / year (+ applicable GST)</li>"
+        "<li><strong>TradeZen Pro (All-in-One):</strong> ₹399 / year (+ applicable GST)</li>"
+        "</ul>"
+        "<h2>Fair use</h2>"
+        "<p>Users are responsible for verifying GST rates, taxes, and invoice details before sharing bills with customers.</p>"
+    )
+
+@app.get("/refund")
+def page_refund():
+    return _render_policy_page(
+        "Refund &amp; Cancellation Policy",
+        "<p>Because every new user receives a full <strong>3-month free trial (90 days)</strong> before paying, we encourage testing all features thoroughly before upgrading.</p>"
+        "<h2>Duplicate or failed payments</h2>"
+        "<p>If money is deducted twice or a payment fails to activate your plan, email <strong>sangireddyshashankr@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days to your original payment method.</p>"
+        "<h2>Cancellation</h2>"
+        "<p>Annual TradeZen packs do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
+    )
+
+@app.get("/contact")
+def page_contact():
+    return _render_policy_page(
+        "Contact Us",
+        "<p>Need help with your account, plan activation, billing, or feedback?</p>"
+        "<ul>"
+        "<li><strong>Service:</strong> TradeZen</li>"
+        "<li><strong>Operated by:</strong> Sangireddy Shashank Reddy</li>"
+        "<li><strong>Email:</strong> <a href='mailto:sangireddyshashankr@gmail.com' style='color:#38bdf8'>sangireddyshashankr@gmail.com</a></li>"
+        "<li><strong>Location:</strong> India</li>"
+        "<li><strong>Response time:</strong> Usually within 24–48 hours</li>"
+        "</ul>"
+        "<a class='btn' href='mailto:sangireddyshashankr@gmail.com?subject=TradeZen%20Support'>Email Support</a>"
+    )
+
+@app.get("/delete-account")
+def page_delete_account():
+    return _render_policy_page(
+        "Delete Your TradeZen Account &amp; Data",
+        "<p>We make it easy to permanently delete your <strong>TradeZen</strong> account and all associated data.</p>"
+        "<h2>How to request deletion</h2>"
+        "<ul>"
+        "<li>Send an email from your registered TradeZen email address to <strong>sangireddyshashankr@gmail.com</strong> with the subject <em>Delete My TradeZen Account</em>.</li>"
+        "<li>We verify ownership and permanently remove your profile, money entries, business profile, items catalog, invoices, and synced state within <strong>7 days</strong>.</li>"
+        "</ul>"
+        "<h2>What gets deleted</h2>"
+        "<p>All saved app records linked to your email address are deleted from our database. Payment transaction records required by law/tax regulations may be retained by the payment processor (Razorpay).</p>"
+        "<a class='btn' href='mailto:sangireddyshashankr@gmail.com?subject=Delete%20My%20TradeZen%20Account'>Request Account Deletion</a>"
+    )
