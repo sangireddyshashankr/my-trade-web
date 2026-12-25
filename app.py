@@ -1,4 +1,3 @@
-
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
@@ -69,15 +68,28 @@ def backtest(d, rr):
         rs.append(r - 0.05)                                 # ~0.05R for brokerage/slippage
     return rs
 
-def scan(rr):
-    key = ("scan", rr)
+def _parse_extra_tickers(raw_tickers: str):
+    out = []
+    for tok in re.split(r"[\s,;]+", str(raw_tickers or "").upper()):
+        tok = re.sub(r"\.NS$", "", tok.strip())
+        if tok and re.match(r"^[A-Z0-9&\-]{1,20}$", tok) and tok not in TICKERS and tok not in out:
+            out.append(tok)
+        if len(out) >= 15:
+            break
+    return out
+
+def scan(rr, extra_tickers=None):
+    extras = tuple(sorted(extra_tickers or []))
+    all_tickers = list(TICKERS) + list(extras)
+    key = ("scan", rr, extras)
     if key in _cache and time.time() - _cache[key][0] < CACHE_SEC: return _cache[key][1]
-    syms = [t + ".NS" for t in TICKERS]
+    syms = [t + ".NS" for t in all_tickers]
     raw = yf.download(syms, period="60d", interval="15m", group_by="ticker", progress=False, threads=True)
     out = []
-    for t in TICKERS:
+    for t in all_tickers:
         try:
-            d = indicators(raw[t + ".NS"].dropna())
+            df_t = raw[t + ".NS"].dropna() if len(syms) > 1 else raw.dropna()
+            d = indicators(df_t)
         except Exception:
             continue
         rs = backtest(d, rr)
@@ -90,10 +102,11 @@ def scan(rr):
     return out
 
 @app.get("/api/suggest")
-def suggest(capital: float = 50000, risk_pct: float = 1.0, rr: float = 2.0, max_daily_loss: float = 1500):
+def suggest(capital: float = 50000, risk_pct: float = 1.0, rr: float = 2.0, max_daily_loss: float = 1500, tickers: str = ""):
     budget = min(capital * risk_pct / 100, max_daily_loss)
+    extras = _parse_extra_tickers(tickers)
     res = []
-    for s in scan(rr):
+    for s in scan(rr, extras):
         if s["expectancy_r"] <= 0: continue          # only strategies with a positive historical edge
         risk = ATR_MULT * s["atr"]
         qty = min(math.floor(budget / risk), math.floor(capital / s["entry"]))
