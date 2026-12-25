@@ -832,6 +832,91 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   }
 </style>
 
+
+<style id="tzPackPricingStyles">
+  #premiumModal .tz-prem-shell{
+    max-width:960px;width:96vw;text-align:center;
+    padding:26px 22px 20px;border-radius:22px;
+    background:radial-gradient(circle at top right,rgba(56,189,248,.12),transparent 42%),
+               radial-gradient(circle at bottom left,rgba(16,185,129,.10),transparent 40%),
+               var(--card,#0f172a);
+    border:1px solid rgba(148,163,184,.25);
+    box-shadow:0 28px 70px rgba(0,0,0,.55);
+    max-height:92vh;overflow-y:auto;
+  }
+  .tz-prem-kicker{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+    font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;
+    background:rgba(250,204,21,.14);color:#facc15;border:1px solid rgba(250,204,21,.35);
+  }
+  .tz-pack-grid{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
+    margin:18px 0 14px;text-align:left;
+  }
+  @media (max-width:860px){
+    .tz-pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:520px){
+    .tz-pack-grid{grid-template-columns:1fr}
+  }
+  .tz-pack-card{
+    position:relative;display:flex;flex-direction:column;
+    padding:18px 15px 15px;border-radius:16px;
+    background:rgba(15,23,42,.65);
+    border:1px solid rgba(148,163,184,.22);
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  }
+  [data-theme="light"] .tz-pack-card{
+    background:rgba(248,250,252,.92);border-color:rgba(15,23,42,.12);
+  }
+  .tz-pack-card:hover{transform:translateY(-3px);border-color:rgba(56,189,248,.55)}
+  .tz-pack-card.best{
+    background:linear-gradient(165deg,rgba(14,165,233,.18),rgba(37,99,235,.12) 55%,rgba(15,23,42,.88));
+    border:1.5px solid #38bdf8;
+    box-shadow:0 12px 34px rgba(14,165,233,.22);
+  }
+  [data-theme="light"] .tz-pack-card.best{
+    background:linear-gradient(165deg,rgba(14,165,233,.12),rgba(255,255,255,.96));
+  }
+  .tz-pack-badge{
+    position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+    white-space:nowrap;padding:3px 10px;border-radius:999px;
+    font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    background:linear-gradient(90deg,#0ea5e9,#2563eb);color:#fff;
+    box-shadow:0 4px 12px rgba(37,99,235,.35);
+  }
+  .tz-pack-name{font-size:15px;font-weight:800;margin:2px 0 2px;letter-spacing:-.01em}
+  .tz-pack-sub{font-size:11.5px;color:var(--mut);margin:0 0 10px;min-height:28px}
+  .tz-pack-price{display:flex;align-items:baseline;gap:4px;margin:2px 0 2px}
+  .tz-pack-price .amt{font-size:28px;font-weight:900;letter-spacing:-.03em;color:var(--txt,#f8fafc)}
+  .tz-pack-card.best .tz-pack-price .amt{color:#38bdf8}
+  .tz-pack-price .per{font-size:12px;font-weight:600;color:var(--mut)}
+  .tz-pack-tax{font-size:10.5px;color:var(--mut);margin-bottom:12px;min-height:14px}
+  .tz-pack-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:7px;font-size:12px;flex:1}
+  .tz-pack-list li{display:flex;align-items:flex-start;gap:7px;line-height:1.35}
+  .tz-pack-list li .ok{color:#34d399;font-weight:900;flex-shrink:0}
+  .tz-pack-btn{
+    display:inline-flex;align-items:center;justify-content:center;width:100%;
+    padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:800;
+    text-decoration:none;cursor:pointer;border:1px solid rgba(148,163,184,.3);
+    background:rgba(148,163,184,.1);color:var(--txt,#f8fafc);transition:.15s;
+  }
+  .tz-pack-btn:hover{filter:brightness(1.08)}
+  .tz-pack-btn.primary{
+    border:0;color:#fff;
+    background:linear-gradient(135deg,#0ea5e9,#2563eb);
+    box-shadow:0 8px 20px rgba(37,99,235,.32);
+  }
+  .tz-pack-btn.emerald{
+    border:0;color:#052e22;
+    background:linear-gradient(135deg,#34d399,#10b981);
+  }
+  .tz-trust-row{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;
+    font-size:11.5px;color:var(--mut);margin:10px 0 4px;
+  }
+  .tz-trust-row span{display:inline-flex;align-items:center;gap:5px}
+</style>
 </head>
 <body>
 
@@ -841,7 +926,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     <div class="ssr-auth-left">
       <img src="data:image/webp;base64,UklGRoYOAABXRUJQVlA4IHoOAABwPgCdASqgAKAAPmEuk0akIqGhJdcbAIAMCWIA1uHpPC/zPmn1p/GeODnN6A8xLk7/j/bt77v1v9x/5Z9gD9TP9l/TfW09U3mA/mv+E/YT3vPxA90X9+9QD+nf6LrEvQA/Yf0yP22+Eb9tP2w+BL9g//ZnGv+G7Vv7X+OPn344vL3tNyqOnvFV9tvxv5Lfml7UPhj8c/6D1C/xX+S/4n8qOJnmc9QL3O+k/6n+5/ud/jPllmfd8/9V7gH6ef7T81ua8oBf0P+xf8//D+u5/s/6L8u/bp+ef5L/y/6D4Cv5p/Vf+D/gPbA9gv7g+yx+1jKnAbu1n7bWdstBHm6uVkDtqa5UNz9rEsZ7QhLqZ6q9TmeFeW/w2FCDAGm3IHEX2T6vGUvba8H/FUsWyf3IXUp1oYkxDQ+hH68MIhRLvxa4XJ19bIOY+xx8Bb1J6KspMFtpZ8NMIfua+ts97uZpZV6+j7KVLb49r/Ztr53Tij+HIuvZ8ZwPuwvjF6xTTDjP+1iBVtGl13DpLH8c3C020W66iBaW1vgY+2EWuulMXyjxv2SP+dWos0isyJjf3QZ/HTo40TQUUDjHqFJb7drib9WGStcPvYTBLyh8alzeWiE88ddIYuWhOg+fBLJPnmUoz5fEu2JSq7hp3SjaBJlkFQ1sh535i6OSUDd2s5AAAP7+R4AAD18HK+GBhtleiFMniNdI7Nhu+iRtFoBciDeTzAh4qcC4Oe89+bYY/+HeRrl5MEtdQqcb791j/yrFI4xdoo5OsMXNWAhdmpptoTbIcnOr6PKZwLmidjyLJXnWjbAL0MBjK4r+sSq55bKFcz6ZxTovHW7n/f1o1qcyFTlzERANqRrSX/RVbT77IiWgUWRQIUsd4igYUGwafyKwKdo+FqfCM6eRcEbMcwF51Kv2lo2HyvUjYIHRZW5n86xZ9ei6/PmrLHy9wmAmBeQAe1uQLNBgpDUuvB/C1kr+UZ8Kk2tCG22KfgUK8K8bdfGwba0iaiBL/AFY55i4edhIPBPW1SbM7yVSCcHgoTkYc/npKCEMwz5+Mt3wwYxRSKueuZWAT5eLDpwnCrmQMk9h00rH87pKeZ6j+7iZmud/yroNygPRfDrVuwco1kYqV0ayd8lu9dR/FQbUtjZKk+AhpOKLOq6DpMNqbS3+UZqTUsLFcLgVRuZA7Uf0fmbyiZNna0Sop2oI2i/eTmbiMIgwtQWdSxuILqEuv8B9KbV6xSw0Pi4D/fFwh0ObUJtkQPHIqzcB1Ii200YZ1f6sr0A3nIOaosQ/jy47kw9qqMeGwK+7eEALmAL+kF45batM4MFIFE1QEB7HZzgeJshDqQrjkTnhEEJNWZbq/AWp/1Md5wewNllX6iH6mIfL7uHZL8WRkV5O1BqO5/G7l1a4v0c+2JPUOmmUAk8lL1EYl/UvrL1bTsESkSlXz/t0FSAgk2yAIivk04cxdd8vc9AxXseCZAnL8WwcLeHW9KpRUi+VLUEQHZA89RjBDhlfX35EzFjJFeE1XY3n/4xNaYyhku4rWk1nn+R5WlE3ntC5LU/GcMNohWfnGJbq0xYf4XJDR2Pl12Wu+UQ/nEf5isNoV8HHkY0Qypkhqx5pAXLteceEixn1bKwUWz0W/xNyxGimy5Qd2kzWQiFyF5i83EtWncVCFAs3LUgjHGZqAQtRl5q815cItV0bqis6OfFIHPYAH6EKBtOhSck/MuNpbINinVs+mHEwbsgQ/+sotdVcF8uhuUQr45rzC88oqv0Oqp759DNC4sl4/Qz6VVnHUz/H4yKqvWeHqUQ31gLGcAWzvhJRmWn5pZxU+aCKgobFF6d4y9yVdGjhcycXmtAM/G/9P0qZtuPTYzIvyMFmjcETEijL03jpNML/7I49WAJfMdyaJA1hDWxkdQtsRDlF+c4UG54HidbQgqO5UIGv7LyIdZlC2zeTV6Etwue2eTyagv+8A3DVik/svdvIcEUMDMwi5eM78InFQ5z2fH7IFXjlaKnOyHJbfM3er4/b//mAJhClx0Nd/w1Vw9BUASNduUtU2ps42/ntZT7sHyk8bOvAlaAfO8wkaqGYKcW8IegTRQ8nFYjiqyU+E06AcYLOajjigtL4Zcc/51KIePF6MGFgrL7dO+Ef/BX1TyS8TE690lrxYC0sMGG/FyJTgXnxAarLBlyi/M3s+HoBHN/YXdiNiwukvapg3jetR/eupUKqc+9Gsqr/GkeiEnDQUfIh4j2fYHrWMhYlfsni64Y0O2+e1jVrgoGcrN4jglR7L6Oqstd3v4VdBeCwxBKlBUu7hPX3bjUuIzBlSUPb1+c1ZO6O2pOppeXVw2GB2GCel6IvTvs/2aJqVEelZzz3lDr55dOBGuqBunCTfGCU8XHkhtoELZaNNzTsNBRnYpBgcI+2xy/19BcRMW/YyTVvhTzc7E8/PI5yiImzzCidnT+2ASym4K8zyi7DgfTBaubb8s51kKGyzInvyB0wzJh24LOEoVxTW4evAeyXqSSt4bbCv4WFn416teQ2AQksqkgMme7nSriLls4NFaaE45sWHmAWhWIaqCcKJ8oFYDJkwksRZ0Rp8d6qy+dOZu+8ADbw7zpPqrsh9q88AOQGGilFyTkhFhPhRuqlrbtrdtJ2nipIbLfHJ4Tlvdz71C2nyHDcNhIlNw85Z38KJ7YBMxs+a67c4YAOUmTxr9TB58WzjeEM81F7l/uYKTQIJTz7M+PssZbDi8GUhwaEmCqwK95nc79LDaNbMDipX45ONDQ3bVBJesAU9EZhWVqxdma53mfNKw5Vr2MRd9qTAZLLq46ixRvmL3AM/0hlEk+52DTMu2ojqYJHXCH6J5iBC5eRgnm3ecVS8V84BJMVWpjiCflIu79O/KGSrnyjKkfzvZvWu1H95vJyqtT/ragxzcnuTrEwB+kkZp8IxahGDhQElokzTfscnSj8hmtDxFyDeaopVO2Wyk6KAd8fNQJDOuxwqQyjoEz1hba/honaQwbimMnFFRkAbqlWsj3UXKm4Ce2eUf3LBRCX8b0Eeb6H4MuVH8RNjy0kD1Yf0v2zs3TLFWGO5HnFYPn2c83uVhZJuzXP0DdKvF0gi52B8R/FYWBrviGk8Jz3Ik6sPW5maMZqHqKGdfwrW3fn1ybxQTxh9JLZyMV7b/leXRq4+6yNN9HNOQDfeCHD5kLHKWZ1bLhI2Ei1D7tzAk6ABlKixl/Yo4kM2lvb3sIHNY6//qvZog6pLWgC2N2moxu3tGivtZl0b9wDQOOcH9mslOoH51ADBBKs15H1gPwZTh+cdav1Qh3Cd/TS2CNgpE1ocPkwR44bpa4e5GVbf7HP/1aPg6dJQ/YzQNFEk05xRRj2N/1fvX8gjrZZDERN1Ou1jj2ossEK+HTmwR2ZB3TXZkLlnnf4u85Q9wg3Jh1SF0h+ORqWAstSDdUxh9Nmz/kq1u0rdjf6BKMR+Zlr/8JijTEStYrPwImBevnMdg32r8+JWasvw51D/91drBoVVD/81G2H7BuXEHQh9kPs1xPKQ+fMTJ+2dMpfvPsfx1Y6+vqUx0Kff8m/Lt3El5fkOEsIWS/g1iMYqgKDyXmaXTCoUEIv3a9/B/nozPRE9vfiaEpz7wM6+pwAgs0/ksxCslTt2KNpcb0UfjoOAXsmtBakhViUnAsOZq1GvQyZvPc5o3XDzad2lG2UgrdtBgWmWNkFwT55ZiggkjxhzgEV3Blgz7W9AvvRzjwBlMvuaAD/Q/dC2UGP81Df9M5/88uY/fDnuzdPqvthZQNuGdGBEl3BMWsU7WcxrI+ko+imEW8S8Ekhi/ExY9IvRMHBb5nMhG1QoO/hxJcEU9tsr5hpkZEGpTCn8HQ9BbC5RoFN+oJDUI7izlQlvbx+ssCkbhxi1mPxBafqOR3SVRZkPlOIoLcwXfme3OF5KsHmKKf77DlJdzxfQLegCMGXj/VB6oFDk3zwQ3x0ZhdQbxcy/9RJx3PlggQyGOi8yYfsd/+tYnzPWH7Ik0DK+t5K2T5JdUnSfCBBCt+XW/ao5xd0WQQpq7qC9PlrA5Lh17eyi7BEbNwtpaqLnPAmOgpp/JBY3xkclifDjnwktpoD4TE9H/evKYBfsWJ02BWw8ePY+2rbTJ3Yhdqa73PLXoxWULecnlia9D35QZcRMtYobYfMuO7IiasirEZTs9y/zmeCf0X5dT4Kr2F+PZwtoC4JyJHNMEYPf+8T4jvCOtAWKDrH/WV1tSHC7fY0T3X0s7R4I236p7i/58UlPeW9KM2iMTJnd/kSmXClbP/gEIlOZbaHYfHxO0/ysKP5Qi1hGRm0ong/O8tOZPOHIl4DB3buh0Nhf4f3+Gfo1/aKJUekV5xh0sBGBpBBOheQZJ8a8SMdn7RQAkFQJOKKGzBY9y2RIC8/0SfnEd5IsCCQOGlkq9fTrCP46RxGIB9rqiVA+RUbST/+1dMIc0HRfTl6+FTKItRzNrvD8zG/TJzAncN3SIjNJvuV6tVMGZf671mj3gIwBuypNhEaQQyj2y61/+DXy9NwqhXe+SuaxwJtQy19YEVP4L0PPqYYXR3wl7/DRULVOvXAJUI0Ub7x2ohQnLhnLCwMJ97WLM0DMv80T2AMwxq1mmk4ToUfmQxLnCdCSCI0E7a1SeT3JNamudT+gDKdoyac0RFt+tlwk0Dx++buOA2c6Ddz/NeT2KoO7+5zCeTvuubdr0FBRCbWQYNcHf/QFLPq+2B6Kk07p61s11BtJdy6jVH+ybJGG2PEvCH+cI69UMHSlcnoC5UdEh2GbFDcMIpn8P+GkT8RJXKlr2p8vMXhYK3P3MIulY2bX2VL4KR6ZPIDtltL9s0RMggVCfV4UhWxXwI8F2AhnUA7nwV4my1mQqhyWHx4WA3g5aadL0HfDKwACHyNWGSU10KynCrNNdwZ9I2pOK/lmoBOKnSdAQ34gE2tjeQqfL+vPCTOYEZ4b+FoAAAAAAAA" alt="TradeZen Logo" onerror="this.style.display='none'">
       <h2>TradeZen</h2>
-      <p>Money Tracker is <strong style="color:#34d399">free forever</strong>. Start your <strong style="color:#facc15">5-month free trial</strong> on all Premium tools.</p>
+      <p>Money Tracker is <strong style="color:#34d399">free forever</strong>. Start your <strong style="color:#facc15">3-month free trial</strong> on all Premium tools.</p>
       <svg class="ssr-auth-bars" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect x="0" y="52" width="28" height="38" rx="6" fill="#60a5fa"/>
         <rect x="44" y="34" width="28" height="56" rx="6" fill="#f472b6"/>
@@ -928,28 +1013,85 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   </div>
 </div>
 
-<!-- Upgrade to Premium Modal -->
+<!-- Upgrade to Premium Modal (4 Product Packs) -->
 <div id="premiumModal" class="modal-bg">
-  <div class="modal-card" style="max-width:420px;text-align:center">
-    <span class="badge wn">Limited Offer &middot; 50% OFF</span>
-    <h2 style="margin:10px 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em">Become a Premium Member</h2>
-    <div style="display:flex;align-items:baseline;justify-content:center;gap:10px;margin:10px 0 2px">
-      <span style="font-size:20px;font-weight:600;color:var(--mut);text-decoration:line-through">&#8377;799</span>
-      <span style="font-size:34px;font-weight:800;color:var(--ac)">&#8377;399</span>
-      <span class="mu" style="font-size:14px;font-weight:600">/ year</span>
+  <div class="modal-card tz-prem-shell">
+    <span class="tz-prem-kicker">3-Month Free Trial &middot; Flexible Yearly Packs</span>
+    <h2 style="margin:10px 0 4px;font-size:24px;font-weight:900;letter-spacing:-.02em">Choose Your TradeZen Pack</h2>
+    <p id="premTrialNote" class="mu" style="margin:0 0 6px;font-size:13px">Start with 90 days free on all tools. Pay only for what you use.</p>
+    <p id="premEmailNote" class="mu" style="font-size:12px;margin:0 0 4px"></p>
+
+    <div class="tz-pack-grid">
+      <!-- Pack 1: Free -->
+      <div class="tz-pack-card" data-pack="free">
+        <div class="tz-pack-name">TradeZen Free</div>
+        <div class="tz-pack-sub">Personal money tracking forever</div>
+        <div class="tz-pack-price"><span class="amt">&#8377;0</span><span class="per">/ forever</span></div>
+        <div class="tz-pack-tax">No card required</div>
+        <ul class="tz-pack-list">
+          <li><span class="ok">&#10003;</span><span>Money Tracker &amp; Budgets</span></li>
+          <li><span class="ok">&#10003;</span><span>PhonePe PDF &amp; Screenshot Import</span></li>
+          <li><span class="ok">&#10003;</span><span>Smart Auto-Category Rules</span></li>
+          <li><span class="ok">&#10003;</span><span>Udhaar, Goals &amp; Backup JSON</span></li>
+        </ul>
+        <button type="button" class="tz-pack-btn" id="premFreeBtn">Continue Free</button>
+      </div>
+
+      <!-- Pack 2: Trader -->
+      <div class="tz-pack-card" data-pack="trader">
+        <div class="tz-pack-name">TradeZen Trader</div>
+        <div class="tz-pack-sub">For active market learners &amp; traders</div>
+        <div class="tz-pack-price"><span class="amt">&#8377;149</span><span class="per">/ year</span></div>
+        <div class="tz-pack-tax">+ applicable tax &amp; GST</div>
+        <ul class="tz-pack-list">
+          <li><span class="ok">&#10003;</span><span>Everything in <strong>Free</strong></span></li>
+          <li><span class="ok">&#10003;</span><span>Intraday Nifty Suggestions</span></li>
+          <li><span class="ok">&#10003;</span><span>Position &amp; Stop-Loss Calculator</span></li>
+          <li><span class="ok">&#10003;</span><span>Historical Backtests &amp; Risk Ratios</span></li>
+        </ul>
+        <a id="premPayTrader" class="tz-pack-btn emerald" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Choose Trader</a>
+      </div>
+
+      <!-- Pack 3: Business -->
+      <div class="tz-pack-card" data-pack="business">
+        <div class="tz-pack-name">TradeZen Business</div>
+        <div class="tz-pack-sub">For shops, clinics &amp; small businesses</div>
+        <div class="tz-pack-price"><span class="amt">&#8377;299</span><span class="per">/ year</span></div>
+        <div class="tz-pack-tax">+ applicable GST</div>
+        <ul class="tz-pack-list">
+          <li><span class="ok">&#10003;</span><span>Everything in <strong>Free</strong></span></li>
+          <li><span class="ok">&#10003;</span><span>GST &amp; Cash Billing + Custom Design</span></li>
+          <li><span class="ok">&#10003;</span><span>WhatsApp PDF Links &amp; Thermal Print</span></li>
+          <li><span class="ok">&#10003;</span><span>Stock, Catalog AI Scan &amp; Z-Report</span></li>
+        </ul>
+        <a id="premPayBusiness" class="tz-pack-btn emerald" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Choose Business</a>
+      </div>
+
+      <!-- Pack 4: Pro (All-in-One) -->
+      <div class="tz-pack-card best" data-pack="pro">
+        <span class="tz-pack-badge">&#9733; Best Value &middot; Save &#8377;49</span>
+        <div class="tz-pack-name">TradeZen Pro</div>
+        <div class="tz-pack-sub">All-in-one bundle with AI tools</div>
+        <div class="tz-pack-price"><span class="amt">&#8377;399</span><span class="per">/ year</span></div>
+        <div class="tz-pack-tax">+ applicable GST</div>
+        <ul class="tz-pack-list">
+          <li><span class="ok">&#10003;</span><span>Everything in <strong>Trader + Business</strong></span></li>
+          <li><span class="ok">&#10003;</span><span>Automated Monthly Email Reports</span></li>
+          <li><span class="ok">&#10003;</span><span>AI Spending Coach &amp; Priority Support</span></li>
+          <li><span class="ok">&#10003;</span><span>Full Cloud Sync across devices</span></li>
+        </ul>
+        <a id="premPayLink" class="tz-pack-btn primary" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener">Get TradeZen Pro</a>
+      </div>
     </div>
-    <div style="font-size:12px;font-weight:700;color:var(--gr);margin-bottom:8px">Save &#8377;400 per year &middot; Lock in early-member pricing</div>
-    <p id="premTrialNote" class="mu" style="margin:0 0 10px;font-size:13px">Upgrade anytime — no waiting for your 5-month free trial to end.</p>
-    <ul class="prem-list">
-      <li><span>&#10003;</span><span>Unlimited live <strong>Intraday Nifty Suggestions</strong> &amp; backtests</span></li>
-      <li><span>&#10003;</span><span>Full <strong>Business GST Billing</strong> with your shop logo</span></li>
-      <li><span>&#10003;</span><span>Cloud-synced <strong>Items Catalog, Invoices &amp; Money Tracker</strong></span></li>
-      <li><span>&#10003;</span><span>Automated <strong>Monthly Email Reports</strong> &amp; formatted PDF exports</span></li>
-    </ul>
-    <p id="premEmailNote" class="mu" style="font-size:12px;margin:0 0 14px"></p>
-    <a id="premPayLink" class="btn" href="https://rzp.io/rzp/pgJ12x6" target="_blank" rel="noopener" style="width:100%;display:inline-flex;justify-content:center;padding:12px;text-decoration:none">Pay &#8377;399 Now (Razorpay)</a>
-    <button type="button" class="btn sec" id="premCloseBtn" style="width:100%;margin-top:8px">Maybe Later</button>
-    <p class="mu" style="font-size:11px;margin:10px 0 0">Fixed <strong>&#8377;399</strong> payment — use your signed-in email on Razorpay so your Premium plan is activated quickly.</p>
+
+    <div class="tz-trust-row">
+      <span>&#128274; Razorpay Secured</span>
+      <span>&#9889; Instant Activation</span>
+      <span>&#128179; UPI, Cards &amp; Netbanking</span>
+      <span>&#128197; No Surprise Auto-Renewal</span>
+    </div>
+    <p class="mu" style="font-size:11px;margin:6px 0 12px">Use your signed-in email on Razorpay so your chosen pack activates automatically.</p>
+    <button type="button" class="btn sec" id="premCloseBtn" style="min-width:180px">Maybe Later</button>
   </div>
 </div>
 
@@ -1027,7 +1169,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <!-- Hero Banner -->
       <div class="ssr-hero">
         <div>
-          <span class="ssr-hero-pill">5-month free trial on all Premium tools</span>
+          <span class="ssr-hero-pill">3-month free trial on all Premium tools</span>
           <h1>Track it. Trade it.<br>Bill it.</h1>
           <p>Choose any tool below. Money Tracker is free forever.</p>
           <div class="ssr-hero-btns">
@@ -1048,25 +1190,12 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         </div>
       </div>
 
-      <!-- 1. Featured Free Forever: Money Tracker -->
-      <button type="button" class="ssr-feat-card" onclick="switchTab('fin')">
-        <div>
-          <span class="ssr-feat-pill">Free Forever</span>
-          <div class="ssr-feat-title">Money Tracker</div>
-          <p class="ssr-feat-desc">Track daily Cash &amp; Digital income and spending, import PhonePe / GPay PDF &amp; CSV statements, and sync to the cloud.</p>
-          <span class="ssr-feat-cta">Open Money Tracker &rarr;</span>
-        </div>
-        <div class="ssr-feat-chips">
-          <div class="ssr-feat-chip">Cash</div>
-          <div class="ssr-feat-chip">Digital</div>
-          <div class="ssr-feat-chip">PDF &amp; CSV import</div>
-        </div>
-      </button>
+      <!-- Featured Money Tracker card removed per user request -->
 
       <!-- Premium Tools Grid (Exact Same Order: 2, 3, 4, 5) -->
       <h2 class="ssr-prem-head" id="premToolsSection">Premium tools</h2>
       <div class="svc-grid">
-        <button type="button" class="svc-card svc-blue" onclick="switchTab('sug')">
+        <button type="button" class="svc-card svc-blue" data-svc="sug" onclick="switchTab('sug')">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
             <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
             <span class="svc-badge-p">Premium</span>
@@ -1076,7 +1205,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div class="svc-foot"><span>Open Suggestions &rarr;</span></div>
         </button>
 
-        <button type="button" class="svc-card svc-orange" onclick="switchTab('calc')">
+        <button type="button" class="svc-card svc-orange" data-svc="calc" onclick="switchTab('calc')">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
             <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18"/></svg></div>
             <span class="svc-badge-p">Premium</span>
@@ -1086,7 +1215,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div class="svc-foot"><span>Open Calculator &rarr;</span></div>
         </button>
 
-        <button type="button" class="svc-card svc-purple" onclick="switchTab('bill')">
+        <button type="button" class="svc-card svc-purple" data-svc="bill" onclick="switchTab('bill')">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
             <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
             <span class="svc-badge-p">Premium</span>
@@ -1096,7 +1225,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div class="svc-foot"><span>Open Billing &rarr;</span></div>
         </button>
 
-        <button type="button" class="svc-card svc-berry" onclick="switchTab('rep')">
+        <button type="button" class="svc-card svc-berry" data-svc="rep" onclick="switchTab('rep')">
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
             <div class="svc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
             <span class="svc-badge-p">Premium</span>
@@ -1109,7 +1238,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </div>
   </section>
 
-  <!-- TAB 1: INTRADAY SUGGESTIONS (5-month trial gated) -->
+  <!-- TAB 1: INTRADAY SUGGESTIONS (3-month trial gated) -->
   <section id="sug" class="hide">
     <div class="section-head">
       <div>
@@ -1117,7 +1246,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <p>Live 15-minute Nifty stock scan with 60-day historical VWAP/EMA breakout backtesting.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="sugTrialBadge" class="badge gr">5-Month Free Trial</span>
+        <span id="sugTrialBadge" class="badge gr">3-Month Free Trial</span>
         <span class="badge ac">NSE · 20 Nifty Stocks</span>
       </div>
     </div>
@@ -1289,7 +1418,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </div>
   </section>
 
-  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (5-month trial gated) -->
+  <!-- TAB 4: BUSINESS BILLING & GST INVOICES (3-month trial gated) -->
   <section id="bill" class="hide">
     <div class="section-head">
       <div>
@@ -1297,7 +1426,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <p>Save your business logo, items &amp; price catalog, and generate branded GST invoices.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="billTrialBadge" class="badge gr">5-Month Free Trial</span>
+        <span id="billTrialBadge" class="badge gr">3-Month Free Trial</span>
         <span id="billSyncBadge" class="badge ac">Cloud Ready</span>
       </div>
     </div>
@@ -1497,6 +1626,19 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
             </div>
           </div>
           <div style="margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:center">
+              <div>
+                <div style="font-size:13px;font-weight:700">Custom Bill Design / Letterhead <span class="mu" style="font-weight:400">(optional)</span></div>
+                <div class="mu" style="font-size:11.5px;margin:2px 0 6px">Have a pre-designed header? Upload it here (PNG/JPG). Otherwise TradeZen's default design is used.</div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  <img id="bizDesignPreview" alt="Custom Bill Design Preview" style="height:40px;max-width:120px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid var(--bd);padding:2px;display:none">
+                  <label class="btn sec sm" style="margin:0;cursor:pointer">Upload Design<input id="bizDesignFile" type="file" accept="image/*" style="display:none"></label>
+                  <button type="button" class="btn danger sm" id="removeBizDesign" style="display:none">Remove Design</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:10px;background:var(--card-2)">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <div>
                 <div style="font-size:13px;font-weight:700">Customer Bill Fields <span class="mu" style="font-weight:400">(optional — set once, appears on every bill)</span></div>
@@ -1670,11 +1812,12 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </div>
 
     <div class="tz-set-sec">
-      <div class="tz-set-lbl">Account Email</div>
+      <div class="tz-set-lbl" id="tzSetLblEmail">Account Email</div>
       <div id="userPill" class="user-pill hide" title="Active account email">
         <span id="userEmailLabel"></span>
       </div>
       <div id="tzEmailFallback" class="mu" style="font-size:12px">Not signed in yet</div>
+
     </div>
 
     <div class="tz-set-sec">
@@ -1694,6 +1837,11 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <option value="en">English</option>
         <option value="te">తెలుగు (Telugu)</option>
         <option value="hi">हिन्दी (Hindi)</option>
+        <option value="ta">தமிழ் (Tamil)</option>
+        <option value="kn">ಕನ್ನಡ (Kannada)</option>
+        <option value="ml">മലയാളം (Malayalam)</option>
+        <option value="mr">मराठी (Marathi)</option>
+        <option value="de">Deutsch (German)</option>
       </select>
     </div>
 
@@ -1708,52 +1856,65 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <button type="button" class="icon-btn hide" id="switchEmailBtn">&#128682; Sign Out</button>
       </div>
     </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl" id="tzSetLblRules">Website Policies &amp; Rules</div>
+      <div id="tzSettingsRulesHost"></div>
+    </div>
   </div>
 </div>
 
-<!-- First-Time User Role Onboarding Modal -->
-<div id="tzWelcomeModal" role="dialog" aria-modal="true" aria-label="Choose how you use TradeZen">
+<!-- First-Time User Two-Step Onboarding Modal (Shown ONLY AFTER Login/Signup) -->
+<div id="tzWelcomeModal" role="dialog" aria-modal="true" aria-label="TradeZen Setup">
   <div class="tz-set-card">
-    <div style="text-align:center">
-      <div style="font-size:28px;margin-bottom:4px">&#128075;</div>
-      <h3 style="margin:0 0 4px;font-size:18px">Welcome to TradeZen!</h3>
-      <p style="margin:0;font-size:12.5px;color:#94a3b8">What will you use TradeZen for? <br><b style="color:#34d399">Money Tracker &amp; Monthly Report</b> are always included.</p>
+    <!-- STEP 1: Language Selection -->
+    <div id="tzWelStep1">
+      <div style="text-align:center">
+        <div style="font-size:28px;margin-bottom:4px">&#127760;</div>
+        <h3 style="margin:0 0 4px;font-size:18px">Choose Your Language</h3>
+        <p style="margin:0;font-size:12.5px;color:#94a3b8">Step 1 of 2 · Select the language to use TradeZen</p>
+      </div>
+      <div id="tzWelLangGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px">
+        <button type="button" class="tz-role-btn" data-wlang="en" style="justify-content:center;padding:10px"><b>English</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="de" style="justify-content:center;padding:10px"><b>Deutsch</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="te" style="justify-content:center;padding:10px"><b>తెలుగు</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="hi" style="justify-content:center;padding:10px"><b>हिन्दी</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="ta" style="justify-content:center;padding:10px"><b>தமிழ்</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="kn" style="justify-content:center;padding:10px"><b>ಕನ್ನಡ</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="ml" style="justify-content:center;padding:10px"><b>മലയാളം</b></button>
+        <button type="button" class="tz-role-btn" data-wlang="mr" style="justify-content:center;padding:10px"><b>मराठी</b></button>
+      </div>
     </div>
-    <div class="tz-role-grid">
-      <button type="button" class="tz-role-btn" data-role="billing">
-        <span class="tz-role-ic">&#129534;</span>
-        <div><div class="tz-role-title">Business &amp; Billing</div><div class="tz-role-sub">Billing + Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="trading">
-        <span class="tz-role-ic">&#128200;</span>
-        <div><div class="tz-role-title">Stock Trading</div><div class="tz-role-sub">Intraday + Position Calc + Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="money">
-        <span class="tz-role-ic">&#128176;</span>
-        <div><div class="tz-role-title">Personal Money Only</div><div class="tz-role-sub">Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="all">
-        <span class="tz-role-ic">&#10024;</span>
-        <div><div class="tz-role-title">Use All Tools</div><div class="tz-role-sub">Trading + Billing + Money Tracker + Monthly Report</div></div>
-      </button>
+
+    <!-- STEP 2: Use of Web (translated live into Step 1 language!) -->
+    <div id="tzWelStep2" style="display:none">
+      <div style="text-align:center">
+        <div style="font-size:28px;margin-bottom:4px">&#128075;</div>
+        <h3 id="tzW2Title" style="margin:0 0 4px;font-size:18px">Welcome to TradeZen!</h3>
+        <p id="tzW2Sub" style="margin:0;font-size:12.5px;color:#94a3b8">Step 2 of 2 · Money Tracker &amp; Monthly Report are always included.</p>
+      </div>
+      <div class="tz-role-grid">
+        <button type="button" class="tz-role-btn" data-role="billing">
+          <span class="tz-role-ic">&#129534;</span>
+          <div><div class="tz-role-title" id="tzW2RT1">Business &amp; Billing</div><div class="tz-role-sub" id="tzW2RS1">Billing + Money Tracker + Monthly Report</div></div>
+        </button>
+        <button type="button" class="tz-role-btn" data-role="trading">
+          <span class="tz-role-ic">&#128200;</span>
+          <div><div class="tz-role-title" id="tzW2RT2">Stock Trading</div><div class="tz-role-sub" id="tzW2RS2">Intraday + Position Calc + Money Tracker + Monthly Report</div></div>
+        </button>
+        <button type="button" class="tz-role-btn" data-role="money">
+          <span class="tz-role-ic">&#128176;</span>
+          <div><div class="tz-role-title" id="tzW2RT3">Personal Money Only</div><div class="tz-role-sub" id="tzW2RS3">Money Tracker + Monthly Report</div></div>
+        </button>
+        <button type="button" class="tz-role-btn" data-role="all">
+          <span class="tz-role-ic">&#10024;</span>
+          <div><div class="tz-role-title" id="tzW2RT4">Use All Tools</div><div class="tz-role-sub" id="tzW2RS4">Trading + Billing + Money Tracker + Monthly Report</div></div>
+        </button>
+      </div>
+      <button type="button" class="btn sec sm" id="tzWelBackBtn" style="margin-top:12px;width:100%;justify-content:center">&larr; Back to Language</button>
     </div>
   </div>
 </div>
-
-
-
-  </div>
-</div>
-
-<div id="policyModal" class="modal-bg">
-  <div class="modal-card" style="max-width:540px;max-height:82vh;overflow-y:auto">
-    <h2 id="polTitle" style="margin:0 0 10px;font-size:19px;font-weight:800"></h2>
-    <div id="polBody" class="mu" style="font-size:13.5px;line-height:1.6"></div>
-    <button type="button" class="btn sec" id="polCloseBtn" style="width:100%;margin-top:16px">Close</button>
-  </div>
-</div>
-
-<div id="toast" class="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1762,11 +1923,12 @@ var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
 var SUPABASE_KEY = "sb_publishable_rrCcHeBvzIacCG63lmxULw_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var TRIAL_KEY = "ssr_trial_started_at";
-var TRIAL_DAYS = 150; // 5 months free use
+var TRIAL_DAYS = 90; // 3 months free use
 
 // Fixed ₹399 Razorpay Payment Page
 var UPGRADE_URL = "https://rzp.io/rzp/pgJ12x6";
-var YEARLY_FEE_LABEL = "₹399 / year";
+var PLAN_LINKS = { trader: "https://rzp.io/rzp/pgJ12x6", business: "https://rzp.io/rzp/pgJ12x6", pro: "https://rzp.io/rzp/pgJ12x6" };
+var YEARLY_FEE_LABEL = "₹399 / year + GST";
 
 var sb = null;
 try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) {}
@@ -1807,14 +1969,18 @@ function openPremiumModal(){
   }
   var tNote = $("premTrialNote");
   if(tNote){
-    if(trialState.expired){
-      tNote.textContent = "Your 5-month free trial has ended — upgrade now to keep full access.";
+    if(trialState.paidActive){
+      var pLabel = trialState.plan === "trader" ? "TradeZen Trader" : (trialState.plan === "business" ? "TradeZen Business" : "TradeZen Pro");
+      tNote.textContent = "Current active plan: " + pLabel + " — upgrade to TradeZen Pro anytime for everything.";
+    } else if(trialState.expired){
+      tNote.textContent = "Your 3-month free trial has ended — pick a pack below to keep going.";
     } else {
-      tNote.textContent = "You have " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left in your 5-month free trial — lock in ₹399/year anytime.";
+      tNote.textContent = "You have " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left in your 3-month free trial — pick a pack anytime.";
     }
   }
-  var link = $("premPayLink");
-  if(link && UPGRADE_URL) link.href = UPGRADE_URL;
+  if($("premPayTrader") && typeof PLAN_LINKS === "object") $("premPayTrader").href = PLAN_LINKS.trader;
+  if($("premPayBusiness") && typeof PLAN_LINKS === "object") $("premPayBusiness").href = PLAN_LINKS.business;
+  if($("premPayLink") && UPGRADE_URL) $("premPayLink").href = UPGRADE_URL;
   var modal = $("premiumModal");
   if(modal) modal.style.display = "flex";
 }
@@ -1830,11 +1996,12 @@ function maybeAutoShowPremiumPopup(){
 }
 if($("goPremiumBtn")) $("goPremiumBtn").onclick = openPremiumModal;
 if($("premCloseBtn")) $("premCloseBtn").onclick = function(){ $("premiumModal").style.display = "none"; };
+if($("premFreeBtn")) $("premFreeBtn").onclick = function(){ $("premiumModal").style.display = "none"; if(typeof switchTab === "function") switchTab("fin"); };
 if($("premiumModal")) $("premiumModal").addEventListener("click", function(e){
   if(e.target === $("premiumModal")) $("premiumModal").style.display = "none";
 });
 
-// ---- 5-Month Trial & Paywall Engine
+// ---- 3-Month Trial & Paywall Engine
 var trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
 
 function computeTrial(){
@@ -1845,61 +2012,78 @@ function computeTrial(){
   }
   trialState.startISO = startISO;
   var now = Date.now();
-  var paidActive = trialState.plan === "pro" && (!trialState.paidUntil || new Date(trialState.paidUntil).getTime() > now);
+  var pl = String(trialState.plan || "trial").toLowerCase();
+  var isPaidPlan = (pl === "pro" || pl === "trader" || pl === "business");
+  var paidActive = isPaidPlan && (!trialState.paidUntil || new Date(trialState.paidUntil).getTime() > now);
   var elapsedDays = Math.floor((now - new Date(startISO).getTime()) / (1000 * 60 * 60 * 24));
   var left = Math.max(0, TRIAL_DAYS - elapsedDays);
   trialState.daysLeft = left;
-  trialState.expired = !paidActive && left <= 0;
   trialState.paidActive = paidActive;
+  trialState.hasTrader = (left > 0) || (paidActive && (pl === "pro" || pl === "trader"));
+  trialState.hasBusiness = (left > 0) || (paidActive && (pl === "pro" || pl === "business"));
+  trialState.hasReport = (left > 0) || (paidActive && pl === "pro");
+  trialState.expired = !paidActive && left <= 0;
   renderTrialUI();
 }
 
-function buildPaywallHTML(featureName){
-  var upgradeBtn = UPGRADE_URL
-    ? '<a class="btn" href="'+esc(UPGRADE_URL)+'" target="_blank" rel="noopener">Upgrade Now</a>'
-    : '<button type="button" class="btn" onclick="toast(\'Payments are launching soon! Contact support to activate Pro.\')">Upgrade to Pro (Coming Soon)</button>';
-  return '<span class="badge wn">5-Month Free Trial Ended</span>'+
+function buildPaywallHTML(featureName, reqPack){
+  var packName = reqPack === "trader" ? "TradeZen Trader" : (reqPack === "business" ? "TradeZen Business" : "TradeZen Pro");
+  var packPrice = reqPack === "trader" ? "&#8377;149 / yr + tax &amp; GST" : (reqPack === "business" ? "&#8377;299 / yr + GST" : "&#8377;399 / yr + GST");
+  return '<span class="badge wn">3-Month Free Trial Ended</span>'+
     '<h2>Unlock '+esc(featureName)+'</h2>'+
-    '<p>Your 5-month free trial has finished. Money Tracker remains free forever—upgrade to continue using Trade Suggestions, Position Calculator, Business GST Billing, and Monthly Reports.</p>'+
-    '<div class="plan-grid" style="max-width:340px">'+
-      '<div class="plan-box featured" style="text-align:center"><div class="badge wn">50% OFF &middot; Yearly Plan</div><div style="margin-top:8px"><span style="color:var(--mut);text-decoration:line-through;font-size:16px;font-weight:600;margin-right:8px">&#8377;799</span><span class="plan-price" style="display:inline">'+YEARLY_FEE_LABEL+'</span></div><div style="font-size:12px;font-weight:700;color:var(--gr);margin-bottom:6px">Save &#8377;400 / year</div><div class="mu">Full Nifty scans, GST billing, customer logo, cloud catalog &amp; monthly email reports</div></div>'+
+    '<p>Money Tracker remains free forever. Choose <strong>'+packName+'</strong> or bundle everything inside <strong>TradeZen Pro</strong>.</p>'+
+    '<div class="plan-grid" style="max-width:360px">'+
+      '<div class="plan-box featured" style="text-align:center"><div class="badge wn">Recommended Pack</div><div style="margin-top:8px;font-weight:800;font-size:17px">'+packName+'</div><div class="plan-price" style="display:block;margin:6px 0">'+packPrice+'</div><div class="mu" style="font-size:12px">Or get all Trader + Business + Report tools in TradeZen Pro (&#8377;399/yr + GST)</div></div>'+
     '</div>'+
-    '<div class="btn-row" style="justify-content:center">'+upgradeBtn+
-    '<button type="button" class="btn sec" onclick="switchTab(\'fin\')">Go to Free Money Tracker</button></div>';
+    '<div class="btn-row" style="justify-content:center">'+
+      '<button type="button" class="btn" onclick="openPremiumModal()">View All Packs &amp; Upgrade</button>'+
+      '<button type="button" class="btn sec" onclick="switchTab(\'fin\')">Go to Free Money Tracker</button>'+
+    '</div>';
 }
 
 function renderTrialUI(){
   var topB = $("trialTopBadge"), sugB = $("sugTrialBadge"), calcB = $("calcTrialBadge"), billB = $("billTrialBadge"), repB = $("repTrialBadge");
-  var badges = [sugB, calcB, billB, repB].filter(Boolean);
+  var pl = String(trialState.plan || "trial").toLowerCase();
+  var paidLbl = pl === "trader" ? "★ Trader" : (pl === "business" ? "★ Business" : "★ Pro");
   if(trialState.paidActive){
-    topB.textContent = "★ Premium"; topB.className = "badge wn";
-    badges.forEach(function(b){ b.textContent = "★ Premium"; b.className = "badge wn"; });
+    topB.textContent = paidLbl; topB.className = "badge wn";
   } else if(trialState.expired){
-    topB.textContent = "Trial Ended"; topB.className = "badge rd";
-    badges.forEach(function(b){ b.textContent = "Upgrade Required"; b.className = "badge rd"; });
+    topB.textContent = "Free Plan"; topB.className = "badge rd";
   } else {
     var txt = "Free Trial: " + trialState.daysLeft + " day" + (trialState.daysLeft === 1 ? "" : "s") + " left";
-    var cls = trialState.daysLeft <= 14 ? "badge wn" : "badge gr";
-    topB.textContent = txt; topB.className = cls;
-    badges.forEach(function(b){ b.textContent = txt; b.className = cls; });
+    topB.textContent = txt; topB.className = trialState.daysLeft <= 14 ? "badge wn" : "badge gr";
   }
+  function setFeatBadge(el, hasAccess, lockText){
+    if(!el) return;
+    if(trialState.paidActive && hasAccess){ el.textContent = paidLbl; el.className = "badge wn"; }
+    else if(!hasAccess){ el.textContent = lockText; el.className = "badge rd"; }
+    else { el.textContent = "Free Trial: " + trialState.daysLeft + "d left"; el.className = trialState.daysLeft <= 14 ? "badge wn" : "badge gr"; }
+  }
+  setFeatBadge(sugB, trialState.hasTrader, "Trader / Pro");
+  setFeatBadge(calcB, trialState.hasTrader, "Trader / Pro");
+  setFeatBadge(billB, trialState.hasBusiness, "Business / Pro");
+  setFeatBadge(repB, trialState.hasReport, "Pro Pack");
+
   topB.classList.remove("hide");
   var premBtn = $("goPremiumBtn");
-  if(premBtn) premBtn.classList.toggle("hide", !!trialState.paidActive);
+  if(premBtn){
+    premBtn.classList.toggle("hide", trialState.paidActive && pl === "pro");
+    premBtn.innerHTML = trialState.paidActive ? "&#9733; Upgrade to Pro" : "&#9733; View Plans";
+  }
 
-  $("sugPaywall").innerHTML = buildPaywallHTML("Intraday Trade Suggestions");
-  if($("calcPaywall")) $("calcPaywall").innerHTML = buildPaywallHTML("Position & Stop-Loss Calculator");
-  $("billPaywall").innerHTML = buildPaywallHTML("Business Billing & GST Invoices");
-  if($("repPaywall")) $("repPaywall").innerHTML = buildPaywallHTML("Monthly Expenditure Report");
+  $("sugPaywall").innerHTML = buildPaywallHTML("Intraday Trade Suggestions", "trader");
+  if($("calcPaywall")) $("calcPaywall").innerHTML = buildPaywallHTML("Position & Stop-Loss Calculator", "trader");
+  $("billPaywall").innerHTML = buildPaywallHTML("Business Billing & GST Invoices", "business");
+  if($("repPaywall")) $("repPaywall").innerHTML = buildPaywallHTML("Monthly Expenditure Report", "pro");
 
-  $("sugPaywall").classList.toggle("hide", !trialState.expired);
-  $("sugContent").classList.toggle("hide", trialState.expired);
-  if($("calcPaywall")) $("calcPaywall").classList.toggle("hide", !trialState.expired);
-  if($("calcContent")) $("calcContent").classList.toggle("hide", trialState.expired);
-  $("billPaywall").classList.toggle("hide", !trialState.expired);
-  $("billContent").classList.toggle("hide", trialState.expired);
-  if($("repPaywall")) $("repPaywall").classList.toggle("hide", !trialState.expired);
-  if($("repContent")) $("repContent").classList.toggle("hide", trialState.expired);
+  $("sugPaywall").classList.toggle("hide", trialState.hasTrader);
+  $("sugContent").classList.toggle("hide", !trialState.hasTrader);
+  if($("calcPaywall")) $("calcPaywall").classList.toggle("hide", trialState.hasTrader);
+  if($("calcContent")) $("calcContent").classList.toggle("hide", !trialState.hasTrader);
+  $("billPaywall").classList.toggle("hide", trialState.hasBusiness);
+  $("billContent").classList.toggle("hide", !trialState.hasBusiness);
+  if($("repPaywall")) $("repPaywall").classList.toggle("hide", trialState.hasReport);
+  if($("repContent")) $("repContent").classList.toggle("hide", !trialState.hasReport);
 }
 
 async function fetchTrialFromSupabase(email){
@@ -3673,18 +3857,18 @@ $("go").onclick=function(){
         + "<p><strong>Data we collect:</strong> Your email address (for Google or email magic-link login) and the money entries, business profile, items catalog, and invoices you choose to save inside the app.</p>"
         + "<p><strong>What we never ask for:</strong> We never ask for your bank password, UPI PIN, ATM PIN, or card details inside the app. Payments are processed securely through Razorpay.</p>"
         + "<p><strong>How we use your data:</strong> Only to sync your account across devices, generate GST invoices, and send your monthly expenditure report email. We never sell or rent your data to third parties.</p>"
-        + "<p><strong>Data deletion:</strong> Email <strong>sangireddyshashankr@gmail.com</strong> anytime to request export or permanent deletion of your account data.</p>"
+        + "<p><strong>Data deletion:</strong> Email <strong>sangireddyshashankr@gmail.com</strong> anytime or open <a href=\"/delete-account\" target=\"_blank\" rel=\"noopener\" style=\"color:#38bdf8\">/delete-account</a> to request export or permanent deletion of your account data.</p>"
     },
     terms: {
       title: "Terms & Conditions",
       body: "<p>By using <strong>TradeZen</strong>, you agree to the following terms:</p>"
         + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
-        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 5-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while Intraday Suggestions, Position Calculator, Business GST Billing, and Monthly Reports require Premium at <strong>&#8377;399 / year</strong> (early-member offer, regular &#8377;799/year).</p>"
+        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 3-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while paid packs are <strong>TradeZen Trader (&#8377;149/yr + tax &amp; GST)</strong>, <strong>TradeZen Business (&#8377;299/yr + GST)</strong>, and <strong>TradeZen Pro (&#8377;399/yr + GST)</strong>.</p>"
         + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
     },
     refund: {
       title: "Refund & Cancellation Policy",
-      body: "<p>Because every new user receives a full <strong>5-month free trial</strong> before paying, we encourage testing all features thoroughly before upgrading.</p>"
+      body: "<p>Because every new user receives a full <strong>3-month free trial</strong> before paying, we encourage testing all features thoroughly before upgrading.</p>"
         + "<p><strong>Duplicate or failed payments:</strong> If money is deducted twice or a payment fails to activate your Premium plan, email <strong>sangireddyshashankr@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days via Razorpay to your original payment method.</p>"
         + "<p><strong>Cancellation:</strong> Annual Premium plans do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
     },
@@ -3919,12 +4103,12 @@ $("go").onclick=function(){
   </div>
   <div class="ssr-ai-pane active" id="aipane-chat">
     <div class="ssr-ai-msgs" id="ssrAiMsgs">
-      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>₹399 Premium</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
+      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>TradeZen Packs</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
     </div>
     <div class="ssr-ai-quick">
       <button type="button" class="ssr-ai-q" data-aiq="How do I send a bill on WhatsApp?">WhatsApp PDF</button>
       <button type="button" class="ssr-ai-q" data-aiq="How to import PhonePe PDF?">PhonePe Import</button>
-      <button type="button" class="ssr-ai-q" data-aiq="What is included in ₹399 Premium?">₹399 Premium</button>
+      <button type="button" class="ssr-ai-q" data-aiq="What are the TradeZen packs and prices?">Plans &amp; Prices</button>
       <button type="button" class="ssr-ai-q" data-aiq="How does Cash vs Digital work?">Cash vs Digital</button>
     </div>
     <div class="ssr-ai-inrow">
@@ -7990,9 +8174,7 @@ $("go").onclick=function(){
     wModal.querySelectorAll("[data-role]").forEach(function(b){
       b.onclick = function(){ pickRole(b.dataset.role); };
     });
-    if(!localStorage.getItem("tz_user_role_v1")){
-      setTimeout(showWelcome, 350);
-    }
+    // Login / Account Creation comes FIRST — Welcome popup triggers only AFTER user signs in!
   }
   var reopenW = document.getElementById("tzReopenWelcome");
   if(reopenW) reopenW.onclick = function(){ closeSettings(); showWelcome(); };
@@ -8002,6 +8184,423 @@ $("go").onclick=function(){
   refreshTodayAndAlerts();
   renderSetupGuide();
   setInterval(refreshTodayAndAlerts, 4000);
+})();
+</script>
+
+
+<script id="tzSuiteV4Script">
+(function(){
+  "use strict";
+
+  // ── A. Move Website Policies / Rules (<footer> links & disclaimers) INTO Settings Modal ──
+  // (Smart Auto-Category Rules stay inside Money Tracker!)
+  var footerEl = document.querySelector("footer");
+  var rulesHost = document.getElementById("tzSettingsRulesHost");
+  if(footerEl && rulesHost){
+    var polWrap = document.createElement("div");
+    polWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+    footerEl.querySelectorAll("button.link-btn[data-pol]").forEach(function(btn){
+      btn.style.cssText = "background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.25);color:inherit;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer";
+      polWrap.appendChild(btn);
+    });
+    rulesHost.appendChild(polWrap);
+    var disc = document.createElement("div");
+    disc.className = "mu";
+    disc.style.cssText = "font-size:11px;margin-top:8px;line-height:1.45";
+    disc.innerHTML = "<b>TradeZen</b> · Educational market analytics, personal finance &amp; GST billing. Market backtests are not investment advice. Customer data is stored securely in Supabase.";
+    rulesHost.appendChild(disc);
+    footerEl.style.display = "none";
+  }
+
+  // ── B. Strict Workspace Mode Filtering (hides sidebar, bottom bar, Home cards, quick-action btns & sections) ──
+  var STRICT_MODES = {
+    all:     ["sug","calc","fin","bill","rep"],
+    billing: ["bill","fin","rep"],
+    money:   ["fin","rep"],
+    trading: ["sug","calc","fin","rep"]
+  };
+  function applyStrictMode(mode){
+    var allowed = STRICT_MODES[mode] || STRICT_MODES.all;
+    // Sidebar buttons
+    document.querySelectorAll("nav button[data-t]").forEach(function(b){
+      var ok = allowed.indexOf(b.dataset.t) !== -1;
+      b.style.setProperty("display", ok ? "" : "none", "important");
+    });
+    // Mobile bottom bar
+    document.querySelectorAll("#tzBottomNav button[data-bt]").forEach(function(b){
+      var ok = allowed.indexOf(b.dataset.bt) !== -1;
+      b.style.setProperty("display", ok ? "flex" : "none", "important");
+    });
+    // Home Hub Premium Tools cards
+    var visibleCards = 0;
+    document.querySelectorAll('#home [data-svc]').forEach(function(card){
+      var ok = allowed.indexOf(card.dataset.svc) !== -1;
+      card.style.setProperty("display", ok ? "" : "none", "important");
+      if(ok) visibleCards++;
+    });
+    var premHead = document.getElementById("premToolsSection");
+    if(premHead) premHead.style.display = visibleCards > 0 ? "" : "none";
+
+    // Quick-action button for New Bill in Today Strip
+    var qaBill = document.getElementById("tzQaBill");
+    if(qaBill) qaBill.style.display = allowed.indexOf("bill") !== -1 ? "" : "none";
+
+    // Hide Setup Guide if Billing is disabled
+    var sg = document.getElementById("tzSetupGuide");
+    if(sg && allowed.indexOf("bill") === -1) sg.style.display = "none";
+
+    // Hide disallowed sections completely if currently open
+    ["sug","calc","bill"].forEach(function(secId){
+      var sec = document.getElementById(secId);
+      if(sec && allowed.indexOf(secId) === -1 && !sec.classList.contains("hide")){
+        sec.classList.add("hide");
+      }
+    });
+
+    // If user is currently on a disallowed tab, bounce them to the first allowed tab
+    var activeNav = document.querySelector("nav button[data-t].on, nav button[data-t].active");
+    if(activeNav && allowed.indexOf(activeNav.dataset.t) === -1){
+      if(typeof window.switchTab === "function") window.switchTab(allowed[0]);
+      else {
+        var firstBtn = document.querySelector('nav button[data-t="' + allowed[0] + '"]');
+        if(firstBtn) firstBtn.click();
+      }
+    }
+  }
+  // Wrap switchTab so disallowed tabs can never be opened while a restricted mode is active
+  if(typeof window.switchTab === "function" && !window.switchTab._tzWrapped){
+    var _origSwitch = window.switchTab;
+    window.switchTab = function(t){
+      var m = localStorage.getItem("tz_focus_mode_v1") || "all";
+      var allow = STRICT_MODES[m] || STRICT_MODES.all;
+      if(t !== "home" && allow.indexOf(t) === -1){
+        t = allow[0];
+      }
+      return _origSwitch.call(this, t);
+    };
+    window.switchTab._tzWrapped = true;
+  }
+  var modeSel = document.getElementById("tzModeSel");
+  if(modeSel){
+    modeSel.addEventListener("change", function(){
+      localStorage.setItem("tz_focus_mode_v1", modeSel.value);
+      applyStrictMode(modeSel.value);
+    });
+  }
+  document.querySelectorAll("#tzWelcomeModal [data-role]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      setTimeout(function(){ applyStrictMode(btn.dataset.role); }, 60);
+    });
+  });
+  setTimeout(function(){ applyStrictMode(localStorage.getItem("tz_focus_mode_v1") || "all"); }, 120);
+
+  // ── D. Full-App 7-Language Translation (STRICTLY skips #bill Business Billing!) ──
+  var FULL_I18N = {
+    en: {
+      nav:{sug:"Intraday Suggestions",calc:"Position Calculator",fin:"Money Tracker",bill:"Business Billing",rep:"Monthly Report"},
+      bn:{sug:"Stocks",calc:"Calc",fin:"Money",bill:"Bill",rep:"Report"},
+      td:{exp:"Today's Spend",sales:"Today's Sales",net:"Month Net",al:"Alerts",qaExp:"+ Add Expense",qaBill:"+ New Bill",qaScan:"📷 Scan Photo"},
+      h:{fin:"Money Tracker",rep:"Monthly Expenditure Report",sug:"Intraday Suggestions",calc:"Position & Stop-Loss Calculator"},
+      btn:{dlRep:"Download Report",csv:"Export CSV",coach:"✨ AI Spending Coach",gst:"📑 GST / CA Export",bkp:"💾 Backup JSON",rst:"📥 Restore JSON"},
+      set:{title:"⚙ Settings",email:"Account Email",rules:"Website Policies & Rules"}
+    },
+    te: {
+      nav:{sug:"ఇంట్రాడే సూచనలు",calc:"పొజిషన్ కాలిక్యులేటర్",fin:"మనీ ట్రాకర్",bill:"బిజినెస్ బిల్లింగ్",rep:"నెలవారీ నివేదిక"},
+      bn:{sug:"స్టాక్స్",calc:"కాల్క్",fin:"మనీ",bill:"బిల్లు",rep:"రిపోర్ట్"},
+      td:{exp:"నేటి ఖర్చు",sales:"నేటి అమ్మకాలు",net:"నెల నికర",al:"హెచ్చరికలు",qaExp:"+ ఖర్చు జోడించు",qaBill:"+ కొత్త బిల్లు",qaScan:"📷 ఫోటో స్కాన్"},
+      h:{fin:"మనీ ట్రాకర్",rep:"నెలవారీ ఖర్చు నివేదిక",sug:"ఇంట్రాడే సూచనలు",calc:"పొజిషన్ & స్టాప్-లాస్ కాలిక్యులేటర్"},
+      btn:{dlRep:"నివేదిక డౌన్‌లోడ్",csv:"CSV ఎగుమతి",coach:"✨ AI ఖర్చు కోచ్",gst:"📑 GST / CA ఎగుమతి",bkp:"💾 బ్యాకప్ JSON",rst:"📥 రిస్టోర్ JSON"},
+      set:{title:"⚙ సెట్టింగ్‌లు",email:"ఖాతా ఇమెయిల్",rules:"వెబ్‌సైట్ నియమాలు & పాలసీలు"}
+    },
+    hi: {
+      nav:{sug:"इंट्राडे सुझाव",calc:"पोज़िशन कैलकुलेटर",fin:"मनी ट्रैकर",bill:"बिज़नेस बिलिंग",rep:"मासिक रिपोर्ट"},
+      bn:{sug:"स्टॉक",calc:"कैलक",fin:"मनी",bill:"बिल",rep:"रिपोर्ट"},
+      td:{exp:"आज का खर्च",sales:"आज की बिक्री",net:"मासिक शुद्ध",al:"अलर्ट",qaExp:"+ खर्च जोड़ें",qaBill:"+ नया बिल",qaScan:"📷 फोटो स्कैन"},
+      h:{fin:"मनी ट्रैकर",rep:"मासिक खर्च रिपोर्ट",sug:"इंट्राडे सुझाव",calc:"पोज़िशन और स्टॉप-लॉस कैलकुलेटर"},
+      btn:{dlRep:"रिपोर्ट डाउनलोड",csv:"CSV एक्सपोर्ट",coach:"✨ AI खर्च कोच",gst:"📑 GST / CA एक्सपोर्ट",bkp:"💾 बैकअप JSON",rst:"📥 रिस्टोर JSON"},
+      set:{title:"⚙ सेटिंग्स",email:"खाता ईमेल",rules:"वेबसाइट नीतियाँ और नियम"}
+    },
+    ta: {
+      nav:{sug:"இன்ட்ராடே பரிந்துரைகள்",calc:"பதவி கணிப்பான்",fin:"மணி டிராக்கர்",bill:"வணிக பில்லிங்",rep:"மாதாந்திர அறிக்கை"},
+      bn:{sug:"பங்குகள்",calc:"கணக்கு",fin:"பணம்",bill:"பில்",rep:"அறிக்கை"},
+      td:{exp:"இன்றைய செலவு",sales:"இன்றைய விற்பனை",net:"மாத நிகரம்",al:"எச்சரிக்கைகள்",qaExp:"+ செலவு சேர்",qaBill:"+ புதிய பில்",qaScan:"📷 புகைப்படம் ஸ்கேன்"},
+      h:{fin:"மணி டிராக்கர்",rep:"மாதாந்திர செலவு அறிக்கை",sug:"இன்ட்ராடே பரிந்துரைகள்",calc:"பதவி & ஸ்டாப்-லாஸ் கணிப்பான்"},
+      btn:{dlRep:"அறிக்கை பதிவிறக்கம்",csv:"CSV ஏற்றுமதி",coach:"✨ AI செலவு வழிகாட்டி",gst:"📑 GST / CA ஏற்றுமதி",bkp:"💾 காப்பு JSON",rst:"📥 மீட்டமை JSON"},
+      set:{title:"⚙ அமைப்புகள்",email:"கணக்கு மின்னஞ்சல்",rules:"இணையதள கொள்கைகள் & விதிகள்"}
+    },
+    kn: {
+      nav:{sug:"ಇಂಟ್ರಾಡೇ ಸಲಹೆಗಳು",calc:"ಪೊಸಿಷನ್ ಕ್ಯಾಲ್ಕುಲೇಟರ್",fin:"ಮನಿ ಟ್ರ್ಯಾಕರ್",bill:"ಬಿಸಿನೆಸ್ ಬಿಲ್ಲಿಂಗ್",rep:"ತಿಂಗಳ ವರದಿ"},
+      bn:{sug:"ಸ್ಟಾಕ್ಸ್",calc:"ಕ್ಯಾಲ್ಕ್",fin:"ಮನಿ",bill:"ಬಿಲ್",rep:"ವರದಿ"},
+      td:{exp:"ಇಂದಿನ ಖರ್ಚು",sales:"ಇಂದಿನ ಮಾರಾಟ",net:"ತಿಂಗಳ ನಿವ್ವಳ",al:"ಎಚ್ಚರಿಕೆಗಳು",qaExp:"+ ಖರ್ಚು ಸೇರಿಸಿ",qaBill:"+ ಹೊಸ ಬಿಲ್",qaScan:"📷 ಫೋಟೋ ಸ್ಕ್ಯಾನ್"},
+      h:{fin:"ಮನಿ ಟ್ರ್ಯಾಕರ್",rep:"ತಿಂಗಳ ಖರ್ಚು ವರದಿ",sug:"ಇಂಟ್ರಾಡೇ ಸಲಹೆಗಳು",calc:"ಪೊಸಿಷನ್ & ಸ್ಟಾಪ್-ಲಾಸ್ ಕ್ಯಾಲ್ಕುಲೇಟರ್"},
+      btn:{dlRep:"ವರದಿ ಡೌನ್‌ಲೋಡ್",csv:"CSV ರಫ್ತು",coach:"✨ AI ಖರ್ಚು ಕೋಚ್",gst:"📑 GST / CA ರಫ್ತು",bkp:"💾 ಬ್ಯಾಕಪ್ JSON",rst:"📥 ಮರುಸ್ಥಾಪನೆ JSON"},
+      set:{title:"⚙ ಸೆಟ್ಟಿಂಗ್ಸ್",email:"ಖಾತೆ ಇಮೇಲ್",rules:"ವೆಬ್‌ಸೈಟ್ ನೀತಿಗಳು & ನಿಯಮಗಳು"}
+    },
+    ml: {
+      nav:{sug:"ഇൻട്രാഡേ നിർദ്ദേശങ്ങൾ",calc:"പൊസിഷൻ കാൽക്കുലേറ്റർ",fin:"മണി ട്രാക്കർ",bill:"ബിസിനസ് ബില്ലിംഗ്",rep:"പ്രതിമാസ റിപ്പോർട്ട്"},
+      bn:{sug:"ഓഹരികൾ",calc:"കാൽക്ക്",fin:"പണം",bill:"ബിൽ",rep:"റിപ്പോർട്ട്"},
+      td:{exp:"ഇന്നത്തെ ചെലവ്",sales:"ഇന്നത്തെ വിൽപ്പന",net:"മാസ അറ്റം",al:"അറിയിപ്പുകൾ",qaExp:"+ ചെലവ് ചേർക്കുക",qaBill:"+ പുതിയ ബിൽ",qaScan:"📷 ഫോട്ടോ സ്കാൻ"},
+      h:{fin:"മണി ട്രാക്കർ",rep:"പ്രതിമാസ ചെലവ് റിപ്പോർട്ട്",sug:"ഇൻട്രാഡേ നിർദ്ദേശങ്ങൾ",calc:"പൊസിഷൻ & സ്റ്റോപ്പ്-ലോസ് കാൽക്കുലേറ്റർ"},
+      btn:{dlRep:"റിപ്പോർട്ട് ഡൗൺലോഡ്",csv:"CSV എക്സ്പോർട്ട്",coach:"✨ AI ചെലവ് കോച്ച്",gst:"📑 GST / CA എക്സ്പോർട്ട്",bkp:"💾 ബാക്കപ്പ് JSON",rst:"📥 റീസ്റ്റോർ JSON"},
+      set:{title:"⚙ ക്രമീകരണങ്ങൾ",email:"അക്കൗണ്ട് ഇമെയിൽ",rules:"വെബ്സൈറ്റ് നയങ്ങളും നിയമങ്ങളും"}
+    },
+    mr: {
+      nav:{sug:"इंट्राडे सूचना",calc:"पोजिशन कॅल्क्युलेटर",fin:"मनी ट्रॅकर",bill:"बिझनेस बिलिंग",rep:"मासिक अहवाल"},
+      bn:{sug:"स्टॉक्स",calc:"कॅल्क",fin:"पैसे",bill:"बिल",rep:"अहवाल"},
+      td:{exp:"आजचा खर्च",sales:"आजची विक्री",net:"मासिक निव्वळ",al:"सूचना",qaExp:"+ खर्च जोडा",qaBill:"+ नवीन बिल",qaScan:"📷 फोटो स्कॅन"},
+      h:{fin:"मनी ट्रॅकर",rep:"मासिक खर्च अहवाल",sug:"इंट्राडे सूचना",calc:"पोजिशन आणि स्टॉप-लॉस कॅल्क्युलेटर"},
+      btn:{dlRep:"अहवाल डाउनलोड",csv:"CSV एक्सपोर्ट",coach:"✨ AI खर्च कोच",gst:"📑 GST / CA एक्सपोर्ट",bkp:"💾 बॅकअप JSON",rst:"📥 रिस्टोअर JSON"},
+      set:{title:"⚙ सेटिंग्ज",email:"खाते ईमेल",rules:"वेबसाइट धोरणे आणि नियम"}
+    },
+    de: {
+      nav:{sug:"Intraday-Tipps",calc:"Positionsrechner",fin:"Geld-Tracker",bill:"Business Billing",rep:"Monatsbericht"},
+      bn:{sug:"Aktien",calc:"Rechner",fin:"Geld",bill:"Rechnung",rep:"Bericht"},
+      td:{exp:"Ausgaben heute",sales:"Umsatz heute",net:"Monatssaldo",al:"Hinweise",qaExp:"+ Ausgabe",qaBill:"+ Neue Rechnung",qaScan:"📷 Foto scannen"},
+      h:{fin:"Geld-Tracker",rep:"Monatlicher Ausgabenbericht",sug:"Intraday-Tipps",calc:"Positions- & Stop-Loss-Rechner"},
+      btn:{dlRep:"Bericht laden",csv:"CSV-Export",coach:"✨ AI-Sparcoach",gst:"📑 GST / CA-Export",bkp:"💾 Backup JSON",rst:"📥 Wiederherstellen"},
+      set:{title:"⚙ Einstellungen",email:"Konto-E-Mail",rules:"Website-Richtlinien & Regeln"}
+    }
+  };
+
+  function applyFullLang(lang){
+    var d = FULL_I18N[lang] || FULL_I18N.en;
+    function setT(id, txt){ var el = document.getElementById(id); if(el && txt) el.textContent = txt; }
+
+    // Sidebar nav (text node only, preserving SVG)
+    Object.keys(d.nav).forEach(function(k){
+      var b = document.querySelector('nav button[data-t="' + k + '"]');
+      if(!b) return;
+      for(var i = b.childNodes.length - 1; i >= 0; i--){
+        if(b.childNodes[i].nodeType === 3 && b.childNodes[i].nodeValue.trim()){
+          b.childNodes[i].nodeValue = " " + d.nav[k] + " ";
+          break;
+        }
+      }
+    });
+    // Mobile bottom bar
+    document.querySelectorAll("#tzBottomNav button[data-bt]").forEach(function(b){
+      var lb = b.querySelector(".bn-lb");
+      if(lb && d.bn[b.dataset.bt]) lb.textContent = d.bn[b.dataset.bt];
+    });
+    // Today strip
+    setT("tzLblTodayExp", d.td.exp);
+    setT("tzLblTodaySales", d.td.sales);
+    setT("tzLblMonthNet", d.td.net);
+    setT("tzLblAlerts", d.td.al);
+    setT("tzQaExp", d.td.qaExp);
+    setT("tzQaBill", d.td.qaBill);
+    setT("tzQaScan", d.td.qaScan);
+    // Section headings (strictly skipping #bill!)
+    Object.keys(d.h).forEach(function(secId){
+      var h1 = document.querySelector("#" + secId + " .section-head h1");
+      if(h1) h1.textContent = d.h[secId];
+    });
+    // Report buttons
+    setT("exportFormatted", d.btn.dlRep);
+    setT("exportCsv", d.btn.csv);
+    setT("tzCoachBtn", d.btn.coach);
+    setT("tzGstExportBtn", d.btn.gst);
+    setT("tzBackupBtn", d.btn.bkp);
+    setT("tzRestoreBtn", d.btn.rst);
+    // Settings labels
+    var setTitle = document.querySelector("#tzSettingsModal b");
+    if(setTitle) setTitle.textContent = d.set.title;
+    setT("tzSetLblEmail", d.set.email);
+    setT("tzSetLblRules", d.set.rules);
+    // Explicitly keep Business Billing (#bill) action buttons in English
+    setT("saveInv", "Save Bill");
+    setT("previewInv", "Print / PDF");
+    setT("tzThermalBtn", "🧾 Thermal");
+    setT("waSendInv", "Send on WhatsApp");
+  }
+
+  var langSel = document.getElementById("tzLangSel");
+  if(langSel){
+    var curL = localStorage.getItem("tz_lang_v1") || "en";
+    langSel.value = FULL_I18N[curL] ? curL : "en";
+    setTimeout(function(){ applyFullLang(langSel.value); }, 160);
+    langSel.addEventListener("change", function(){
+      localStorage.setItem("tz_lang_v1", langSel.value);
+      applyFullLang(langSel.value);
+    });
+  }
+
+  // ── E. Welcome Language Picker + Trigger Once Per New User / New Gmail ──
+  function highlightWelLang(code){
+    document.querySelectorAll("#tzWelLangGrid [data-wlang]").forEach(function(b){
+      var on = b.dataset.wlang === code;
+      b.style.borderColor = on ? "#818cf8" : "";
+      b.style.background = on ? "rgba(99,102,241,0.35)" : "";
+      b.style.color = on ? "#fff" : "";
+    });
+  }
+  var initLang = localStorage.getItem("tz_lang_v1") || "en";
+  highlightWelLang(initLang);
+  document.querySelectorAll("#tzWelLangGrid [data-wlang]").forEach(function(b){
+    b.onclick = function(){
+      var code = b.dataset.wlang;
+      localStorage.setItem("tz_lang_v1", code);
+      if(langSel) langSel.value = code;
+      applyFullLang(code);
+      highlightWelLang(code);
+    };
+  });
+
+  function checkNewUserOrEmailOnboarding(){
+    var wModal = document.getElementById("tzWelcomeModal");
+    if(!wModal) return;
+    var curEm = "";
+    if(typeof EMAIL_KEY !== "undefined") curEm = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
+    var uLbl = document.getElementById("userEmailLabel");
+    if(!curEm && uLbl) curEm = (uLbl.textContent || "").trim().toLowerCase();
+    if(!curEm) return; // anonymous first-time is already handled
+    var seen = {};
+    try{ seen = JSON.parse(localStorage.getItem("tz_onboarded_emails_v1") || "{}"); }catch(e){}
+    if(!seen[curEm]){
+      wModal.style.display = "flex";
+    }
+  }
+  document.querySelectorAll("#tzWelcomeModal [data-role]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var curEm = "";
+      if(typeof EMAIL_KEY !== "undefined") curEm = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
+      var uLbl = document.getElementById("userEmailLabel");
+      if(!curEm && uLbl) curEm = (uLbl.textContent || "").trim().toLowerCase();
+      if(curEm){
+        var seen = {};
+        try{ seen = JSON.parse(localStorage.getItem("tz_onboarded_emails_v1") || "{}"); }catch(e){}
+        seen[curEm] = 1;
+        localStorage.setItem("tz_onboarded_emails_v1", JSON.stringify(seen));
+      }
+    });
+  });
+  setInterval(checkNewUserOrEmailOnboarding, 2500);
+})();
+</script>
+
+
+<script id="tzSuiteV5Script">
+(function(){
+  "use strict";
+
+  var WEL_I18N = {
+    en: { t:"Welcome to TradeZen!", s:"Step 2 of 2 · Money Tracker & Monthly Report are always included.", b:"← Back to Language",
+          r:[["Business & Billing","Billing + Money Tracker + Monthly Report"],["Stock Trading","Intraday + Position Calc + Money Tracker + Monthly Report"],["Personal Money Only","Money Tracker + Monthly Report"],["Use All Tools","Trading + Billing + Money Tracker + Monthly Report"]] },
+    de: { t:"Willkommen bei TradeZen!", s:"Schritt 2 von 2 · Geld-Tracker & Monatsbericht sind immer dabei.", b:"← Zurück zur Sprache",
+          r:[["Business & Abrechnung","Abrechnung + Geld-Tracker + Monatsbericht"],["Aktienhandel","Intraday + Rechner + Geld-Tracker + Monatsbericht"],["Nur persönliche Finanzen","Geld-Tracker + Monatsbericht"],["Alle Tools nutzen","Handel + Abrechnung + Geld-Tracker + Monatsbericht"]] },
+    te: { t:"TradeZen కు స్వాగతం!", s:"దశ 2/2 · మనీ ట్రాకర్ & నెలవారీ నివేదిక ఎల్లప్పుడూ ఉంటాయి.", b:"← భాషను మార్చండి",
+          r:[["బిజినెస్ & బిల్లింగ్","బిల్లింగ్ + మనీ ట్రాకర్ + నెలవారీ నివేదిక"],["స్టాక్ ట్రేడింగ్","ఇంట్రాడే + కాలిక్యులేటర్ + మనీ ట్రాకర్ + నివేదిక"],["వ్యక్తిగత డబ్బు మాత్రమే","మనీ ట్రాకర్ + నెలవారీ నివేదిక"],["అన్ని టూల్స్ వాడండి","ట్రేడింగ్ + బిల్లింగ్ + మనీ ట్రాకర్ + నివేదిక"]] },
+    hi: { t:"TradeZen में आपका स्वागत है!", s:"चरण 2/2 · मनी ट्रैकर और मासिक रिपोर्ट हमेशा शामिल हैं।", b:"← भाषा बदलें",
+          r:[["बिज़नेस और बिलिंग","बिलिंग + मनी ट्रैकर + मासिक रिपोर्ट"],["स्टॉक ट्रेडिंग","इंट्राडे + कैलकुलेटर + मनी ट्रैकर + रिपोर्ट"],["सिर्फ पर्सनल मनी","मनी ट्रैकर + मासिक रिपोर्ट"],["सभी टूल्स उपयोग करें","ट्रेडिंग + बिलिंग + मनी ट्रैकर + रिपोर्ट"]] },
+    ta: { t:"TradeZen-க்கு வரவேற்கிறோம்!", s:"படி 2/2 · மணி டிராக்கர் & மாதாந்திர அறிக்கை எப்போதும் இருக்கும்.", b:"← மொழிக்கு திரும்பவும்",
+          r:[["வணிகம் & பில்லிங்","பில்லிங் + மணி டிராக்கர் + அறிக்கை"],["பங்கு வர்த்தகம்","இன்ட்ராடே + கணிப்பான் + மணி டிராக்கர் + அறிக்கை"],["தனிப்பட்ட பணம் மட்டும்","மணி டிராக்கர் + மாதாந்திர அறிக்கை"],["அனைத்து கருவிகள்","வர்த்தகம் + பில்லிங் + மணி டிராக்கர் + அறிக்கை"]] },
+    kn: { t:"TradeZen ಗೆ ಸ್ವಾಗತ!", s:"ಹಂತ 2/2 · ಮನಿ ಟ್ರ್ಯಾಕರ್ ಮತ್ತು ತಿಂಗಳ ವರದಿ ಯಾವಾಗಲೂ ಇರುತ್ತದೆ.", b:"← ಭಾಷೆಗೆ ಹಿಂತಿರುಗಿ",
+          r:[["ಬಿಸಿನೆಸ್ & ಬಿಲ್ಲಿಂಗ್","ಬಿಲ್ಲಿಂಗ್ + ಮನಿ ಟ್ರ್ಯಾಕರ್ + ವರದಿ"],["ಸ್ಟಾಕ್ ಟ್ರೇಡಿಂಗ್","ಇಂಟ್ರಾಡೇ + ಕ್ಯಾಲ್ಕುಲೇಟರ್ + ಮನಿ ಟ್ರ್ಯಾಕರ್ + ವರದಿ"],["ವೈಯಕ್ತಿಕ ಹಣ ಮಾತ್ರ","ಮನಿ ಟ್ರ್ಯಾಕರ್ + ತಿಂಗಳ ವರದಿ"],["ಎಲ್ಲಾ ಟೂಲ್ಸ್ ಬಳಸಿ","ಟ್ರೇಡಿಂಗ್ + ಬಿಲ್ಲಿಂಗ್ + ಮನಿ ಟ್ರ್ಯಾಕರ್ + ವರದಿ"]] },
+    ml: { t:"TradeZen-ലേക്ക് സ്വാഗതം!", s:"ഘട്ടം 2/2 · മണി ട്രാക്കറും റിപ്പോർട്ടും എപ്പോഴും ഉൾപ്പെടും.", b:"← ഭാഷ മാറ്റുക",
+          r:[["ബിസിനസ് & ബില്ലിംഗ്","ബില്ലിംഗ് + മണി ട്രാക്കർ + റിപ്പോർട്ട്"],["സ്റ്റോക്ക് ട്രേഡിംഗ്","ഇൻട്രാഡേ + കാൽക്കുലേറ്റർ + മണി ട്രാക്കർ + റിപ്പോർട്ട്"],["വ്യക്തിഗത പണം മാത്രം","മണി ട്രാക്കർ + പ്രതിമാസ റിപ്പോർട്ട്"],["എല്ലാ ടൂളുകളും","ട്രേഡിംഗ് + ബില്ലിംഗ് + മണി ട്രാക്കർ + റിപ്പോർട്ട്"]] },
+    mr: { t:"TradeZen मध्ये स्वागत आहे!", s:"टप्पा 2/2 · मनी ट्रॅकर आणि मासिक अहवाल नेहमी समाविಷ್ಟ आहेत.", b:"← भाषेकडे परत जा",
+          r:[["बिझनेस आणि बिलिंग","बिलिंग + मनी ट्रॅकर + अहवाल"],["स्टॉक ट्रेडिंग","इंट्राडे + कॅल्क्युलेटर + मनी ट्रॅकर + अहवाल"],["फक्त वैयक्तिक पैसे","मनी ट्रॅकर + मासिक अहवाल"],["सर्व टूल्स वापरा","ट्रेडिंग + बिलिंग + मनी ट्रॅकर + अहवाल"]] }
+  };
+
+  var BILL_I18N = {
+    en: { save:"Save Bill", pdf:"Print / PDF", th:"🧾 Thermal", wa:"Send on WhatsApp" },
+    de: { save:"Rechnung speichern", pdf:"Drucken / PDF", th:"🧾 Bondruck", wa:"Per WhatsApp senden" },
+    te: { save:"బిల్లు సేవ్", pdf:"ప్రింట్ / PDF", th:"🧾 థర్మల్", wa:"WhatsApp లో పంపు" },
+    hi: { save:"बिल सेव करें", pdf:"प्रिंट / PDF", th:"🧾 थर्मल", wa:"WhatsApp पर भेजें" },
+    ta: { save:"பில் சேமி", pdf:"அச்சு / PDF", th:"🧾 தெர்மல்", wa:"WhatsApp-ல் அனுப்பு" },
+    kn: { save:"ಬಿಲ್ ಉಳಿಸಿ", pdf:"ಪ್ರಿಂಟ್ / PDF", th:"🧾 ಥರ್ಮಲ್", wa:"WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ" },
+    ml: { save:"ബിൽ സേവ്", pdf:"പ്രിന്റ് / PDF", th:"🧾 തെർമൽ", wa:"WhatsApp-ൽ അയയ്ക്കുക" },
+    mr: { save:"बिल सेव्ह करा", pdf:"प्रिंट / PDF", th:"🧾 थर्मल", wa:"WhatsApp वर पाठवा" }
+  };
+
+  function applyWelcomeStep2Lang(code){
+    var d = WEL_I18N[code] || WEL_I18N.en;
+    function setT(id, t){ var el = document.getElementById(id); if(el) el.textContent = t; }
+    setT("tzW2Title", d.t);
+    setT("tzW2Sub", d.s);
+    setT("tzWelBackBtn", d.b);
+    for(var i = 0; i < 4; i++){
+      setT("tzW2RT" + (i + 1), d.r[i][0]);
+      setT("tzW2RS" + (i + 1), d.r[i][1]);
+    }
+  }
+
+  function applyBillLang(code){
+    var d = BILL_I18N[code] || BILL_I18N.en;
+    function setT(id, t){ var el = document.getElementById(id); if(el) el.textContent = t; }
+    setT("saveInv", d.save);
+    setT("previewInv", d.pdf);
+    setT("tzThermalBtn", d.th);
+    setT("waSendInv", d.wa);
+  }
+
+  // Wire Step 1 -> Step 2 sequential wizard
+  var step1 = document.getElementById("tzWelStep1");
+  var step2 = document.getElementById("tzWelStep2");
+  var backBtn = document.getElementById("tzWelBackBtn");
+
+  document.querySelectorAll("#tzWelLangGrid [data-wlang]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var code = b.dataset.wlang;
+      localStorage.setItem("tz_lang_v1", code);
+      applyWelcomeStep2Lang(code);
+      if(step1) step1.style.display = "none";
+      if(step2) step2.style.display = "block";
+    });
+  });
+  if(backBtn){
+    backBtn.onclick = function(){
+      if(step2) step2.style.display = "none";
+      if(step1) step1.style.display = "block";
+    };
+  }
+  applyWelcomeStep2Lang(localStorage.getItem("tz_lang_v1") || "en");
+
+  // Reopen welcome always starts at Step 1
+  var reopen = document.getElementById("tzReopenWelcome");
+  if(reopen){
+    reopen.addEventListener("click", function(){
+      if(step1) step1.style.display = "block";
+      if(step2) step2.style.display = "none";
+    });
+  }
+
+  // Business Billing stays in English (separate Bill Language selector removed per user request)
+  applyBillLang("en");
+
+  // Wire Custom Pre-Designed Bill Header / Template Upload
+  var desFile = document.getElementById("bizDesignFile");
+  var desPrev = document.getElementById("bizDesignPreview");
+  var desRm = document.getElementById("removeBizDesign");
+  function syncDesignPreview(){
+    var img = localStorage.getItem("tz_bill_design_v1") || "";
+    if(desPrev){ desPrev.src = img; desPrev.style.display = img ? "inline-block" : "none"; }
+    if(desRm){ desRm.style.display = img ? "inline-block" : "none"; }
+  }
+  syncDesignPreview();
+  if(desFile){
+    desFile.onchange = function(){
+      var f = desFile.files && desFile.files[0];
+      if(!f) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        try{
+          localStorage.setItem("tz_bill_design_v1", String(reader.result));
+          syncDesignPreview();
+        }catch(e){
+          alert("Image is too large. Please upload a smaller PNG/JPG (under ~2 MB).");
+        }
+      };
+      reader.readAsDataURL(f);
+    };
+  }
+  if(desRm){
+    desRm.onclick = function(){
+      localStorage.removeItem("tz_bill_design_v1");
+      if(desFile) desFile.value = "";
+      syncDesignPreview();
+    };
+  }
 })();
 </script>
 
