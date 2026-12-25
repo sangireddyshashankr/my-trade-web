@@ -1,0 +1,19 @@
+{
+  "name": "TradeZen — Trade, Money & GST Manager",
+  "short_name": "TradeZen",
+  "description": "Free Money Tracker with AI screenshot scanner, GST billing, WhatsApp PDF bills, and intraday trade analytics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/static/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
