@@ -6676,7 +6676,7 @@ $("go").onclick=function(){
     var b = (typeof biz !== "undefined" && biz) ? biz : {};
     var cName = (document.getElementById("cName") ? document.getElementById("cName").value : "") || "Walk-in Customer";
     var cPhone = (document.getElementById("cPhone") ? document.getElementById("cPhone").value : "") || "";
-    var invDate = (document.getElementById("invDate") ? document.getElementById("invDate").value : "") || new Date().toISOString().slice(0,10);
+    var invDate = (document.getElementById("invDate") ? document.getElementById("invDate").value : "") || (typeof today === "function" ? today() : new Date().toISOString().slice(0,10));
     var nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
     var invNotes = (document.getElementById("invNotes") ? document.getElementById("invNotes").value : "").trim();
     var invType = t.gstPct > 0 ? "TAX INVOICE" : "CASH MEMO";
@@ -6885,7 +6885,7 @@ $("go").onclick=function(){
       var quotesArr = jget("tz_quotes_v1", []);
       quotesArr.unshift({
         no: "QT-" + String(Date.now()).slice(-5),
-        date: new Date().toISOString().slice(0,10),
+        date: (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)),
         customer: cName,
         phone: cPhone,
         items: items,
@@ -6946,17 +6946,19 @@ $("go").onclick=function(){
     if(!box) return;
     box.classList.remove("hide");
     box.innerHTML = '<div style="font-size:13px">&#10024; Analyzing your spending for this month...</div>';
-    var mo = (document.getElementById("mo") ? document.getElementById("mo").value : "") || new Date().toISOString().slice(0,7);
-    var rows = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.filter(function(r){ return String(r.date || "").indexOf(mo) === 0; }) : [];
+    var mo = (document.getElementById("mo") ? document.getElementById("mo").value : "") || (typeof today === "function" ? today().slice(0,7) : new Date().toISOString().slice(0,7));
+    var rows = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.filter(function(r){ return String(r.d || r.date || "").indexOf(mo) === 0; }) : [];
     var inc = 0, exp = 0, cash = 0, digital = 0, byCat = {};
     rows.forEach(function(r){
-      var a = Number(r.amt) || 0;
-      if(r.type === "income"){ inc += a; }
+      var a = Number(r.a != null ? r.a : r.amt) || 0;
+      var isInc = (r.t === "i" || r.type === "income");
+      if(isInc){ inc += a; }
       else {
         exp += a;
-        var c = r.cat || "Other";
+        var c = r.c || r.cat || "Other";
         byCat[c] = (byCat[c] || 0) + a;
-        if(String(r.mode || "").toLowerCase() === "cash") cash += a;
+        var md = (typeof entryMode === "function" ? entryMode(r) : String(r.m || r.mode || "Digital"));
+        if(String(md).toLowerCase() === "cash") cash += a;
         else digital += a;
       }
     });
@@ -6988,7 +6990,7 @@ $("go").onclick=function(){
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "tradezen-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    a.download = "tradezen-backup-" + (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     if(backupMsg) backupMsg.textContent = "Backup downloaded (" + Object.keys(data.storage).length + " sections saved).";
   };
