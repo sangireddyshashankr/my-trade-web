@@ -820,6 +820,144 @@ async def scan_payment_screenshot(request: Request):
         status_code=502,
     )
 
+@app.post("/api/money-coach")
+async def money_coach(request: Request):
+    """AI Monthly Spending Coach: analyzes ONLY anonymized monthly totals (never personal names)."""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    month = str(body.get("month") or "this month").strip()[:20]
+    income = float(body.get("income") or 0)
+    expense = float(body.get("expense") or 0)
+    cats = body.get("categories") if isinstance(body.get("categories"), dict) else {}
+    top = sorted([(str(k)[:30], float(v or 0)) for k, v in cats.items() if float(v or 0) > 0], key=lambda x: x[1], reverse=True)
+    savings = income - expense
+    save_rate = round((savings / income) * 100, 1) if income > 0 else 0
+
+    def _fallback_tips():
+        tips = []
+        if top:
+            t_name, t_amt = top[0]
+            share = round((t_amt / expense) * 100) if expense > 0 else 0
+            tips.append(f"Your biggest spending category in {month} is {t_name} (Rs.{t_amt:,.0f}, {share}% of total spent). Try setting a monthly cap inside Budget Limits.")
+        if income > 0:
+            if save_rate >= 20:
+                tips.append(f"Strong savings rate: you saved {save_rate}% (Rs.{savings:,.0f}). Consider routing part of this toward a Savings Goal or SIP.")
+            elif save_rate >= 0:
+                tips.append(f"You saved {save_rate}% (Rs.{savings:,.0f}). Aiming for 20% means trimming roughly Rs.{max(0, round(income*0.2 - savings)):,.0f} next month.")
+            else:
+                tips.append(f"Expenses exceeded income by Rs.{abs(savings):,.0f} this month. Check your top 2 categories and pause non-essential buys for 1-2 weeks.")
+        else:
+            tips.append("Log your income entries too so TradeZen can calculate your real savings rate and give sharper coaching.")
+        if len(top) >= 2:
+            tips.append(f"Second-largest category: {top[1][0]} (Rs.{top[1][1]:,.0f}). Splitting essential groceries from eating out helps spot easy savings.")
+        return "\n".join(f"{i+1}. {t}" for i, t in enumerate(tips[:3]))
+
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not gemini_key or (income == 0 and expense == 0):
+        return {"ok": True, "tips": _fallback_tips(), "mode": "smart"}
+
+    summary = ", ".join(f"{k}: Rs.{v:,.0f}" for k, v in top[:10]) or "none"
+    prompt = (
+        f"You are TradeZen AI Money Coach. Analyze ONLY these anonymized monthly totals for {month} (INR): "
+        f"Income: Rs.{income:,.0f}, Expense: Rs.{expense:,.0f}, Net Savings: Rs.{savings:,.0f} ({save_rate}%). "
+        f"Expense breakdown by category: {summary}. "
+        "Give EXACTLY 3 short, practical, encouraging tips (numbered 1-3, total under 95 words). "
+        "Be specific with the Rs. numbers. Do not suggest specific stocks or guarantee returns."
+    )
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 260}
+    }).encode("utf-8")
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    for model_name in [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
+            req = urllib.request.Request(
+                url, data=payload, method="POST",
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
+            reply = "".join(str(pt.get("text") or "") for pt in parts).strip()
+            if reply:
+                return {"ok": True, "tips": reply, "mode": "ai"}
+        except Exception:
+            continue
+    return {"ok": True, "tips": _fallback_tips(), "mode": "smart"}
+
+
+async def _verify_jwt_email(request: Request):
+    sb_url, sb_key = _sb_env()
+    if not sb_url or not sb_key:
+        return None, None, None, "Supabase env not configured"
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        return sb_url, sb_key, None, "Unauthorized"
+    token = auth.split(" ", 1)[1].strip()
+    req = urllib.request.Request(
+        f"{sb_url}/auth/v1/user", method="GET",
+        headers=_sb_headers(sb_key, {"Authorization": f"Bearer {token}"}),
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            ud = json.loads(resp.read().decode("utf-8"))
+        em = str(ud.get("email") or "").strip().lower()
+        return sb_url, sb_key, (em or None), (None if em else "No email")
+    except Exception:
+        return sb_url, sb_key, None, "Invalid session"
+
+
+@app.get("/api/user-state")
+async def get_user_state(request: Request):
+    """Loads synced TradeZen power-up state (budgets, goals, recurring, udhaar, rules, stock, watchlist, journal, quotes)."""
+    sb_url, sb_key, email, err = await _verify_jwt_email(request)
+    if not email:
+        return JSONResponse({"ok": False, "error": err or "Unauthorized"}, status_code=401)
+    q = urllib.parse.urlencode({"user_email": f"eq.{email}", "select": "state,updated_at", "limit": "1"})
+    req = urllib.request.Request(f"{sb_url}/rest/v1/user_state?{q}", method="GET", headers=_sb_headers(sb_key))
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+        if rows and isinstance(rows[0].get("state"), dict):
+            return {"ok": True, "state": rows[0]["state"], "updated_at": rows[0].get("updated_at")}
+        return {"ok": True, "state": {}}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "table_missing": e.code in (404, 400), "error": f"Supabase {e.code}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:120]}
+
+
+@app.post("/api/user-state")
+async def save_user_state(request: Request):
+    """Saves synced TradeZen power-up state for the authenticated user."""
+    sb_url, sb_key, email, err = await _verify_jwt_email(request)
+    if not email:
+        return JSONResponse({"ok": False, "error": err or "Unauthorized"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    state = body.get("state") if isinstance(body.get("state"), dict) else {}
+    raw = json.dumps({"user_email": email, "state": state, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}).encode("utf-8")
+    if len(raw) > 500_000:
+        return JSONResponse({"ok": False, "error": "State payload too large"}, status_code=413)
+    req = urllib.request.Request(
+        f"{sb_url}/rest/v1/user_state?on_conflict=user_email",
+        data=raw, method="POST",
+        headers=_sb_headers(sb_key, {"Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"}),
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            return {"ok": resp.status in (200, 201, 204)}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "table_missing": e.code in (404, 400), "error": f"Supabase {e.code}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:120]}
+
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.head("/")
