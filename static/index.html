@@ -1471,6 +1471,63 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div class="btn-row">
             <button type="button" class="btn sec" id="addCatBtn">+ Save Item to Catalog</button>
           </div>
+
+          <!-- Easy Catalog Upload Tools (Option 2: Bulk Paste, Option 3: Photo AI Scan, Option 5: Starter Packs) -->
+          <div style="margin-top:14px;padding:12px;border:1px solid rgba(148,163,184,0.22);border-radius:12px;background:rgba(15,23,42,0.32)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <div style="font-size:13px;font-weight:800">&#9889; Quick Add Multiple Items</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap" id="tzCatToolTabs">
+                <button type="button" class="btn sec sm" data-ctool="paste">&#128203; Paste List</button>
+                <button type="button" class="btn sec sm" data-ctool="scan">&#128247; Scan Photo (AI)</button>
+                <button type="button" class="btn sec sm" data-ctool="packs">&#128230; Starter Packs</button>
+              </div>
+            </div>
+
+            <div id="tzCatPastePane" style="display:none;margin-top:8px">
+              <label style="font-size:12px;color:#94a3b8">Paste one item per line — e.g. <code>Rice 5kg, 520, 5</code> or <code>CBC Test - 300</code> or <code>Tea ₹20</code></label>
+              <textarea id="tzBulkText" rows="5" placeholder="Basmati Rice 5kg, 520, 5&#10;Sunflower Oil 1L - 145&#10;A4 Printing Paper ₹260, 12" style="width:100%;margin-top:6px;border-radius:10px;padding:9px 10px;font-size:12.5px"></textarea>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn sm" id="tzBulkParseBtn">Preview Items</button>
+                <button type="button" class="btn sec sm" id="tzBulkClearBtn">Clear</button>
+              </div>
+            </div>
+
+            <div id="tzCatScanPane" style="display:none;margin-top:8px">
+              <div class="mu" style="font-size:12px;margin-bottom:8px">Snap or upload a photo of your menu, rate card, lab test list, or handwritten price list. Gemini AI extracts all items &amp; prices (image is never saved).</div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <label class="btn sm" style="margin:0;cursor:pointer">&#128247; Upload / Take Photo<input id="tzCatPhotoInput" type="file" accept="image/*" style="display:none"></label>
+                <span id="tzCatScanMsg" class="mu" style="font-size:12px"></span>
+              </div>
+            </div>
+
+            <div id="tzCatPacksPane" style="display:none;margin-top:8px">
+              <div class="mu" style="font-size:12px;margin-bottom:8px">Tap a business type to preview ready-made Indian shop items — you can uncheck anything you don't sell before saving.</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap" id="tzPackBtns">
+                <button type="button" class="btn sec sm" data-pack="grocery">&#128722; Grocery / Kirana</button>
+                <button type="button" class="btn sec sm" data-pack="clinic">&#129658; Clinic / Lab</button>
+                <button type="button" class="btn sec sm" data-pack="cafe">&#9749; Cafe / Bakery</button>
+                <button type="button" class="btn sec sm" data-pack="print">&#128424; Print / Stationery</button>
+                <button type="button" class="btn sec sm" data-pack="salon">&#9986; Salon / Grooming</button>
+              </div>
+            </div>
+
+            <div id="tzCatReviewWrap" style="display:none;margin-top:12px;border-top:1px dashed rgba(148,163,184,0.28);padding-top:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                <b id="tzCatReviewTitle" style="font-size:12.5px">Review Items to Add</b>
+                <div style="display:flex;gap:6px">
+                  <button type="button" class="btn sec sm" id="tzCatRevAll">Select New</button>
+                  <button type="button" class="btn sec sm" id="tzCatRevNone">Clear All</button>
+                </div>
+              </div>
+              <div id="tzCatReviewList" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+              <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button type="button" class="btn ok sm" id="tzCatSaveSelectedBtn">&#10004; Add Selected to Catalog</button>
+                <button type="button" class="btn sec sm" id="tzCatCancelRevBtn">Close Preview</button>
+                <span id="tzCatReviewMsg" class="mu" style="font-size:12px"></span>
+              </div>
+            </div>
+          </div>
+
           <div id="catalogList" class="catalog-list"></div>
         </div>
       </div>
@@ -6896,6 +6953,287 @@ $("go").onclick=function(){
     });
     window.addEventListener("resize", function(){ if(menu.style.display === "block" && activeInput) positionMenu(activeInput); });
     window.addEventListener("scroll", function(){ if(menu.style.display === "block" && activeInput) positionMenu(activeInput); }, true);
+  })();
+
+
+  // ── 11. Easy Catalog Upload (Paste List + AI Photo Scan + Starter Packs) ──
+  (function(){
+    var panes = {
+      paste: document.getElementById("tzCatPastePane"),
+      scan: document.getElementById("tzCatScanPane"),
+      packs: document.getElementById("tzCatPacksPane")
+    };
+    if(!panes.paste) return;
+    var tabBtns = document.querySelectorAll("#tzCatToolTabs [data-ctool]");
+    var revWrap = document.getElementById("tzCatReviewWrap");
+    var revTitle = document.getElementById("tzCatReviewTitle");
+    var revList = document.getElementById("tzCatReviewList");
+    var revMsg = document.getElementById("tzCatReviewMsg");
+    var pendingItems = [];
+
+    var STARTER_PACKS = {
+      grocery: {
+        title: "Grocery / Kirana (15 items)",
+        items: [
+          {name:"Basmati Rice 5kg", price:520, gst:0},
+          {name:"Toor Dal 1kg", price:165, gst:0},
+          {name:"Wheat Flour (Atta) 5kg", price:240, gst:0},
+          {name:"Sunflower Oil 1L", price:145, gst:5},
+          {name:"Sugar 1kg", price:46, gst:5},
+          {name:"Tea Powder 250g", price:110, gst:5},
+          {name:"Milk Packet 500ml", price:28, gst:0},
+          {name:"Curd Packet 500g", price:38, gst:5},
+          {name:"Eggs (12 pcs)", price:84, gst:0},
+          {name:"Bread Loaf", price:45, gst:0},
+          {name:"Salt 1kg", price:28, gst:0},
+          {name:"Bath Soap", price:38, gst:18},
+          {name:"Dishwash Liquid 500ml", price:105, gst:18},
+          {name:"Detergent Powder 1kg", price:125, gst:18},
+          {name:"Instant Noodles Pack", price:15, gst:12}
+        ]
+      },
+      clinic: {
+        title: "Clinic / Diagnostic Lab (15 items)",
+        items: [
+          {name:"Doctor Consultation", price:300, gst:0},
+          {name:"CBC (Complete Blood Count)", price:300, gst:0},
+          {name:"Blood Sugar (Fasting)", price:80, gst:0},
+          {name:"Blood Sugar (PP)", price:80, gst:0},
+          {name:"HbA1c Test", price:450, gst:0},
+          {name:"Lipid Profile", price:550, gst:0},
+          {name:"Thyroid Profile (T3 T4 TSH)", price:500, gst:0},
+          {name:"LFT (Liver Function Test)", price:550, gst:0},
+          {name:"RFT / KFT (Kidney Function)", price:550, gst:0},
+          {name:"Urine Routine Test", price:120, gst:0},
+          {name:"Dengue NS1 / IgG / IgM", price:650, gst:0},
+          {name:"Malaria Rapid Test", price:200, gst:0},
+          {name:"Vitamin D3", price:850, gst:0},
+          {name:"Vitamin B12", price:650, gst:0},
+          {name:"ECG", price:300, gst:0}
+        ]
+      },
+      cafe: {
+        title: "Cafe / Bakery (14 items)",
+        items: [
+          {name:"Filter Coffee", price:35, gst:5},
+          {name:"Masala Tea", price:20, gst:5},
+          {name:"Cappuccino", price:120, gst:5},
+          {name:"Cold Coffee", price:130, gst:5},
+          {name:"Veg Puff", price:25, gst:5},
+          {name:"Paneer Puff", price:35, gst:5},
+          {name:"Veg Sandwich", price:90, gst:5},
+          {name:"Cheese Grilled Sandwich", price:120, gst:5},
+          {name:"French Fries", price:99, gst:5},
+          {name:"Veg Burger", price:110, gst:5},
+          {name:"Chocolate Pastry", price:75, gst:5},
+          {name:"Birthday Cake (500g)", price:450, gst:18},
+          {name:"Lemon Mint Cooler", price:80, gst:5},
+          {name:"Bottled Water 1L", price:20, gst:18}
+        ]
+      },
+      print: {
+        title: "Print Shop / Stationery (12 items)",
+        items: [
+          {name:"B&W Print / Xerox (A4)", price:2, gst:12},
+          {name:"Color Print (A4)", price:10, gst:12},
+          {name:"Spiral Binding", price:40, gst:12},
+          {name:"Lamination (A4)", price:25, gst:18},
+          {name:"Passport Size Photos (8 pcs)", price:60, gst:18},
+          {name:"A4 Paper Ream (500 sheets)", price:260, gst:12},
+          {name:"Ball Pen", price:10, gst:18},
+          {name:"Long Notebook (180 pgs)", price:55, gst:12},
+          {name:"Permanent Marker", price:25, gst:18},
+          {name:"Document Scanning (per page)", price:5, gst:18},
+          {name:"Visiting Cards (100 pcs)", price:250, gst:18},
+          {name:"Resume Typing & Print", price:50, gst:18}
+        ]
+      },
+      salon: {
+        title: "Salon / Grooming (12 items)",
+        items: [
+          {name:"Haircut (Men)", price:150, gst:18},
+          {name:"Haircut (Kids)", price:100, gst:18},
+          {name:"Beard Trim / Styling", price:100, gst:18},
+          {name:"Clean Shave", price:80, gst:18},
+          {name:"Hair Wash & Blow Dry", price:150, gst:18},
+          {name:"Head Massage (20 min)", price:200, gst:18},
+          {name:"Basic Facial", price:500, gst:18},
+          {name:"Gold / Cleanup Facial", price:850, gst:18},
+          {name:"D-Tan Pack", price:300, gst:18},
+          {name:"Hair Color (Global)", price:650, gst:18},
+          {name:"Threading", price:40, gst:18},
+          {name:"Manicure / Pedicure", price:450, gst:18}
+        ]
+      }
+    };
+
+    function existingNamesSet(){
+      var s = {};
+      if(typeof catalog !== "undefined" && Array.isArray(catalog)){
+        catalog.forEach(function(it){ s[String(it.name || "").trim().toLowerCase()] = true; });
+      }
+      return s;
+    }
+
+    function openTool(name){
+      Object.keys(panes).forEach(function(k){
+        panes[k].style.display = (k === name && panes[k].style.display === "none") ? "block" : "none";
+      });
+    }
+    tabBtns.forEach(function(b){
+      b.onclick = function(){ openTool(b.dataset.ctool); };
+    });
+
+    function showReview(items, title){
+      var ex = existingNamesSet();
+      pendingItems = items.map(function(it){
+        var nm = String(it.name || "").trim();
+        var dup = !!ex[nm.toLowerCase()];
+        return { name: nm, price: Math.max(0, Number(it.price) || 0), gst: Number(it.gst) || 0, dup: dup, checked: !dup };
+      }).filter(function(it){ return it.name.length > 0; });
+      if(!pendingItems.length){
+        revWrap.style.display = "block";
+        revTitle.textContent = title || "Review Items";
+        revList.innerHTML = '<div class="mu" style="font-size:12px">No valid items found.</div>';
+        return;
+      }
+      var newCnt = pendingItems.filter(function(x){ return !x.dup; }).length;
+      revTitle.textContent = (title || "Review Items") + " — " + newCnt + " new";
+      revMsg.textContent = "";
+      revList.innerHTML = pendingItems.map(function(it, i){
+        return '<label style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);background:' + (it.dup ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)') + ';opacity:' + (it.dup ? '0.7' : '1') + ';cursor:pointer;margin:0">' +
+          '<input type="checkbox" data-cri="' + i + '"' + (it.checked ? ' checked' : '') + ' style="width:auto;margin:0">' +
+          '<span style="flex:1;font-size:12.5px;font-weight:600">' + escHtml(it.name) + '</span>' +
+          '<span style="font-size:12px;color:#34d399;font-weight:700">₹' + it.price.toFixed(2).replace(/\.00$/,"") + '</span>' +
+          '<span class="badge ' + (it.dup ? 'wn' : 'gr') + '" style="font-size:10px">' + (it.dup ? 'Exists' : 'NEW') + '</span>' +
+          '<span class="mu" style="font-size:11px">GST ' + it.gst + '%</span>' +
+        '</label>';
+      }).join("");
+      revList.querySelectorAll("[data-cri]").forEach(function(cb){
+        cb.onchange = function(){ pendingItems[+cb.dataset.cri].checked = cb.checked; };
+      });
+      revWrap.style.display = "block";
+    }
+
+    document.getElementById("tzCatRevAll").onclick = function(){
+      pendingItems.forEach(function(it, i){
+        it.checked = !it.dup;
+        var cb = revList.querySelector('[data-cri="' + i + '"]');
+        if(cb) cb.checked = it.checked;
+      });
+    };
+    document.getElementById("tzCatRevNone").onclick = function(){
+      pendingItems.forEach(function(it, i){
+        it.checked = false;
+        var cb = revList.querySelector('[data-cri="' + i + '"]');
+        if(cb) cb.checked = false;
+      });
+    };
+    document.getElementById("tzCatCancelRevBtn").onclick = function(){ revWrap.style.display = "none"; };
+
+    // Option 2: Smart Copy-Paste Bulk Parser
+    document.getElementById("tzBulkParseBtn").onclick = function(){
+      var raw = (document.getElementById("tzBulkText").value || "").trim();
+      if(!raw){ alert("Paste at least one item line first."); return; }
+      var allowedGst = {0:1, 5:1, 12:1, 18:1, 28:1};
+      var parsed = [];
+      raw.split(/\r?\n/).forEach(function(line){
+        line = line.trim();
+        if(!line) return;
+        var name = "", price = 0, gst = 0;
+        var parts = line.split(/[,|\t]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+        if(parts.length >= 2){
+          name = parts[0];
+          price = Number(parts[1].replace(/[^0-9.]/g, "")) || 0;
+          if(parts[2]){
+            var g = Math.round(Number(parts[2].replace(/[^0-9.]/g, "")) || 0);
+            if(allowedGst[g]) gst = g;
+          }
+        } else {
+          var m = line.match(/^(.+?)\s*(?:[-–—:@]|₹|rs\.?)\s*([0-9]+(?:\.[0-9]+)?)(?:\s*(?:gst)?\s*([0-9]{1,2})\s*%?)?$/i);
+          if(m){
+            name = m[1].trim();
+            price = Number(m[2]) || 0;
+            var g2 = m[3] ? Math.round(Number(m[3])) : 0;
+            if(allowedGst[g2]) gst = g2;
+          } else {
+            var m2 = line.match(/^(.+?)\s+([0-9]+(?:\.[0-9]+)?)$/);
+            if(m2){ name = m2[1].trim(); price = Number(m2[2]) || 0; }
+          }
+        }
+        if(name) parsed.push({ name: name, price: price, gst: gst });
+      });
+      showReview(parsed, "Pasted List");
+    };
+    document.getElementById("tzBulkClearBtn").onclick = function(){
+      document.getElementById("tzBulkText").value = "";
+      revWrap.style.display = "none";
+    };
+
+    // Option 3: Photo / Rate-Card AI Scanner
+    var photoInp = document.getElementById("tzCatPhotoInput");
+    var scanMsg = document.getElementById("tzCatScanMsg");
+    photoInp.onchange = function(){
+      var f = photoInp.files && photoInp.files[0];
+      if(!f) return;
+      scanMsg.textContent = "Reading photo with Gemini AI...";
+      var reader = new FileReader();
+      reader.onload = async function(){
+        try{
+          var res = await fetch("/api/scan-catalog", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image_b64: reader.result, mime_type: f.type || "image/jpeg" })
+          });
+          var data = await res.json();
+          if(!res.ok || !data.ok || !Array.isArray(data.items)){
+            throw new Error(data.error || "Could not read items from photo.");
+          }
+          scanMsg.textContent = "Found " + data.items.length + " item(s)! Review below.";
+          showReview(data.items, "AI Photo Scan");
+        }catch(err){
+          scanMsg.textContent = err.message || "Scan failed. Try a clearer photo.";
+        }
+        photoInp.value = "";
+      };
+      reader.readAsDataURL(f);
+    };
+
+    // Option 5: Starter Packs
+    document.querySelectorAll("#tzPackBtns [data-pack]").forEach(function(b){
+      b.onclick = function(){
+        var pk = STARTER_PACKS[b.dataset.pack];
+        if(pk) showReview(pk.items, pk.title);
+      };
+    });
+
+    // Save selected items to local catalog + Supabase business_items
+    document.getElementById("tzCatSaveSelectedBtn").onclick = async function(){
+      var chosen = pendingItems.filter(function(it){ return it.checked; });
+      if(!chosen.length){ alert("Select at least one item to add."); return; }
+      if(typeof catalog === "undefined" || !Array.isArray(catalog)){ alert("Catalog not ready."); return; }
+      var baseId = Date.now();
+      var toSync = [];
+      chosen.forEach(function(it, idx){
+        var row = { id: baseId + idx, name: it.name, price: it.price, gst: it.gst };
+        catalog.unshift(row);
+        toSync.push(row);
+      });
+      if(typeof saveCatalog === "function") saveCatalog();
+      if(typeof renderCatalog === "function") renderCatalog();
+      revMsg.textContent = "Added " + chosen.length + " item(s) to catalog!";
+
+      var em = (typeof EMAIL_KEY !== "undefined") ? localStorage.getItem(EMAIL_KEY) : "";
+      if(typeof sb !== "undefined" && sb && em && toSync.length){
+        try{
+          var payload = toSync.map(function(r){ return { id: r.id, user_email: em, name: r.name, price: r.price, gst: r.gst }; });
+          var sres = await sb.from("business_items").upsert(payload);
+          if(typeof setBillSync === "function") setBillSync(sres.error ? "Sync issue" : "Cloud Synced", sres.error ? "wn" : "gr");
+        }catch(e){}
+      }
+      if(typeof toast === "function") toast("Added " + chosen.length + " items to catalog!");
+      setTimeout(function(){ revWrap.style.display = "none"; }, 900);
+    };
   })();
 
   // Initial render
