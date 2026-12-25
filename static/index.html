@@ -927,30 +927,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     <div class="side-footer">
       <button type="button" class="prem-btn hide" id="goPremiumBtn" style="width:100%;justify-content:center">&#9733; Go Premium</button>
       <span id="trialTopBadge" class="badge ac hide" style="justify-content:center;width:100%">Trial</span>
-      <div id="userPill" class="user-pill hide" title="Active account email">
-        <span id="userEmailLabel"></span>
-      </div>
-      <div class="side-footer-row" style="margin-bottom:6px">
-        <select id="tzModeSel" aria-label="Workspace mode" style="width:100%;padding:6px 8px;font-size:12px;border-radius:8px;background:rgba(15,23,42,0.55);color:inherit;border:1px solid rgba(148,163,184,0.28)">
-          <option value="all">Mode: All Tools</option>
-          <option value="billing">Mode: Shop Billing</option>
-          <option value="money">Mode: Personal Money</option>
-          <option value="trading">Mode: Trading Only</option>
-        </select>
-      </div>
-      <div class="side-footer-row" style="margin-bottom:6px;gap:6px">
-        <select id="tzLangSel" aria-label="Language" style="flex:1;padding:6px 8px;font-size:12px;border-radius:8px;background:rgba(15,23,42,0.55);color:inherit;border:1px solid rgba(148,163,184,0.28)">
-          <option value="en">English</option>
-          <option value="te">తెలుగు</option>
-          <option value="hi">हिन्दी</option>
-        </select>
-        <button type="button" class="icon-btn" id="tzPinBtn" title="Set or lock with 4-digit PIN">&#128274; PIN</button>
-      </div>
-      <div class="side-footer-row">
-        <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
-        <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">Password</button>
-        <button type="button" class="icon-btn hide" id="switchEmailBtn">Sign Out</button>
-      </div>
+      <button type="button" class="icon-btn" id="tzSideSettingsBtn" style="width:100%;justify-content:center">&#9881; Settings &amp; Account</button>
     </div>
   </aside>
 
@@ -967,8 +944,9 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
             </div>
           </a>
         </div>
-        <div class="top-actions">
-          <span class="mu" style="font-size:12px;font-weight:600">Live Analytics &middot; Cloud Synced</span>
+        <div class="top-actions" style="display:flex;align-items:center;gap:10px">
+          <span class="mu tz-top-sync" style="font-size:12px;font-weight:600">Live Analytics &middot; Cloud Synced</span>
+          <button type="button" id="tzSettingsBtn" aria-label="Settings" style="display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);background:rgba(15,23,42,0.75);color:#f8fafc;font-size:12.5px;font-weight:700;cursor:pointer">&#9881; <span>Settings</span></button>
         </div>
       </div>
     </header>
@@ -6219,6 +6197,104 @@ $("go").onclick=function(){
   .tz-pm-empty{padding:10px;font-size:12px;color:#94a3b8;text-align:center}
 </style>
 <div id="tzProdMenu" role="listbox" aria-label="Product search menu"></div>
+
+<style id="tzSettingsWelcomeCss">
+  @media (max-width:600px){ .tz-top-sync{display:none !important} }
+  #tzSettingsModal,#tzWelcomeModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+  .tz-set-card{width:100%;max-width:400px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.65);max-height:90vh;overflow-y:auto}
+  .tz-set-sec{padding:12px 0;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:8px}
+  .tz-set-sec:first-of-type{border-top:0;padding-top:4px}
+  .tz-set-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
+  .tz-set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tz-role-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .tz-role-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.75);color:#f8fafc;cursor:pointer;transition:all .15s}
+  .tz-role-btn:hover,.tz-role-btn:focus{border-color:#818cf8;background:rgba(99,102,241,0.24);outline:none}
+  .tz-role-ic{font-size:22px;line-height:1}
+  .tz-role-title{font-size:14px;font-weight:800}
+  .tz-role-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
+  #tzSettingsModal .user-pill{width:100%;justify-content:center;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.25);font-size:12.5px}
+  #tzSettingsModal .icon-btn{flex:1;justify-content:center;padding:9px 10px;border-radius:10px}
+</style>
+
+<!-- Settings Modal (Top-Right Corner Gear) -->
+<div id="tzSettingsModal" role="dialog" aria-modal="true" aria-label="TradeZen Settings">
+  <div class="tz-set-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="font-size:17px">&#9881; Settings</b>
+      <button type="button" class="btn sec sm" id="tzSettingsClose">Close</button>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Account Email</div>
+      <div id="userPill" class="user-pill hide" title="Active account email">
+        <span id="userEmailLabel"></span>
+      </div>
+      <div id="tzEmailFallback" class="mu" style="font-size:12px">Not signed in yet</div>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Workspace Mode</div>
+      <select id="tzModeSel" aria-label="Workspace mode" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
+        <option value="all">All Tools (Billing + Trading + Money)</option>
+        <option value="billing">Business Billing + Money + Report</option>
+        <option value="trading">Stock Trading + Money + Report</option>
+        <option value="money">Personal Money + Report</option>
+      </select>
+      <button type="button" class="btn sec sm" id="tzReopenWelcome" style="align-self:flex-start">Change my primary use</button>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Language</div>
+      <select id="tzLangSel" aria-label="Language" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
+        <option value="en">English</option>
+        <option value="te">తెలుగు (Telugu)</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+      </select>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Appearance &amp; Security</div>
+      <div class="tz-set-row">
+        <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">&#127763; Theme</button>
+        <button type="button" class="icon-btn" id="tzPinBtn" title="Set or lock with 4-digit PIN">&#128274; App PIN</button>
+      </div>
+      <div class="tz-set-row">
+        <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">&#128273; Password</button>
+        <button type="button" class="icon-btn hide" id="switchEmailBtn">&#128682; Sign Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- First-Time User Role Onboarding Modal -->
+<div id="tzWelcomeModal" role="dialog" aria-modal="true" aria-label="Choose how you use TradeZen">
+  <div class="tz-set-card">
+    <div style="text-align:center">
+      <div style="font-size:28px;margin-bottom:4px">&#128075;</div>
+      <h3 style="margin:0 0 4px;font-size:18px">Welcome to TradeZen!</h3>
+      <p style="margin:0;font-size:12.5px;color:#94a3b8">What will you use TradeZen for? <br><b style="color:#34d399">Money Tracker &amp; Monthly Report</b> are always included.</p>
+    </div>
+    <div class="tz-role-grid">
+      <button type="button" class="tz-role-btn" data-role="billing">
+        <span class="tz-role-ic">&#129534;</span>
+        <div><div class="tz-role-title">Business &amp; Billing</div><div class="tz-role-sub">Billing + Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="trading">
+        <span class="tz-role-ic">&#128200;</span>
+        <div><div class="tz-role-title">Stock Trading</div><div class="tz-role-sub">Intraday + Position Calc + Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="money">
+        <span class="tz-role-ic">&#128176;</span>
+        <div><div class="tz-role-title">Personal Money Only</div><div class="tz-role-sub">Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="all">
+        <span class="tz-role-ic">&#10024;</span>
+        <div><div class="tz-role-title">Use All Tools</div><div class="tz-role-sub">Trading + Billing + Money Tracker + Monthly Report</div></div>
+      </button>
+    </div>
+  </div>
+</div>
+
 <script id="tzSuiteV2Script">
 (function(){
   "use strict";
@@ -6881,8 +6957,24 @@ $("go").onclick=function(){
       if(Number(it.gst) > 0 && document.getElementById("gstRate")){
         document.getElementById("gstRate").value = String(it.gst);
       }
-      if(typeof renderBillTotals === "function") renderBillTotals();
+      var nextIdx = rowIdx + 1;
+      var addedBlank = false;
+      if(typeof draftItems !== "undefined" && Array.isArray(draftItems)){
+        if(rowIdx >= draftItems.length - 1){
+          draftItems.push({ desc: "", qty: 1, rate: 0 });
+          addedBlank = true;
+        }
+      }
+      if(typeof renderBillItems === "function") renderBillItems();
+      else if(typeof renderBillTotals === "function") renderBillTotals();
       closeMenu();
+      setTimeout(function(){
+        var nextInp = document.querySelector('#billItems input[data-i="' + nextIdx + '"][data-f="desc"]');
+        if(nextInp){
+          nextInp.focus();
+          if(addedBlank) nextInp.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }, 30);
     }
     function renderMenu(inp){
       activeInput = inp;
@@ -7469,7 +7561,7 @@ $("go").onclick=function(){
     all:     ["sug","calc","fin","bill","rep"],
     billing: ["bill","fin","rep"],
     money:   ["fin","rep"],
-    trading: ["sug","calc","rep"]
+    trading: ["sug","calc","fin","rep"]
   };
   function applyFocusMode(mode){
     var allowed = MODE_MAP[mode] || MODE_MAP.all;
@@ -7779,6 +7871,54 @@ $("go").onclick=function(){
       }
     }, true);
   }
+
+
+  // ── 14. Top-Right Settings Panel & First-Time Role Onboarding ──
+  var setModal = document.getElementById("tzSettingsModal");
+  var setBtn = document.getElementById("tzSettingsBtn");
+  var sideSetBtn = document.getElementById("tzSideSettingsBtn");
+  var setClose = document.getElementById("tzSettingsClose");
+  var emailFb = document.getElementById("tzEmailFallback");
+  var uPill = document.getElementById("userPill");
+  var uLbl = document.getElementById("userEmailLabel");
+
+  function openSettings(){
+    if(!setModal) return;
+    if(emailFb && uPill && uLbl){
+      var em = (uLbl.textContent || "").trim();
+      emailFb.style.display = em ? "none" : "block";
+      if(em) uPill.classList.remove("hide");
+    }
+    setModal.style.display = "flex";
+  }
+  function closeSettings(){ if(setModal) setModal.style.display = "none"; }
+  if(setBtn) setBtn.onclick = openSettings;
+  if(sideSetBtn) sideSetBtn.onclick = openSettings;
+  if(setClose) setClose.onclick = closeSettings;
+  if(setModal) setModal.addEventListener("click", function(e){ if(e.target === setModal) closeSettings(); });
+
+  var wModal = document.getElementById("tzWelcomeModal");
+  function showWelcome(){ if(wModal) wModal.style.display = "flex"; }
+  function pickRole(role){
+    try{
+      localStorage.setItem("tz_user_role_v1", role);
+      localStorage.setItem("tz_focus_mode_v1", role);
+    }catch(e){}
+    applyFocusMode(role);
+    var first = (MODE_MAP[role] || MODE_MAP.all)[0];
+    if(first) goTab(first);
+    if(wModal) wModal.style.display = "none";
+  }
+  if(wModal){
+    wModal.querySelectorAll("[data-role]").forEach(function(b){
+      b.onclick = function(){ pickRole(b.dataset.role); };
+    });
+    if(!localStorage.getItem("tz_user_role_v1")){
+      setTimeout(showWelcome, 350);
+    }
+  }
+  var reopenW = document.getElementById("tzReopenWelcome");
+  if(reopenW) reopenW.onclick = function(){ closeSettings(); showWelcome(); };
 
   // Initial + periodic refresh
   syncBottomNav();
