@@ -1179,7 +1179,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     </div>
 
     <div class="card">
-      <h2>Recent Entries</h2>
+      <h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Recent Entries</span><span class="mu" style="font-size:11.5px;font-weight:500">Click any row to edit</span></h2>
       <div id="list"></div>
     </div>
   </section>
@@ -2132,6 +2132,19 @@ async function deleteEntryFromSupabase(entry){
   } catch(e) { setSync("Sync issue", "wn"); }
 }
 
+async function updateEntryInSupabase(entry){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(!sb || !em || !entry) return;
+  setSync("Syncing…", "wn");
+  try {
+    var res = await sb.from("money_entries").update({
+      entry_date: entry.d, type: entry.t, category: entry.c,
+      amount: Number(entry.a), note: packMoneyNote(entry.n, entry.m)
+    }).eq("id", entry.id).eq("user_email", em);
+    setSync(res.error ? "Sync issue" : "Cloud synced", res.error ? "wn" : "gr");
+  } catch(e) { setSync("Sync issue", "wn"); }
+}
+
 $("add").onclick=function(){
   var a=+$("am2").value;
   if(!(a>0)){ toast("Enter a valid amount."); return; }
@@ -2241,14 +2254,37 @@ function renderFin(){
   var totalCount = sortedAll.length;
   var showAll = !!window._ssrShowAllEntries;
   var l = showAll ? sortedAll : sortedAll.slice(0, 40);
+  var EDIT_CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var editingId = (window._tzEditingId != null) ? String(window._tzEditingId) : null;
   var rowsHtml = l.length ? l.map(function(x){
     var md = entryMode(x);
+    if(editingId !== null && String(x.id) === editingId){
+      var catOpts = EDIT_CATS.map(function(c){
+        return '<option value="'+esc(c)+'"'+(c===x.c?' selected':'')+'>'+esc(c)+'</option>';
+      }).join("");
+      return '<div class="row tz-edit-row" data-edit-row="'+x.id+'" style="display:block;padding:12px;border-radius:12px;background:rgba(30,41,59,0.72);border:1px solid rgba(52,211,153,0.45);margin:6px 0">'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">'+
+          '<div><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Type</label><select class="tze-t" style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px"><option value="e"'+(x.t!=="i"?' selected':'')+'>Expense</option><option value="i"'+(x.t==="i"?' selected':'')+'>Income</option></select></div>'+
+          '<div><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Amount (&#8377;)</label><input class="tze-a" type="number" min="0" step="0.01" value="'+Number(x.a||0)+'" style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px"></div>'+
+          '<div><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Category</label><select class="tze-c" style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px">'+catOpts+'</select></div>'+
+          '<div><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Mode</label><select class="tze-m" style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px"><option value="Digital"'+(md!=="Cash"?' selected':'')+'>Digital</option><option value="Cash"'+(md==="Cash"?' selected':'')+'>Cash</option></select></div>'+
+          '<div><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Date</label><input class="tze-d" type="date" value="'+esc(x.d||today())+'" style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px"></div>'+
+          '<div style="grid-column:1/-1"><label style="font-size:10.5px;color:#94a3b8;display:block;margin-bottom:3px">Note</label><input class="tze-n" type="text" value="'+esc(x.n||"")+'" placeholder="Add note..." style="width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px"></div>'+
+        '</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">'+
+          '<button type="button" class="btn sm tze-save" data-id="'+x.id+'">Save</button>'+
+          '<button type="button" class="btn sec sm tze-cancel">Cancel</button>'+
+          '<button type="button" class="btn danger sm tze-del" data-id="'+x.id+'" style="margin-left:auto">Delete</button>'+
+        '</div>'+
+      '</div>';
+    }
     var mdBadge = md === "Cash"
       ? '<span class="badge wn" style="font-size:10.5px;padding:2px 7px;margin-left:6px">Cash</span>'
       : '<span class="badge ac" style="font-size:10.5px;padding:2px 7px;margin-left:6px">Digital</span>';
-    return '<div class="row"><div><strong>'+esc(x.c)+'</strong>'+mdBadge+' <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
+    return '<div class="row tz-click-row" data-row-id="'+x.id+'" title="Click to edit" style="cursor:pointer;transition:background .15s,border-color .15s">'+
+           '<div><strong>'+esc(x.c)+'</strong>'+mdBadge+' <span class="mu">· '+esc(x.d)+'</span>'+(x.n?'<div class="mu">'+esc(x.n)+'</div>':'')+'</div>'+
            '<div style="display:flex;align-items:center;gap:10px"><b class="'+(x.t==="i"?"gr":"rd")+'">'+(x.t==="i"?"+":"−")+fmt(x.a)+'</b>'+
-           '<button class="btn danger sm" data-id="'+x.id+'">Delete</button></div></div>';
+           '<button type="button" class="btn danger sm" data-id="'+x.id+'">Delete</button></div></div>';
   }).join("") : '<span class="mu">No entries yet. Add your first income or expense above.</span>';
   if(totalCount > 40){
     rowsHtml += '<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
@@ -2266,10 +2302,64 @@ function renderFin(){
     };
   }
 
-  document.querySelectorAll("#list button[data-id]").forEach(function(b){
-    b.onclick=function(){
+  // Click anywhere on a row to open inline edit (no Edit button needed)
+  document.querySelectorAll("#list .tz-click-row").forEach(function(row){
+    row.onmouseenter = function(){ row.style.background = "rgba(52,211,153,0.07)"; };
+    row.onmouseleave = function(){ row.style.background = ""; };
+    row.onclick = function(ev){
+      if(ev.target && ev.target.closest("button[data-id]")) return;
+      window._tzEditingId = row.getAttribute("data-row-id");
+      renderFin();
+      var amtInp = document.querySelector("#list .tz-edit-row .tze-a");
+      if(amtInp) { amtInp.focus(); amtInp.select(); }
+    };
+  });
+
+  // Inline edit Save / Cancel / Delete + Enter/Escape shortcuts
+  var editBox = document.querySelector("#list .tz-edit-row");
+  if(editBox){
+    var saveBtn = editBox.querySelector(".tze-save");
+    var cancelBtn = editBox.querySelector(".tze-cancel");
+    var delBtn = editBox.querySelector(".tze-del");
+    function doSave(){
+      var idVal = saveBtn.getAttribute("data-id");
+      var item = mem.find(function(x){ return String(x.id) === String(idVal); });
+      if(!item) return;
+      var newAmt = Number(editBox.querySelector(".tze-a").value);
+      if(!(newAmt > 0)){ toast("Enter a valid amount."); return; }
+      item.t = editBox.querySelector(".tze-t").value === "i" ? "i" : "e";
+      item.a = newAmt;
+      item.c = editBox.querySelector(".tze-c").value;
+      item.m = editBox.querySelector(".tze-m").value === "Cash" ? "Cash" : "Digital";
+      item.d = editBox.querySelector(".tze-d").value || today();
+      item.n = editBox.querySelector(".tze-n").value.trim();
+      window._tzEditingId = null;
+      save(); updateEntryInSupabase(item); renderFin(); toast("Entry updated.");
+    }
+    if(saveBtn) saveBtn.onclick = doSave;
+    if(cancelBtn) cancelBtn.onclick = function(){ window._tzEditingId = null; renderFin(); };
+    if(delBtn) delBtn.onclick = function(){
+      var idVal = delBtn.getAttribute("data-id");
+      var removed = mem.find(function(x){ return String(x.id) === String(idVal); });
+      mem = mem.filter(function(x){ return String(x.id) !== String(idVal); });
+      window._tzEditingId = null;
+      save(); renderFin(); toast("Entry removed.");
+      if(removed) deleteEntryFromSupabase(removed);
+    };
+    editBox.querySelectorAll("input, select").forEach(function(el){
+      el.addEventListener("keydown", function(ev){
+        if(ev.key === "Enter"){ ev.preventDefault(); doSave(); }
+        if(ev.key === "Escape"){ window._tzEditingId = null; renderFin(); }
+      });
+    });
+  }
+
+  document.querySelectorAll("#list button[data-id]:not(.tze-save):not(.tze-del)").forEach(function(b){
+    b.onclick=function(ev){
+      ev.stopPropagation();
       var removed = mem.find(function(x){ return x.id==b.dataset.id; });
       mem=mem.filter(function(x){ return x.id!=b.dataset.id; });
+      if(String(window._tzEditingId) === String(b.dataset.id)) window._tzEditingId = null;
       save(); renderFin(); toast("Entry removed.");
       if(removed) deleteEntryFromSupabase(removed);
     };
