@@ -687,7 +687,7 @@ async def list_feedback(request: Request):
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
 _SCAN_CATS = [
-    "Food", "Transport", "Bills", "Business", "Shopping",
+    "Food", "Groceries", "Transport", "Bills", "Business", "Shopping",
     "Health", "Entertainment", "Salary", "Sales / Invoice", "Trading P/L", "Other"
 ]
 
