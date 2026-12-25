@@ -1272,6 +1272,8 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
               <div><label>Customer Phone (for WhatsApp)</label><input id="cPhone" type="text" placeholder="e.g. 9876543210"></div>
               <div><label>Invoice Number</label><input id="invNo" type="text"></div>
               <div><label>Invoice Date</label><input id="invDate" type="date"></div>
+              <div id="customFieldsWrap" style="display:contents"></div>
+              <div style="grid-column:1/-1"><label>Notes / Payment Terms (optional)</label><input id="invNotes" type="text" placeholder="e.g. Thank you for your business! UPI accepted."></div>
             </div>
 
             <div id="quickChipsWrap" class="hide" style="margin-top:12px">
@@ -1327,7 +1329,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
               <select id="invStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option></select>
             </div>
 
-            <button type="button" class="bill-more-btn" id="billMoreBtn">▸ More Options (GST %, Extra Fields, Notes)</button>
+            <button type="button" class="bill-more-btn" id="billMoreBtn">▸ More Options (GST %, Discount, Round-Off)</button>
             <div class="bill-more-box" id="billMoreBox">
               <div class="grid">
                 <div><label>GST Rate</label>
@@ -1348,11 +1350,6 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
                 <div style="display:flex;align-items:flex-end">
                   <button type="button" class="btn sec sm" id="addCustomFieldBtn" style="height:40px;width:100%">+ Extra Field</button>
                 </div>
-                <div id="customFieldsWrap" style="display:contents"></div>
-              </div>
-              <div style="margin-top:10px">
-                <label>Notes / Payment Terms (optional)</label>
-                <input id="invNotes" type="text" placeholder="e.g. Thank you for your business! UPI accepted.">
               </div>
             </div>
 
@@ -6138,6 +6135,18 @@ $("go").onclick=function(){
   </div>
 </div>
 
+
+<style id="tzProdMenuCss">
+  #tzProdMenu{position:fixed;z-index:99990;display:none;max-height:260px;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);padding:6px;min-width:220px}
+  .tz-pm-hdr{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;padding:4px 8px 6px;border-bottom:1px solid rgba(148,163,184,0.18);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+  .tz-pm-item{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;transition:background .12s}
+  .tz-pm-item:hover,.tz-pm-item.active{background:rgba(99,102,241,0.28)}
+  .tz-pm-name{font-weight:600;color:#f8fafc;word-break:break-word}
+  .tz-pm-meta{font-size:11px;color:#94a3b8;margin-top:1px}
+  .tz-pm-price{font-weight:800;color:#34d399;white-space:nowrap;font-size:12.5px}
+  .tz-pm-empty{padding:10px;font-size:12px;color:#94a3b8;text-align:center}
+</style>
+<div id="tzProdMenu" role="listbox" aria-label="Product search menu"></div>
 <script id="tzSuiteV2Script">
 (function(){
   "use strict";
@@ -6248,7 +6257,7 @@ $("go").onclick=function(){
     el.addEventListener("change", fn);
   });
 
-  // ── 3. Thermal Receipt Mode (58mm / 80mm) ──
+  // ── 3. Thermal Receipt Mode (58mm / 80mm + 3 Themes) ──
   var thermalBtn = document.getElementById("tzThermalBtn");
   if(thermalBtn) thermalBtn.onclick = function(){
     if(typeof calcBill !== "function") return;
@@ -6258,38 +6267,171 @@ $("go").onclick=function(){
     var cName = (document.getElementById("cName") ? document.getElementById("cName").value : "") || "Walk-in Customer";
     var cPhone = (document.getElementById("cPhone") ? document.getElementById("cPhone").value : "") || "";
     var invDate = (document.getElementById("invDate") ? document.getElementById("invDate").value : "") || new Date().toISOString().slice(0,10);
-    var rowsHtml = items.map(function(it){
-      var amt = (Number(it.qty)||0)*(Number(it.rate)||0);
-      return '<tr><td>'+escHtml(it.desc||"Item")+'<br><small>'+escHtml(it.qty)+' × '+Number(it.rate||0).toFixed(2)+'</small></td><td style="text-align:right;vertical-align:top">'+amt.toFixed(2)+'</td></tr>';
-    }).join("");
-    var w = window.open("", "_blank", "width=380,height=640");
+    var nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+    var invNotes = (document.getElementById("invNotes") ? document.getElementById("invNotes").value : "").trim();
+    var invType = t.gstPct > 0 ? "TAX INVOICE" : "CASH MEMO";
+    var totalQty = items.reduce(function(a, it){ return a + (Number(it.qty) || 0); }, 0);
+    var payMode = "";
+    var activePayPill = document.querySelector(".bill-pay-pill.active[data-pay]");
+    if(activePayPill) payMode = activePayPill.dataset.pay || "";
+    var savedTheme = "modern";
+    var savedSize = "80";
+    try{
+      savedTheme = localStorage.getItem("tz_thermal_theme") || "modern";
+      savedSize = localStorage.getItem("tz_thermal_size") || "80";
+    }catch(err){}
+
+    var rowsHtml = items.length ? items.map(function(it){
+      var q = Number(it.qty) || 0;
+      var r = Number(it.rate) || 0;
+      var amt = q * r;
+      return '<tr>' +
+        '<td class="item-name">' + escHtml(it.desc || "Item") + '</td>' +
+        '<td class="r">' + escHtml(q) + '</td>' +
+        '<td class="r">' + r.toFixed(0) + '</td>' +
+        '<td class="r amt">' + amt.toFixed(2) + '</td>' +
+      '</tr>';
+    }).join("") : '<tr><td colspan="4" class="c mu" style="padding:10px 0">No items added</td></tr>';
+
+    var totalsHtml =
+      '<div class="trow"><span>Subtotal (' + items.length + ' item' + (items.length === 1 ? '' : 's') + ', Qty ' + totalQty + ')</span><span>₹' + t.sub.toFixed(2) + '</span></div>' +
+      (t.disc > 0.004 ? '<div class="trow"><span>Discount' + (t.discType === "pct" ? ' (' + t.discVal + '%)' : '') + '</span><span>-₹' + t.disc.toFixed(2) + '</span></div>' : '') +
+      (t.gstPct > 0 ? '<div class="trow"><span>CGST (' + (t.gstPct / 2) + '%)</span><span>₹' + t.halfTax.toFixed(2) + '</span></div><div class="trow"><span>SGST (' + (t.gstPct / 2) + '%)</span><span>₹' + t.halfTax.toFixed(2) + '</span></div>' : '') +
+      (Math.abs(t.roundOff) > 0.004 ? '<div class="trow"><span>Round-Off</span><span>' + (t.roundOff >= 0 ? '+' : '') + '₹' + t.roundOff.toFixed(2) + '</span></div>' : '');
+
+    var receiptHtml =
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>Thermal Receipt</title>' +
+      '<style>' +
+        '*{box-sizing:border-box}' +
+        'html,body{margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a}' +
+        '.toolbar{position:sticky;top:0;z-index:10;background:#0f172a;color:#f8fafc;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 16px rgba(15,23,42,0.35)}' +
+        '.tb-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}' +
+        '.tb-label{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}' +
+        '.tb-btn{border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.9);color:#e2e8f0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}' +
+        '.tb-btn.active{background:#6366f1;border-color:#818cf8;color:#fff}' +
+        '.tb-print{background:#10b981;border-color:#10b981;color:#fff;padding:6px 14px;font-weight:700}' +
+        '.stage{display:flex;justify-content:center;padding:18px 10px 28px}' +
+        '.receipt{background:#fff;color:#000;width:76mm;padding:14px 12px;border-radius:6px;box-shadow:0 10px 30px rgba(15,23,42,0.18);position:relative;overflow:hidden}' +
+        '.receipt.sz-58{width:54mm;padding:10px 8px;font-size:10.5px}' +
+        '.c{text-align:center}.r{text-align:right}.mu{color:#475569}' +
+        '.biz-name{font-size:16px;font-weight:800;letter-spacing:.02em;line-height:1.2;margin-bottom:3px}' +
+        '.sz-58 .biz-name{font-size:13.5px}' +
+        '.biz-meta{font-size:10.5px;line-height:1.35;color:#334155}' +
+        '.sz-58 .biz-meta{font-size:9.2px}' +
+        '.inv-tag{display:inline-block;margin:8px auto 0;padding:3px 10px;font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:99px;border:1.5px solid #000}' +
+        '.meta-grid{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;margin:8px 0;line-height:1.38}' +
+        '.sz-58 .meta-grid{font-size:9.2px;flex-direction:column;gap:2px}' +
+        '.sep{border-top:1px dashed #64748b;margin:8px 0}' +
+        '.sep-solid{border-top:1.5px solid #000;margin:8px 0}' +
+        'table.items{width:100%;border-collapse:collapse;font-size:11px}' +
+        '.sz-58 table.items{font-size:9.5px}' +
+        'table.items thead th{font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;padding:5px 2px;border-bottom:1.5px solid #000;border-top:1px solid #000;text-align:left;font-weight:800}' +
+        'table.items thead th.r{text-align:right}' +
+        'table.items tbody td{padding:5px 2px;border-bottom:1px dotted #cbd5e1;vertical-align:top}' +
+        '.item-name{font-weight:600;word-break:break-word;padding-right:4px}' +
+        '.amt{font-weight:700;white-space:nowrap}' +
+        '.totals{margin-top:6px;font-size:11px}' +
+        '.sz-58 .totals{font-size:9.8px}' +
+        '.trow{display:flex;justify-content:space-between;padding:2.5px 0;gap:6px}' +
+        '.grand-box{margin-top:7px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:14.5px;font-weight:900;border-radius:6px;border:2px solid #000}' +
+        '.sz-58 .grand-box{font-size:12.5px;padding:6px 8px}' +
+        '.note{margin-top:8px;font-size:10px;color:#334155;text-align:center;font-style:italic}' +
+        '.footer{margin-top:10px;text-align:center;font-size:9.5px;line-height:1.4;color:#334155}' +
+        '.thanks{font-weight:800;font-size:11px;color:#000;margin-top:4px;letter-spacing:.02em}' +
+        /* THEME 1: MODERN */
+        '.receipt.th-modern .hdr{background:#0f172a;color:#fff;margin:-14px -12px 10px;padding:13px 10px 11px}' +
+        '.receipt.th-modern.sz-58 .hdr{margin:-10px -8px 8px;padding:10px 8px 8px}' +
+        '.receipt.th-modern .hdr .biz-meta{color:#cbd5e1}' +
+        '.receipt.th-modern .inv-tag{background:#fff;color:#0f172a;border-color:#fff}' +
+        '.receipt.th-modern .grand-box{background:#0f172a;color:#fff;border-color:#0f172a}' +
+        '.receipt.th-modern table.items thead th{background:#f1f5f9;border-top:0;border-bottom:1.5px solid #0f172a}' +
+        /* THEME 2: CLASSIC */
+        '.receipt.th-classic{font-family:Georgia,"Times New Roman",serif}' +
+        '.receipt.th-classic .hdr{border-top:3px double #000;border-bottom:3px double #000;padding:8px 4px;margin-bottom:8px}' +
+        '.receipt.th-classic .biz-name{text-transform:uppercase;letter-spacing:.05em}' +
+        '.receipt.th-classic .inv-tag{border-radius:0;border-width:1px}' +
+        '.receipt.th-classic .grand-box{border-radius:0;border-left:0;border-right:0;border-top:2px solid #000;border-bottom:3px double #000;padding:7px 2px}' +
+        /* THEME 3: MINIMAL MONO */
+        '.receipt.th-mono{font-family:"Courier New",Courier,monospace}' +
+        '.receipt.th-mono .biz-name{text-transform:uppercase;letter-spacing:.04em}' +
+        '.receipt.th-mono .inv-tag{border-radius:0;border-style:dashed}' +
+        '.receipt.th-mono table.items thead th{border-top:1px dashed #000;border-bottom:1px dashed #000}' +
+        '.receipt.th-mono table.items tbody td{border-bottom:1px dashed #94a3b8}' +
+        '.receipt.th-mono .grand-box{border-radius:0;border:1.5px dashed #000;background:#fff}' +
+        '@media print{' +
+          'html,body{background:#fff !important}' +
+          '.toolbar{display:none !important}' +
+          '.stage{padding:0 !important;display:block}' +
+          '.receipt{box-shadow:none !important;border-radius:0 !important;margin:0 !important}' +
+          '.receipt.th-modern .hdr,.receipt.th-modern .grand-box,.receipt.th-modern table.items thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+        '}' +
+      '</style></head><body>' +
+      '<div class="toolbar">' +
+        '<div class="tb-row">' +
+          '<span class="tb-label">Theme</span>' +
+          '<button type="button" class="tb-btn" data-th="modern">Modern</button>' +
+          '<button type="button" class="tb-btn" data-th="classic">Classic</button>' +
+          '<button type="button" class="tb-btn" data-th="mono">Minimal</button>' +
+        '</div>' +
+        '<div class="tb-row">' +
+          '<span class="tb-label">Roll</span>' +
+          '<button type="button" class="tb-btn" data-sz="58">58mm</button>' +
+          '<button type="button" class="tb-btn" data-sz="80">80mm</button>' +
+          '<button type="button" class="tb-btn tb-print" onclick="window.print()">&#128424; Print Receipt</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="stage">' +
+        '<div class="receipt th-' + escHtml(savedTheme) + ' sz-' + escHtml(savedSize) + '" id="rcpt">' +
+          '<div class="hdr c">' +
+            '<div class="biz-name">' + escHtml(b.name || "TradeZen Business") + '</div>' +
+            '<div class="biz-meta">' +
+              (b.addr ? escHtml(b.addr) + '<br>' : '') +
+              (b.phone ? 'Ph: ' + escHtml(b.phone) : '') +
+              (b.phone && b.gst ? ' · ' : '') +
+              (b.gst ? 'GSTIN: ' + escHtml(b.gst) : '') +
+            '</div>' +
+            '<div class="inv-tag">' + invType + '</div>' +
+          '</div>' +
+          '<div class="meta-grid">' +
+            '<div><b>Customer:</b> ' + escHtml(cName) + (cPhone ? '<br><b>Ph:</b> ' + escHtml(cPhone) : '') + '</div>' +
+            '<div class="r"><b>Date:</b> ' + escHtml(invDate) + '<br><b>Time:</b> ' + escHtml(nowTime) + (payMode ? '<br><b>Mode:</b> ' + escHtml(payMode) : '') + '</div>' +
+          '</div>' +
+          '<table class="items">' +
+            '<thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amt</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+          '<div class="totals">' + totalsHtml + '</div>' +
+          '<div class="grand-box"><span>GRAND TOTAL</span><span>₹' + t.grand.toFixed(2) + '</span></div>' +
+          (invNotes ? '<div class="note">' + escHtml(invNotes) + '</div>' : '') +
+          '<div class="sep"></div>' +
+          '<div class="footer">' +
+            '<div>This is a computer-generated invoice and does not require a signature.</div>' +
+            '<div class="thanks">Thank you for your business!</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<script>' +
+        '(function(){' +
+          'var r=document.getElementById("rcpt");' +
+          'var curTh="' + escHtml(savedTheme) + '",curSz="' + escHtml(savedSize) + '";' +
+          'function sync(){' +
+            'r.className="receipt th-"+curTh+" sz-"+curSz;' +
+            'document.querySelectorAll("[data-th]").forEach(function(b){b.classList.toggle("active",b.dataset.th===curTh);});' +
+            'document.querySelectorAll("[data-sz]").forEach(function(b){b.classList.toggle("active",b.dataset.sz===curSz);});' +
+            'try{localStorage.setItem("tz_thermal_theme",curTh);localStorage.setItem("tz_thermal_size",curSz);}catch(e){}' +
+          '}' +
+          'document.querySelectorAll("[data-th]").forEach(function(b){b.onclick=function(){curTh=b.dataset.th;sync();};});' +
+          'document.querySelectorAll("[data-sz]").forEach(function(b){b.onclick=function(){curSz=b.dataset.sz;sync();};});' +
+          'sync();' +
+        '})();' +
+      '<\/script>' +
+      '</body></html>';
+
+    var w = window.open("", "_blank", "width=430,height=720");
     if(!w){ alert("Please allow popups to print the thermal receipt."); return; }
-    w.document.write(
-      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Thermal Receipt</title>' +
-      '<style>body{font-family:"Courier New",monospace;margin:0;padding:10px;background:#fff;color:#000;width:72mm}' +
-      '.c{text-align:center}.line{border-top:1px dashed #000;margin:6px 0}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px 0}' +
-      '.ctrl{margin-bottom:10px;display:flex;gap:6px}@media print{.ctrl{display:none}body{padding:0}}</style></head><body>' +
-      '<div class="ctrl"><button onclick="document.body.style.width=\'52mm\'">58mm</button><button onclick="document.body.style.width=\'72mm\'">80mm</button><button onclick="window.print()">Print</button></div>' +
-      '<div class="c"><b>'+escHtml(b.name||"TradeZen Business")+'</b>' +
-      (b.gst?'<div>GSTIN: '+escHtml(b.gst)+'</div>':'') +
-      (b.phone?'<div>Ph: '+escHtml(b.phone)+'</div>':'') +
-      (b.addr?'<div>'+escHtml(b.addr)+'</div>':'') + '</div>' +
-      '<div class="line"></div>' +
-      '<div style="font-size:11.5px">Date: '+escHtml(invDate)+'<br>Customer: '+escHtml(cName)+(cPhone?' ('+escHtml(cPhone)+')':'')+'</div>' +
-      '<div class="line"></div>' +
-      '<table>'+rowsHtml+'</table>' +
-      '<div class="line"></div>' +
-      '<table>' +
-        '<tr><td>Subtotal</td><td style="text-align:right">₹'+t.sub.toFixed(2)+'</td></tr>' +
-        (t.disc>0.004?'<tr><td>Discount</td><td style="text-align:right">-₹'+t.disc.toFixed(2)+'</td></tr>':'') +
-        (t.gstPct>0?'<tr><td>CGST ('+(t.gstPct/2)+'%)</td><td style="text-align:right">₹'+t.halfTax.toFixed(2)+'</td></tr><tr><td>SGST ('+(t.gstPct/2)+'%)</td><td style="text-align:right">₹'+t.halfTax.toFixed(2)+'</td></tr>':'') +
-        (Math.abs(t.roundOff)>0.004?'<tr><td>Round-Off</td><td style="text-align:right">'+(t.roundOff>=0?'+':'')+'₹'+t.roundOff.toFixed(2)+'</td></tr>':'') +
-        '<tr style="font-weight:bold;font-size:14px"><td>TOTAL</td><td style="text-align:right">₹'+t.grand.toFixed(2)+'</td></tr>' +
-      '</table>' +
-      '<div class="line"></div>' +
-      '<div class="c" style="font-size:10px">This is a computer-generated invoice and does not require a signature.<br>Thank you!</div>' +
-      '</body></html>'
-    );
+    w.document.open();
+    w.document.write(receiptHtml);
     w.document.close();
   };
 
@@ -6607,6 +6749,154 @@ $("go").onclick=function(){
       }catch(e){}
     }, 1500);
   }
+
+
+  // ── 10. Cashier Searchable Product Menu on #billItems ──
+  (function(){
+    var menu = document.getElementById("tzProdMenu");
+    var billBody = document.getElementById("billItems");
+    if(!menu || !billBody) return;
+    var activeInput = null;
+    var activeIdx = -1;
+    var filtered = [];
+
+    function getCatalog(){
+      return (typeof catalog !== "undefined" && Array.isArray(catalog)) ? catalog : [];
+    }
+    function getStockMap(){
+      try{ return JSON.parse(localStorage.getItem("tz_stock_v1") || "{}"); }catch(e){ return {}; }
+    }
+    function positionMenu(inp){
+      var rect = inp.getBoundingClientRect();
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var w = Math.max(240, Math.min(rect.width + 80, vw - 16));
+      var left = Math.max(8, Math.min(rect.left, vw - w - 8));
+      menu.style.width = w + "px";
+      menu.style.left = left + "px";
+      var spaceBelow = vh - rect.bottom - 10;
+      if(spaceBelow < 180 && rect.top > 180){
+        menu.style.top = "auto";
+        menu.style.bottom = (vh - rect.top + 4) + "px";
+      } else {
+        menu.style.bottom = "auto";
+        menu.style.top = (rect.bottom + 4) + "px";
+      }
+    }
+    function closeMenu(){
+      menu.style.display = "none";
+      activeIdx = -1;
+    }
+    function pickItem(it){
+      if(!activeInput || !it) return;
+      var rowIdx = Number(activeInput.dataset.i);
+      if(typeof draftItems !== "undefined" && draftItems[rowIdx]){
+        draftItems[rowIdx].desc = it.name;
+        draftItems[rowIdx].rate = Number(it.price) || 0;
+        if(!(Number(draftItems[rowIdx].qty) > 0)) draftItems[rowIdx].qty = 1;
+      }
+      activeInput.value = it.name;
+      var tr = activeInput.closest("tr");
+      if(tr){
+        var rateInp = tr.querySelector('input[data-f="rate"]');
+        var qtyInp = tr.querySelector('input[data-f="qty"]');
+        var amtB = tr.querySelector("td.num b");
+        if(rateInp) rateInp.value = Number(it.price) || 0;
+        var q = qtyInp ? (Number(qtyInp.value) || 1) : 1;
+        var r = Number(it.price) || 0;
+        if(amtB && typeof fmt2 === "function") amtB.textContent = fmt2(q * r);
+      }
+      if(Number(it.gst) > 0 && document.getElementById("gstRate")){
+        document.getElementById("gstRate").value = String(it.gst);
+      }
+      if(typeof renderBillTotals === "function") renderBillTotals();
+      closeMenu();
+    }
+    function renderMenu(inp){
+      activeInput = inp;
+      var q = (inp.value || "").trim().toLowerCase();
+      var all = getCatalog();
+      var stock = getStockMap();
+      filtered = all.filter(function(it){
+        if(!q) return true;
+        return String(it.name || "").toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 25);
+      activeIdx = filtered.length ? 0 : -1;
+
+      var html = '<div class="tz-pm-hdr"><span>Products &amp; Services</span><span>' + filtered.length + ' match' + (filtered.length === 1 ? '' : 'es') + '</span></div>';
+      if(!all.length){
+        html += '<div class="tz-pm-empty">No saved items yet. Add products in <b>Shop Setup &amp; Items</b>, or just type any item name.</div>';
+      } else if(!filtered.length){
+        html += '<div class="tz-pm-empty">No match for "' + escHtml(inp.value) + '" — press Tab/Enter to keep as custom item.</div>';
+      } else {
+        html += filtered.map(function(it, idx){
+          var stVal = stock[it.name] !== undefined ? stock[it.name] : stock[String(it.name || "").toLowerCase()];
+          var metaParts = [];
+          if(Number(it.gst) > 0) metaParts.push("GST " + Number(it.gst) + "%");
+          if(stVal !== undefined && stVal !== null && stVal !== "") metaParts.push("Stock: " + stVal);
+          return '<div class="tz-pm-item' + (idx === activeIdx ? ' active' : '') + '" data-pmi="' + idx + '">' +
+            '<div><div class="tz-pm-name">' + escHtml(it.name) + '</div>' +
+            (metaParts.length ? '<div class="tz-pm-meta">' + escHtml(metaParts.join(" · ")) + '</div>' : '') +
+            '</div>' +
+            '<div class="tz-pm-price">₹' + Number(it.price || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }) + '</div>' +
+          '</div>';
+        }).join("");
+      }
+      menu.innerHTML = html;
+      positionMenu(inp);
+      menu.style.display = "block";
+    }
+
+    billBody.addEventListener("focusin", function(e){
+      if(e.target && e.target.matches('input[data-f="desc"]')){
+        renderMenu(e.target);
+      }
+    });
+    billBody.addEventListener("click", function(e){
+      if(e.target && e.target.matches('input[data-f="desc"]')){
+        renderMenu(e.target);
+      }
+    });
+    billBody.addEventListener("input", function(e){
+      if(e.target && e.target.matches('input[data-f="desc"]')){
+        renderMenu(e.target);
+      }
+    });
+    billBody.addEventListener("keydown", function(e){
+      if(!e.target || !e.target.matches('input[data-f="desc"]')) return;
+      if(menu.style.display !== "block" || !filtered.length) return;
+      if(e.key === "ArrowDown"){
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % filtered.length;
+        menu.querySelectorAll(".tz-pm-item").forEach(function(el, i){ el.classList.toggle("active", i === activeIdx); });
+        var cur = menu.querySelector('.tz-pm-item.active'); if(cur) cur.scrollIntoView({ block: "nearest" });
+      } else if(e.key === "ArrowUp"){
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+        menu.querySelectorAll(".tz-pm-item").forEach(function(el, i){ el.classList.toggle("active", i === activeIdx); });
+        var cur2 = menu.querySelector('.tz-pm-item.active'); if(cur2) cur2.scrollIntoView({ block: "nearest" });
+      } else if(e.key === "Enter" && activeIdx >= 0 && filtered[activeIdx]){
+        e.preventDefault();
+        pickItem(filtered[activeIdx]);
+      } else if(e.key === "Escape"){
+        closeMenu();
+      }
+    });
+    menu.addEventListener("mousedown", function(e){
+      var row = e.target.closest(".tz-pm-item");
+      if(!row) return;
+      e.preventDefault();
+      var idx = Number(row.dataset.pmi);
+      if(filtered[idx]) pickItem(filtered[idx]);
+    });
+    document.addEventListener("mousedown", function(e){
+      if(menu.style.display === "block" && !menu.contains(e.target) && !(e.target && e.target.matches && e.target.matches('input[data-f="desc"]'))){
+        closeMenu();
+      }
+    });
+    window.addEventListener("resize", function(){ if(menu.style.display === "block" && activeInput) positionMenu(activeInput); });
+    window.addEventListener("scroll", function(){ if(menu.style.display === "block" && activeInput) positionMenu(activeInput); }, true);
+  })();
 
   // Initial render
   renderGoals();
