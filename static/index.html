@@ -763,6 +763,75 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 @media(max-width:520px){.ssr-ai-fab{right:12px;bottom:12px;padding:10px 14px}.ssr-ai-panel{right:12px;left:12px;width:auto;bottom:64px}}
 @media print{.ssr-ai-fab,.ssr-ai-panel{display:none !important}}
 </style>
+
+<style id="tzLayoutHotfixCss">
+  /* Fix giant stretched sidebar buttons on mobile & desktop */
+  aside nav, .ssr-side nav, .sidebar nav {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  aside nav button, .ssr-side nav button, .sidebar nav button {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 10px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  /* Fix mobile bottom bar horizontal 5-column layout + lift Ask TradeZen AI ABOVE it */
+  #tzBottomNav {
+    box-sizing: border-box !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: 62px !important;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 990 !important;
+    overflow: hidden !important;
+  }
+  #tzBottomNav button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 50px !important;
+    margin: 0 !important;
+    padding: 4px 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  @media (max-width: 900px) {
+    .ssr-ai-fab {
+      bottom: 74px !important;
+      right: 12px !important;
+      z-index: 985 !important;
+    }
+    .ssr-ai-panel {
+      bottom: 128px !important;
+      z-index: 995 !important;
+    }
+    #tzUndoToast {
+      bottom: 74px !important;
+    }
+    main {
+      padding-bottom: 140px !important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
@@ -1568,6 +1637,111 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
     <span>Market backtests are not investment advice. Customer data is stored securely in Supabase.</span>
   </div>
 </footer>
+<style id="tzSettingsWelcomeCss">
+  @media (max-width:600px){ .tz-top-sync{display:none !important} }
+  #tzSettingsModal,#tzWelcomeModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+  .tz-set-card{width:100%;max-width:400px;background:var(--card,#0f172a);color:var(--tx,#f8fafc);border:1px solid var(--bd,rgba(148,163,184,0.3));border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.45);max-height:90vh;overflow-y:auto}
+  [data-theme="light"] .tz-set-card{background:#ffffff;color:#0f172a;border-color:#cbd5e1}
+  [data-theme="light"] #tzSettingsModal select,[data-theme="light"] #tzWelcomeModal .tz-role-btn{background:#f1f5f9 !important;color:#0f172a !important;border-color:#cbd5e1 !important}
+  [data-theme="light"] #tzSettingsBtn{background:#f1f5f9 !important;color:#0f172a !important;border-color:#cbd5e1 !important}
+  [data-theme="light"] #tzBottomNav{background:rgba(255,255,255,0.97) !important;border-top-color:#cbd5e1 !important}
+  [data-theme="light"] #tzBottomNav button{color:#475569 !important}
+  [data-theme="light"] #tzBottomNav button.active{color:#4f46e5 !important;background:rgba(99,102,241,0.12) !important}
+  .tz-set-sec{padding:12px 0;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:8px}
+  .tz-set-sec:first-of-type{border-top:0;padding-top:4px}
+  .tz-set-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
+  .tz-set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tz-role-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .tz-role-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.75);color:#f8fafc;cursor:pointer;transition:all .15s}
+  .tz-role-btn:hover,.tz-role-btn:focus{border-color:#818cf8;background:rgba(99,102,241,0.24);outline:none}
+  .tz-role-ic{font-size:22px;line-height:1}
+  .tz-role-title{font-size:14px;font-weight:800}
+  .tz-role-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
+  #tzSettingsModal .user-pill{width:100%;justify-content:center;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.25);font-size:12.5px}
+  #tzSettingsModal .icon-btn{flex:1;justify-content:center;padding:9px 10px;border-radius:10px}
+</style>
+
+<!-- Settings Modal (Top-Right Corner Gear) -->
+<div id="tzSettingsModal" role="dialog" aria-modal="true" aria-label="TradeZen Settings">
+  <div class="tz-set-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="font-size:17px">&#9881; Settings</b>
+      <button type="button" class="btn sec sm" id="tzSettingsClose">Close</button>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Account Email</div>
+      <div id="userPill" class="user-pill hide" title="Active account email">
+        <span id="userEmailLabel"></span>
+      </div>
+      <div id="tzEmailFallback" class="mu" style="font-size:12px">Not signed in yet</div>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Workspace Mode</div>
+      <select id="tzModeSel" aria-label="Workspace mode" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
+        <option value="all">All Tools (Billing + Trading + Money)</option>
+        <option value="billing">Business Billing + Money + Report</option>
+        <option value="trading">Stock Trading + Money + Report</option>
+        <option value="money">Personal Money + Report</option>
+      </select>
+      <button type="button" class="btn sec sm" id="tzReopenWelcome" style="align-self:flex-start">Change my primary use</button>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Language</div>
+      <select id="tzLangSel" aria-label="Language" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
+        <option value="en">English</option>
+        <option value="te">తెలుగు (Telugu)</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+      </select>
+    </div>
+
+    <div class="tz-set-sec">
+      <div class="tz-set-lbl">Appearance &amp; Security</div>
+      <div class="tz-set-row">
+        <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">&#127763; Theme</button>
+        <button type="button" class="icon-btn" id="tzPinBtn" title="Set or lock with 4-digit PIN">&#128274; App PIN</button>
+      </div>
+      <div class="tz-set-row">
+        <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">&#128273; Password</button>
+        <button type="button" class="icon-btn hide" id="switchEmailBtn">&#128682; Sign Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- First-Time User Role Onboarding Modal -->
+<div id="tzWelcomeModal" role="dialog" aria-modal="true" aria-label="Choose how you use TradeZen">
+  <div class="tz-set-card">
+    <div style="text-align:center">
+      <div style="font-size:28px;margin-bottom:4px">&#128075;</div>
+      <h3 style="margin:0 0 4px;font-size:18px">Welcome to TradeZen!</h3>
+      <p style="margin:0;font-size:12.5px;color:#94a3b8">What will you use TradeZen for? <br><b style="color:#34d399">Money Tracker &amp; Monthly Report</b> are always included.</p>
+    </div>
+    <div class="tz-role-grid">
+      <button type="button" class="tz-role-btn" data-role="billing">
+        <span class="tz-role-ic">&#129534;</span>
+        <div><div class="tz-role-title">Business &amp; Billing</div><div class="tz-role-sub">Billing + Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="trading">
+        <span class="tz-role-ic">&#128200;</span>
+        <div><div class="tz-role-title">Stock Trading</div><div class="tz-role-sub">Intraday + Position Calc + Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="money">
+        <span class="tz-role-ic">&#128176;</span>
+        <div><div class="tz-role-title">Personal Money Only</div><div class="tz-role-sub">Money Tracker + Monthly Report</div></div>
+      </button>
+      <button type="button" class="tz-role-btn" data-role="all">
+        <span class="tz-role-ic">&#10024;</span>
+        <div><div class="tz-role-title">Use All Tools</div><div class="tz-role-sub">Trading + Billing + Money Tracker + Monthly Report</div></div>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
   </div>
 </div>
 
@@ -6198,103 +6372,6 @@ $("go").onclick=function(){
 </style>
 <div id="tzProdMenu" role="listbox" aria-label="Product search menu"></div>
 
-<style id="tzSettingsWelcomeCss">
-  @media (max-width:600px){ .tz-top-sync{display:none !important} }
-  #tzSettingsModal,#tzWelcomeModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
-  .tz-set-card{width:100%;max-width:400px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.65);max-height:90vh;overflow-y:auto}
-  .tz-set-sec{padding:12px 0;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:8px}
-  .tz-set-sec:first-of-type{border-top:0;padding-top:4px}
-  .tz-set-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
-  .tz-set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .tz-role-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
-  .tz-role-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.75);color:#f8fafc;cursor:pointer;transition:all .15s}
-  .tz-role-btn:hover,.tz-role-btn:focus{border-color:#818cf8;background:rgba(99,102,241,0.24);outline:none}
-  .tz-role-ic{font-size:22px;line-height:1}
-  .tz-role-title{font-size:14px;font-weight:800}
-  .tz-role-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
-  #tzSettingsModal .user-pill{width:100%;justify-content:center;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.25);font-size:12.5px}
-  #tzSettingsModal .icon-btn{flex:1;justify-content:center;padding:9px 10px;border-radius:10px}
-</style>
-
-<!-- Settings Modal (Top-Right Corner Gear) -->
-<div id="tzSettingsModal" role="dialog" aria-modal="true" aria-label="TradeZen Settings">
-  <div class="tz-set-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <b style="font-size:17px">&#9881; Settings</b>
-      <button type="button" class="btn sec sm" id="tzSettingsClose">Close</button>
-    </div>
-
-    <div class="tz-set-sec">
-      <div class="tz-set-lbl">Account Email</div>
-      <div id="userPill" class="user-pill hide" title="Active account email">
-        <span id="userEmailLabel"></span>
-      </div>
-      <div id="tzEmailFallback" class="mu" style="font-size:12px">Not signed in yet</div>
-    </div>
-
-    <div class="tz-set-sec">
-      <div class="tz-set-lbl">Workspace Mode</div>
-      <select id="tzModeSel" aria-label="Workspace mode" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
-        <option value="all">All Tools (Billing + Trading + Money)</option>
-        <option value="billing">Business Billing + Money + Report</option>
-        <option value="trading">Stock Trading + Money + Report</option>
-        <option value="money">Personal Money + Report</option>
-      </select>
-      <button type="button" class="btn sec sm" id="tzReopenWelcome" style="align-self:flex-start">Change my primary use</button>
-    </div>
-
-    <div class="tz-set-sec">
-      <div class="tz-set-lbl">Language</div>
-      <select id="tzLangSel" aria-label="Language" style="width:100%;padding:8px 10px;font-size:13px;border-radius:10px;background:rgba(2,6,23,0.75);color:#f8fafc;border:1px solid rgba(148,163,184,0.32)">
-        <option value="en">English</option>
-        <option value="te">తెలుగు (Telugu)</option>
-        <option value="hi">हिन्दी (Hindi)</option>
-      </select>
-    </div>
-
-    <div class="tz-set-sec">
-      <div class="tz-set-lbl">Appearance &amp; Security</div>
-      <div class="tz-set-row">
-        <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">&#127763; Theme</button>
-        <button type="button" class="icon-btn" id="tzPinBtn" title="Set or lock with 4-digit PIN">&#128274; App PIN</button>
-      </div>
-      <div class="tz-set-row">
-        <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">&#128273; Password</button>
-        <button type="button" class="icon-btn hide" id="switchEmailBtn">&#128682; Sign Out</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- First-Time User Role Onboarding Modal -->
-<div id="tzWelcomeModal" role="dialog" aria-modal="true" aria-label="Choose how you use TradeZen">
-  <div class="tz-set-card">
-    <div style="text-align:center">
-      <div style="font-size:28px;margin-bottom:4px">&#128075;</div>
-      <h3 style="margin:0 0 4px;font-size:18px">Welcome to TradeZen!</h3>
-      <p style="margin:0;font-size:12.5px;color:#94a3b8">What will you use TradeZen for? <br><b style="color:#34d399">Money Tracker &amp; Monthly Report</b> are always included.</p>
-    </div>
-    <div class="tz-role-grid">
-      <button type="button" class="tz-role-btn" data-role="billing">
-        <span class="tz-role-ic">&#129534;</span>
-        <div><div class="tz-role-title">Business &amp; Billing</div><div class="tz-role-sub">Billing + Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="trading">
-        <span class="tz-role-ic">&#128200;</span>
-        <div><div class="tz-role-title">Stock Trading</div><div class="tz-role-sub">Intraday + Position Calc + Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="money">
-        <span class="tz-role-ic">&#128176;</span>
-        <div><div class="tz-role-title">Personal Money Only</div><div class="tz-role-sub">Money Tracker + Monthly Report</div></div>
-      </button>
-      <button type="button" class="tz-role-btn" data-role="all">
-        <span class="tz-role-ic">&#10024;</span>
-        <div><div class="tz-role-title">Use All Tools</div><div class="tz-role-sub">Trading + Billing + Money Tracker + Monthly Report</div></div>
-      </button>
-    </div>
-  </div>
-</div>
-
 <script id="tzSuiteV2Script">
 (function(){
   "use strict";
@@ -7388,13 +7465,13 @@ $("go").onclick=function(){
   }
 </style>
 
-<nav id="tzBottomNav" aria-label="Mobile navigation">
+<div id="tzBottomNav" role="navigation" aria-label="Mobile navigation">
   <button type="button" data-bt="sug"><span class="bn-ic">&#128200;</span><span class="bn-lb">Stocks</span></button>
   <button type="button" data-bt="calc"><span class="bn-ic">&#129518;</span><span class="bn-lb">Calc</span></button>
   <button type="button" data-bt="fin"><span class="bn-ic">&#128176;</span><span class="bn-lb">Money</span><span class="bn-dot" id="tzBnFinDot"></span></button>
   <button type="button" data-bt="bill"><span class="bn-ic">&#129534;</span><span class="bn-lb">Bill</span><span class="bn-dot" id="tzBnBillDot"></span></button>
   <button type="button" data-bt="rep"><span class="bn-ic">&#128202;</span><span class="bn-lb">Report</span></button>
-</nav>
+</div>
 
 <div id="tzBarcodeModal" style="display:none;position:fixed;inset:0;z-index:99996;background:rgba(2,6,23,0.9);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px">
   <div style="width:100%;max-width:380px;background:#0f172a;border:1px solid rgba(148,163,184,0.3);border-radius:16px;padding:18px;color:#f8fafc">
