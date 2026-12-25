@@ -1167,7 +1167,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div><label>Amount (₹)</label><input id="am2" type="number" min="0" step="0.01" placeholder="0"></div>
           <div><label>Category</label>
             <select id="ct">
-              <option>Food</option><option>Transport</option><option>Bills</option><option>Business</option>
+              <option>Food</option><option>Groceries</option><option>Transport</option><option>Bills</option><option>Business</option>
               <option>Shopping</option><option>Health</option><option>Entertainment</option>
               <option>Salary</option><option>Sales / Invoice</option><option>Trading P/L</option><option>Other</option>
             </select>
@@ -2298,7 +2298,7 @@ function renderFin(){
   var totalCount = sortedAll.length;
   var showAll = !!window._ssrShowAllEntries;
   var l = showAll ? sortedAll : sortedAll.slice(0, 40);
-  var EDIT_CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var EDIT_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
   var editingId = (window._tzEditingId != null) ? String(window._tzEditingId) : null;
   var rowsHtml = l.length ? l.map(function(x){
     var md = entryMode(x);
@@ -3694,7 +3694,7 @@ $("go").onclick=function(){
 
 <script>
 (function(){
-  var CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
   var parsedRows = [];
 
   function parseCSVLine(line){
@@ -3720,7 +3720,8 @@ $("go").onclick=function(){
       if (res) return res;
     }
     var t = String(text || "").toLowerCase();
-    if(/go\s*grab|gograb|feasto|swiggy|zomato|blinkit|zepto|instamart|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|milk|amul|snack|sweet|mcd|subway/.test(t)) return "Food";
+    if(/blinkit|zepto|instamart|bigbasket|bbnow|dmart|jiomart|kirana|grocer|vegetable|veggie|fruit|milk|dairy|amul|atta|rice|dal|supermarket|provision|reliance smart|more supermarket/.test(t)) return "Groceries";
+    if(/go\s*grab|gograb|feasto|swiggy|zomato|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|snack|sweet|mcd|subway/.test(t)) return "Food";
     if(/invested in|mutual fund|flexi cap|mid cap|small cap|large cap|index fund|sip|mfp\d|folio|zerodha|groww|upstox|angel|kite|dhan|nifty|sensex|dividend|stock|share|nse|bse|amc/.test(t)) return "Trading P/L";
     if(/hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|ola|rapido|metro|irctc|railway|train|redbus|abhibus|bus|auto|toll|fastag|parking|cab|flight|indigo/.test(t)) return "Transport";
     if(/pocket\s*fm|netflix|prime video|hotstar|spotify|youtube|bookmyshow|movie|cinema|pvr|inox|game|steam/.test(t)) return "Entertainment";
@@ -4953,7 +4954,7 @@ $("go").onclick=function(){
     var box = document.getElementById("scanMultiBox");
     if (!btn || !inp || !st || !box) return;
 
-    var SCAN_CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+    var SCAN_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
     var scannedEntries = [];
 
     function escH(s){
@@ -5307,7 +5308,7 @@ $("go").onclick=function(){
 <!-- === TRADEZEN POWER-UPS v1 === -->
 <script>
 (function(){
-  var CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
   var K_BUD = "tz_budgets_v1", K_REC = "tz_recurring_v1", K_UDH = "tz_udhaar_v1", K_STK = "tz_stock_v1", K_JR = "tz_journal_v1", K_WL = "tz_watchlist_v1", K_SYNCED_INV = "tz_synced_invs_v1";
 
   function ld(k, fb){ try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? fb : v; } catch(_) { return fb; } }
@@ -5848,10 +5849,11 @@ $("go").onclick=function(){
 <script>
 (function(){
   var K_RULES = "tz_cat_rules_v1";
-  var CATS = ["Food","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
 
   var DEFAULT_PATTERNS = [
-    ["Food", /go\s*grab|gograb|feasto|swiggy|zomato|blinkit|zepto|instamart|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|milk|amul|snack|sweet|mcd|subway/i],
+    ["Groceries", /blinkit|zepto|instamart|bigbasket|bbnow|dmart|jiomart|kirana|grocer|vegetable|veggie|fruit|milk|dairy|amul|atta|rice|dal|supermarket|provision|reliance smart|more supermarket/i],
+    ["Food", /go\s*grab|gograb|feasto|swiggy|zomato|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|snack|sweet|mcd|subway/i],
     ["Trading P/L", /invested in|mutual fund|flexi cap|mid cap|small cap|large cap|index fund|sip|mfp\d|folio|zerodha|groww|upstox|angel|kite|dhan|nifty|sensex|dividend|stock|share|nse|bse|amc/i],
     ["Transport", /hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|ola|rapido|metro|irctc|railway|train|redbus|abhibus|bus|auto|toll|fastag|parking|cab|flight|indigo/i],
     ["Entertainment", /pocket\s*fm|netflix|prime video|hotstar|spotify|youtube|bookmyshow|movie|cinema|pvr|inox|game|steam/i],
@@ -5913,7 +5915,8 @@ $("go").onclick=function(){
       ["Health", /health|medical|medicine|hospital|pharmacy|gym/i],
       ["Salary", /salary|stipend|income/i],
       ["Bills", /bills?|recharge|rent|wifi|electricity|utility/i],
-      ["Food", /foods?|meal|lunch|dinner|breakfast|snack|restaurant|cafe/i]
+      ["Groceries", /\b(?:grocer\w*|kirana|vegetable\w*|veggie\w*|supermarket|provision\w*)\b/i],
+      ["Food", /\b(?:foods?|meal|lunch|dinner|breakfast|snack|restaurant|cafe)\b/i]
     ];
     var matchedCat = null, catIdx = -1, catEnd = -1;
     // Look for pattern: <keyword> (is|as|to|under|->|=|:) (a|an|the)? <category>
