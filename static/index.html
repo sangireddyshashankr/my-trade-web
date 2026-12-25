@@ -930,6 +930,14 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <div id="userPill" class="user-pill hide" title="Active account email">
         <span id="userEmailLabel"></span>
       </div>
+      <div class="side-footer-row" style="margin-bottom:6px;gap:6px">
+        <select id="tzLangSel" aria-label="Language" style="flex:1;padding:6px 8px;font-size:12px;border-radius:8px;background:rgba(15,23,42,0.55);color:inherit;border:1px solid rgba(148,163,184,0.28)">
+          <option value="en">English</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button type="button" class="icon-btn" id="tzPinBtn" title="Set or lock with 4-digit PIN">&#128274; PIN</button>
+      </div>
       <div class="side-footer-row">
         <button type="button" class="icon-btn" id="themeBtn" title="Switch light/dark theme">Theme</button>
         <button type="button" class="icon-btn hide" id="changePwdBtn" title="Set or change your account password">Password</button>
@@ -1206,6 +1214,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <summary style="cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>&#129309; Udhaar / Who Owes Me</span><span class="badge gr" id="tzUdBadge">₹0</span></summary>
       <div id="tzUdhaarWrap" style="margin-top:12px"></div>
     </details>
+    <details class="card" id="tzGoalsDetails" style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>&#127919; Savings Goals</span><span class="badge ac" id="tzGoalsBadge">0 goals</span></summary>
+      <div id="tzGoalsWrap" style="margin-top:12px"></div>
+    </details>
     <div class="card">
       <h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Recent Entries</span><span class="mu" style="font-size:11.5px;font-weight:500">Click any row to edit</span></h2>
       <div id="tzFilterBar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:0 0 12px;padding:10px;border-radius:12px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.18)">
@@ -1324,6 +1336,15 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
                     <option value="18">18% GST</option><option value="28">28% GST</option>
                   </select>
                 </div>
+                <div><label>Discount</label>
+                  <div style="display:flex;gap:6px">
+                    <input id="tzDiscVal" type="number" min="0" step="any" value="0" placeholder="0" style="flex:1;min-width:0">
+                    <select id="tzDiscType" style="width:68px;flex:none"><option value="pct">%</option><option value="flat">₹</option></select>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+                  <label style="display:flex;align-items:center;gap:6px;margin:0;height:40px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="tzRoundOff" style="width:auto;margin:0"> Auto Round-Off</label>
+                </div>
                 <div style="display:flex;align-items:flex-end">
                   <button type="button" class="btn sec sm" id="addCustomFieldBtn" style="height:40px;width:100%">+ Extra Field</button>
                 </div>
@@ -1338,6 +1359,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
             <div class="btn-row" style="margin-top:14px">
               <button type="button" class="btn" id="saveInv">Save Bill</button>
               <button type="button" class="btn sec" id="previewInv">Print / PDF</button>
+              <button type="button" class="btn sec" id="tzThermalBtn" title="Print compact 58mm/80mm thermal receipt">&#129534; Thermal</button>
               <button type="button" class="btn btn-wa" id="waSendInv">Send on WhatsApp</button>
             </div>
           </div>
@@ -1365,6 +1387,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
           <div style="margin:8px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sec sm" id="tzSyncBillsBtn">&#128176; Sync Paid Bills to Money Tracker</button><span class="mu" id="tzSyncBillsMsg" style="font-size:11.5px"></span></div>
           <div id="invList"></div>
         </div>
+        <details class="card" id="tzQuotesDetails" style="margin-top:14px">
+          <summary style="cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center"><span>&#128221; Quotations / Estimates</span><span class="badge ac" id="tzQuotesBadge">0 quotes</span></summary>
+          <div id="tzQuotesWrap" style="margin-top:12px"></div>
+        </details>
       </div>
 
       <!-- TAB 3: SHOP SETUP & ITEMS -->
@@ -1471,7 +1497,13 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
         <input id="mo" type="month" style="width:auto">
         <button type="button" class="btn sm" id="exportFormatted">Download Report</button>
         <button type="button" class="btn sec sm" id="exportCsv">Export CSV</button>
+        <button type="button" class="btn sm" id="tzCoachBtn" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:0">&#10024; AI Spending Coach</button>
+        <button type="button" class="btn sec sm" id="tzBackupBtn">&#128190; Backup JSON</button>
+        <button type="button" class="btn sec sm" id="tzRestoreBtn">&#128229; Restore JSON</button>
+        <input type="file" id="tzRestoreFile" accept=".json,application/json" style="display:none">
       </div>
+      <div id="tzCoachBox" class="card hide" style="margin-bottom:14px;border:1px solid rgba(139,92,246,0.45);background:rgba(99,102,241,0.09)"></div>
+      <div id="tzBackupMsg" class="mu" style="font-size:12px;margin:-6px 0 12px"></div>
       <div id="repout"></div>
     </div>
   </section>
@@ -2722,9 +2754,23 @@ $("addCatBtn").onclick = async function(){
 // Invoice Builder
 function calcBill(){
   var sub = draftItems.reduce(function(acc,it){ return acc + (Number(it.qty)||0)*(Number(it.rate)||0); }, 0);
+  var discEl = document.getElementById("tzDiscVal");
+  var discTypeEl = document.getElementById("tzDiscType");
+  var roundEl = document.getElementById("tzRoundOff");
+  var discVal = discEl ? Math.max(0, Number(discEl.value) || 0) : 0;
+  var discType = discTypeEl ? discTypeEl.value : "pct";
+  var disc = discType === "pct" ? (sub * Math.min(100, discVal) / 100) : Math.min(sub, discVal);
+  var taxable = Math.max(0, sub - disc);
   var gstPct = Number($("gstRate").value) || 0;
-  var tax = sub * gstPct / 100;
-  return { sub:sub, gstPct:gstPct, tax:tax, halfTax:tax/2, grand:sub+tax };
+  var tax = taxable * gstPct / 100;
+  var rawGrand = taxable + tax;
+  var roundOff = 0;
+  var grand = rawGrand;
+  if(roundEl && roundEl.checked){
+    grand = Math.round(rawGrand);
+    roundOff = grand - rawGrand;
+  }
+  return { sub:sub, disc:disc, discVal:discVal, discType:discType, taxable:taxable, gstPct:gstPct, tax:tax, halfTax:tax/2, roundOff:roundOff, grand:grand };
 }
 function renderBillItems(){
   $("billItems").innerHTML = draftItems.map(function(it, idx){
@@ -2759,9 +2805,15 @@ function renderBillItems(){
 function renderBillTotals(){
   var t = calcBill();
   var h = '<div class="kv"><span>Subtotal</span><b>'+fmt2(t.sub)+'</b></div>';
+  if(t.disc > 0.004){
+    h += '<div class="kv"><span>Discount'+(t.discType==="pct"?' ('+t.discVal+'%)':'')+'</span><b style="color:#10b981">-'+fmt2(t.disc)+'</b></div>';
+  }
   if(t.gstPct > 0){
     h += '<div class="kv"><span>CGST ('+(t.gstPct/2)+'%)</span><b>'+fmt2(t.halfTax)+'</b></div>';
     h += '<div class="kv"><span>SGST ('+(t.gstPct/2)+'%)</span><b>'+fmt2(t.halfTax)+'</b></div>';
+  }
+  if(Math.abs(t.roundOff) > 0.004){
+    h += '<div class="kv"><span>Round-Off</span><b>'+(t.roundOff>=0?'+':'')+fmt2(t.roundOff)+'</b></div>';
   }
   h += '<div class="kv grand"><span>Grand Total</span><b>'+fmt2(t.grand)+'</b></div>';
   $("billTotals").innerHTML = h;
@@ -6072,5 +6124,496 @@ $("go").onclick=function(){
   });
 })();
 </script>
+
+<!-- TradeZen Suite v2: 4-Digit App PIN Lock Overlay -->
+<div id="tzPinOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.96);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px">
+  <div style="width:100%;max-width:340px;background:#0f172a;border:1px solid rgba(148,163,184,0.28);border-radius:18px;padding:24px;text-align:center;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,0.65)">
+    <div style="font-size:30px;margin-bottom:6px">&#128274;</div>
+    <h3 style="margin:0 0 6px;font-size:18px">TradeZen App Lock</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:#94a3b8" id="tzPinPrompt">Enter your 4-digit PIN to unlock</p>
+    <input id="tzPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="width:160px;text-align:center;font-size:24px;letter-spacing:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.4);background:#020617;color:#fff;margin-bottom:12px">
+    <div id="tzPinErr" style="min-height:18px;font-size:12px;color:#fca5a5;margin-bottom:10px"></div>
+    <button type="button" class="btn" id="tzPinUnlockBtn" style="width:100%;margin-bottom:8px">Unlock</button>
+    <button type="button" id="tzPinResetLink" style="background:none;border:0;color:#94a3b8;font-size:11.5px;cursor:pointer;text-decoration:underline">Forgot PIN? Clear lock on this device</button>
+  </div>
+</div>
+
+<script id="tzSuiteV2Script">
+(function(){
+  "use strict";
+  var TZ_SYNC_KEYS = [
+    "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_cat_rules_v1",
+    "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1"
+  ];
+  var PIN_KEY = "tz_pin_hash_v1";
+  var LANG_KEY = "tz_lang_v1";
+
+  function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); scheduleCloudPush(); }catch(e){} }
+  function escHtml(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function inr(n){ return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+
+  // ── 1. Savings Goals (#tzGoalsWrap) ──
+  function renderGoals(){
+    var wrap = document.getElementById("tzGoalsWrap");
+    var badge = document.getElementById("tzGoalsBadge");
+    if(!wrap) return;
+    var goals = jget("tz_goals_v1", []);
+    if(badge) badge.textContent = goals.length + (goals.length === 1 ? " goal" : " goals");
+    var html = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px">' +
+      '<input id="tzGName" type="text" placeholder="Goal name (e.g. Emergency Fund)">' +
+      '<input id="tzGTarget" type="number" min="1" step="any" placeholder="Target ₹">' +
+      '<input id="tzGDate" type="date" title="Target date (optional)">' +
+      '<button type="button" class="btn sm" id="tzGAddBtn">+ Add Goal</button>' +
+    '</div>';
+    if(!goals.length){
+      html += '<div class="mu" style="font-size:12.5px">No savings goals yet. Set a target for an emergency fund, gadget, or trip and track progress weekly.</div>';
+    } else {
+      html += goals.map(function(g, i){
+        var saved = Number(g.saved) || 0;
+        var target = Math.max(1, Number(g.target) || 1);
+        var pct = Math.min(100, Math.round(saved / target * 100));
+        var left = Math.max(0, target - saved);
+        var pace = "";
+        if(g.date && left > 0){
+          var days = Math.ceil((new Date(g.date + "T00:00:00").getTime() - Date.now()) / 86400000);
+          if(days > 0){
+            var wks = Math.max(1, days / 7);
+            pace = " · ~" + inr(Math.ceil(left / wks)) + "/wk";
+          }
+        }
+        return '<div style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.35);margin-bottom:8px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+            '<b style="font-size:13.5px">' + escHtml(g.name) + '</b>' +
+            '<span style="font-size:12px;color:#94a3b8">' + inr(saved) + ' / ' + inr(target) + ' (' + pct + '%)' + escHtml(pace) + '</span>' +
+          '</div>' +
+          '<div style="height:8px;border-radius:99px;background:rgba(148,163,184,0.2);overflow:hidden;margin:8px 0">' +
+            '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#10b981,#22d3ee);transition:width .25s"></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+            '<button type="button" class="btn sec sm" data-gdep="' + i + '" data-amt="500">+₹500</button>' +
+            '<button type="button" class="btn sec sm" data-gdep="' + i + '" data-amt="1000">+₹1,000</button>' +
+            '<button type="button" class="btn sec sm" data-gcust="' + i + '">+ Custom</button>' +
+            '<button type="button" class="btn danger sm" data-gdel="' + i + '" style="margin-left:auto">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+    wrap.innerHTML = html;
+    var addBtn = document.getElementById("tzGAddBtn");
+    if(addBtn) addBtn.onclick = function(){
+      var nm = (document.getElementById("tzGName").value || "").trim();
+      var tg = Number(document.getElementById("tzGTarget").value) || 0;
+      var dt = document.getElementById("tzGDate").value || "";
+      if(!nm || tg <= 0){ alert("Please enter a goal name and target amount."); return; }
+      var arr = jget("tz_goals_v1", []);
+      arr.push({ name: nm, target: tg, saved: 0, date: dt });
+      jset("tz_goals_v1", arr);
+      renderGoals();
+    };
+    wrap.querySelectorAll("[data-gdep]").forEach(function(b){
+      b.onclick = function(){
+        var idx = +b.dataset.gdep, amt = Number(b.dataset.amt) || 0;
+        var arr = jget("tz_goals_v1", []);
+        if(arr[idx]){ arr[idx].saved = (Number(arr[idx].saved) || 0) + amt; jset("tz_goals_v1", arr); renderGoals(); }
+      };
+    });
+    wrap.querySelectorAll("[data-gcust]").forEach(function(b){
+      b.onclick = function(){
+        var idx = +b.dataset.gcust;
+        var raw = prompt("Enter amount to add (₹):", "2000");
+        var amt = Number(raw);
+        if(!raw || !isFinite(amt) || amt <= 0) return;
+        var arr = jget("tz_goals_v1", []);
+        if(arr[idx]){ arr[idx].saved = (Number(arr[idx].saved) || 0) + amt; jset("tz_goals_v1", arr); renderGoals(); }
+      };
+    });
+    wrap.querySelectorAll("[data-gdel]").forEach(function(b){
+      b.onclick = function(){
+        var idx = +b.dataset.gdel;
+        var arr = jget("tz_goals_v1", []);
+        arr.splice(idx, 1);
+        jset("tz_goals_v1", arr);
+        renderGoals();
+      };
+    });
+  }
+
+  // ── 2. Discount & Auto Round-Off listeners ──
+  ["tzDiscVal", "tzDiscType", "tzRoundOff"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    var fn = function(){ if(typeof renderBillTotals === "function") renderBillTotals(); };
+    el.addEventListener("input", fn);
+    el.addEventListener("change", fn);
+  });
+
+  // ── 3. Thermal Receipt Mode (58mm / 80mm) ──
+  var thermalBtn = document.getElementById("tzThermalBtn");
+  if(thermalBtn) thermalBtn.onclick = function(){
+    if(typeof calcBill !== "function") return;
+    var t = calcBill();
+    var items = (typeof draftItems !== "undefined" && Array.isArray(draftItems)) ? draftItems.filter(function(it){ return (it.desc || "").trim() || Number(it.rate) > 0; }) : [];
+    var b = (typeof biz !== "undefined" && biz) ? biz : {};
+    var cName = (document.getElementById("cName") ? document.getElementById("cName").value : "") || "Walk-in Customer";
+    var cPhone = (document.getElementById("cPhone") ? document.getElementById("cPhone").value : "") || "";
+    var invDate = (document.getElementById("invDate") ? document.getElementById("invDate").value : "") || new Date().toISOString().slice(0,10);
+    var rowsHtml = items.map(function(it){
+      var amt = (Number(it.qty)||0)*(Number(it.rate)||0);
+      return '<tr><td>'+escHtml(it.desc||"Item")+'<br><small>'+escHtml(it.qty)+' × '+Number(it.rate||0).toFixed(2)+'</small></td><td style="text-align:right;vertical-align:top">'+amt.toFixed(2)+'</td></tr>';
+    }).join("");
+    var w = window.open("", "_blank", "width=380,height=640");
+    if(!w){ alert("Please allow popups to print the thermal receipt."); return; }
+    w.document.write(
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Thermal Receipt</title>' +
+      '<style>body{font-family:"Courier New",monospace;margin:0;padding:10px;background:#fff;color:#000;width:72mm}' +
+      '.c{text-align:center}.line{border-top:1px dashed #000;margin:6px 0}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px 0}' +
+      '.ctrl{margin-bottom:10px;display:flex;gap:6px}@media print{.ctrl{display:none}body{padding:0}}</style></head><body>' +
+      '<div class="ctrl"><button onclick="document.body.style.width=\'52mm\'">58mm</button><button onclick="document.body.style.width=\'72mm\'">80mm</button><button onclick="window.print()">Print</button></div>' +
+      '<div class="c"><b>'+escHtml(b.name||"TradeZen Business")+'</b>' +
+      (b.gst?'<div>GSTIN: '+escHtml(b.gst)+'</div>':'') +
+      (b.phone?'<div>Ph: '+escHtml(b.phone)+'</div>':'') +
+      (b.addr?'<div>'+escHtml(b.addr)+'</div>':'') + '</div>' +
+      '<div class="line"></div>' +
+      '<div style="font-size:11.5px">Date: '+escHtml(invDate)+'<br>Customer: '+escHtml(cName)+(cPhone?' ('+escHtml(cPhone)+')':'')+'</div>' +
+      '<div class="line"></div>' +
+      '<table>'+rowsHtml+'</table>' +
+      '<div class="line"></div>' +
+      '<table>' +
+        '<tr><td>Subtotal</td><td style="text-align:right">₹'+t.sub.toFixed(2)+'</td></tr>' +
+        (t.disc>0.004?'<tr><td>Discount</td><td style="text-align:right">-₹'+t.disc.toFixed(2)+'</td></tr>':'') +
+        (t.gstPct>0?'<tr><td>CGST ('+(t.gstPct/2)+'%)</td><td style="text-align:right">₹'+t.halfTax.toFixed(2)+'</td></tr><tr><td>SGST ('+(t.gstPct/2)+'%)</td><td style="text-align:right">₹'+t.halfTax.toFixed(2)+'</td></tr>':'') +
+        (Math.abs(t.roundOff)>0.004?'<tr><td>Round-Off</td><td style="text-align:right">'+(t.roundOff>=0?'+':'')+'₹'+t.roundOff.toFixed(2)+'</td></tr>':'') +
+        '<tr style="font-weight:bold;font-size:14px"><td>TOTAL</td><td style="text-align:right">₹'+t.grand.toFixed(2)+'</td></tr>' +
+      '</table>' +
+      '<div class="line"></div>' +
+      '<div class="c" style="font-size:10px">This is a computer-generated invoice and does not require a signature.<br>Thank you!</div>' +
+      '</body></html>'
+    );
+    w.document.close();
+  };
+
+  // ── 4. Quotations / Estimates → 1-Tap Convert to Bill ──
+  function renderQuotes(){
+    var wrap = document.getElementById("tzQuotesWrap");
+    var badge = document.getElementById("tzQuotesBadge");
+    if(!wrap) return;
+    var quotes = jget("tz_quotes_v1", []);
+    if(badge) badge.textContent = quotes.length + (quotes.length === 1 ? " quote" : " quotes");
+    var html = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">' +
+      '<button type="button" class="btn sm" id="tzSaveQuoteBtn">+ Save Current Draft as Quotation</button>' +
+      '<span class="mu" style="font-size:11.5px">Saves items, customer & discount from "+ New Bill" tab.</span>' +
+    '</div>';
+    if(!quotes.length){
+      html += '<div class="mu" style="font-size:12.5px">No saved quotations yet.</div>';
+    } else {
+      html += quotes.map(function(q, i){
+        return '<div style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.35);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<div><b>' + escHtml(q.no) + '</b> · ' + escHtml(q.customer || "Customer") + '<br><span class="mu" style="font-size:11.5px">' + escHtml(q.date) + ' · ' + (q.items||[]).length + ' item(s) · <b>' + inr(q.total) + '</b></span></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" class="btn sm" data-qconv="' + i + '">Convert to Bill</button>' +
+            '<button type="button" class="btn btn-wa sm" data-qwa="' + i + '">WhatsApp</button>' +
+            '<button type="button" class="btn danger sm" data-qdel="' + i + '">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }
+    wrap.innerHTML = html;
+    var saveBtn = document.getElementById("tzSaveQuoteBtn");
+    if(saveBtn) saveBtn.onclick = function(){
+      if(typeof calcBill !== "function" || typeof draftItems === "undefined") return;
+      var t = calcBill();
+      var items = JSON.parse(JSON.stringify(draftItems.filter(function(it){ return (it.desc||"").trim() || Number(it.rate) > 0; })));
+      if(!items.length){ alert("Add at least one item in '+ New Bill' first."); return; }
+      var cName = (document.getElementById("cName") ? document.getElementById("cName").value : "").trim() || "Customer";
+      var cPhone = (document.getElementById("cPhone") ? document.getElementById("cPhone").value : "").trim();
+      var gstPct = Number((document.getElementById("gstRate")||{}).value) || 0;
+      var discVal = Number((document.getElementById("tzDiscVal")||{}).value) || 0;
+      var discType = (document.getElementById("tzDiscType")||{}).value || "pct";
+      var quotesArr = jget("tz_quotes_v1", []);
+      quotesArr.unshift({
+        no: "QT-" + String(Date.now()).slice(-5),
+        date: new Date().toISOString().slice(0,10),
+        customer: cName,
+        phone: cPhone,
+        items: items,
+        gstPct: gstPct,
+        discVal: discVal,
+        discType: discType,
+        total: t.grand
+      });
+      jset("tz_quotes_v1", quotesArr);
+      renderQuotes();
+    };
+    wrap.querySelectorAll("[data-qconv]").forEach(function(b){
+      b.onclick = function(){
+        var q = jget("tz_quotes_v1", [])[+b.dataset.qconv];
+        if(!q) return;
+        if(typeof draftItems !== "undefined"){
+          draftItems.length = 0;
+          (q.items || []).forEach(function(it){ draftItems.push(Object.assign({}, it)); });
+          if(!draftItems.length) draftItems.push({desc:"", qty:1, rate:0});
+        }
+        if(document.getElementById("cName")) document.getElementById("cName").value = q.customer || "";
+        if(document.getElementById("cPhone")) document.getElementById("cPhone").value = q.phone || "";
+        if(document.getElementById("gstRate")) document.getElementById("gstRate").value = String(q.gstPct || 0);
+        if(document.getElementById("tzDiscVal")) document.getElementById("tzDiscVal").value = String(q.discVal || 0);
+        if(document.getElementById("tzDiscType")) document.getElementById("tzDiscType").value = q.discType || "pct";
+        if(typeof renderBillItems === "function") renderBillItems();
+        if(typeof renderBillTotals === "function") renderBillTotals();
+        var newTab = document.querySelector('[data-btab="new"]');
+        if(newTab) newTab.click();
+      };
+    });
+    wrap.querySelectorAll("[data-qwa]").forEach(function(b){
+      b.onclick = function(){
+        var q = jget("tz_quotes_v1", [])[+b.dataset.qwa];
+        if(!q) return;
+        var ph = String(q.phone || "").replace(/\D/g, "");
+        if(ph.length < 10){ alert("Add a valid 10+ digit phone number on the quotation to share via WhatsApp."); return; }
+        if(ph.length === 10) ph = "91" + ph;
+        var bname = (typeof biz !== "undefined" && biz && biz.name) ? biz.name : "TradeZen Business";
+        var msg = "Hello " + (q.customer || "") + ",\nHere is your quotation " + q.no + " from " + bname + " dated " + q.date + ".\nEstimated Total: " + inr(q.total) + "\n\nThis is a computer-generated estimate and does not require a signature.";
+        window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(msg), "_blank");
+      };
+    });
+    wrap.querySelectorAll("[data-qdel]").forEach(function(b){
+      b.onclick = function(){
+        var arr = jget("tz_quotes_v1", []);
+        arr.splice(+b.dataset.qdel, 1);
+        jset("tz_quotes_v1", arr);
+        renderQuotes();
+      };
+    });
+  }
+
+  // ── 5. AI Monthly Spending Coach (#tzCoachBtn) ──
+  var coachBtn = document.getElementById("tzCoachBtn");
+  if(coachBtn) coachBtn.onclick = async function(){
+    var box = document.getElementById("tzCoachBox");
+    if(!box) return;
+    box.classList.remove("hide");
+    box.innerHTML = '<div style="font-size:13px">&#10024; Analyzing your spending for this month...</div>';
+    var mo = (document.getElementById("mo") ? document.getElementById("mo").value : "") || new Date().toISOString().slice(0,7);
+    var rows = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.filter(function(r){ return String(r.date || "").indexOf(mo) === 0; }) : [];
+    var inc = 0, exp = 0, cash = 0, digital = 0, byCat = {};
+    rows.forEach(function(r){
+      var a = Number(r.amt) || 0;
+      if(r.type === "income"){ inc += a; }
+      else {
+        exp += a;
+        var c = r.cat || "Other";
+        byCat[c] = (byCat[c] || 0) + a;
+        if(String(r.mode || "").toLowerCase() === "cash") cash += a;
+        else digital += a;
+      }
+    });
+    var topCats = Object.keys(byCat).map(function(k){ return { category: k, amount: Math.round(byCat[k]) }; })
+      .sort(function(a,b){ return b.amount - a.amount; }).slice(0, 6);
+    var payload = { month: mo, income: Math.round(inc), expense: Math.round(exp), cash_expense: Math.round(cash), digital_expense: Math.round(digital), top_categories: topCats, entry_count: rows.length };
+    try{
+      var res = await fetch("/api/money-coach", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      var data = await res.json();
+      if(!res.ok || !data.advice){ throw new Error(data.detail || data.error || "Coach unavailable"); }
+      var safe = escHtml(data.advice).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>&#10024; AI Spending Coach (' + escHtml(mo) + ')</b><span class="badge ac">' + escHtml(data.source || "AI") + '</span></div><div style="font-size:13px;line-height:1.55">' + safe + '</div>';
+    }catch(err){
+      box.innerHTML = '<div style="font-size:13px;color:#fca5a5">Could not load AI Coach right now. Make sure the latest backend is deployed.</div>';
+    }
+  };
+
+  // ── 6. 1-Tap Full Backup & Restore (.json) ──
+  var backupBtn = document.getElementById("tzBackupBtn");
+  var restoreBtn = document.getElementById("tzRestoreBtn");
+  var restoreFile = document.getElementById("tzRestoreFile");
+  var backupMsg = document.getElementById("tzBackupMsg");
+  if(backupBtn) backupBtn.onclick = function(){
+    var data = { app: "TradeZen", version: 2, exported_at: new Date().toISOString(), storage: {} };
+    TZ_SYNC_KEYS.forEach(function(k){
+      var v = localStorage.getItem(k);
+      if(v !== null) data.storage[k] = v;
+    });
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "tradezen-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    if(backupMsg) backupMsg.textContent = "Backup downloaded (" + Object.keys(data.storage).length + " sections saved).";
+  };
+  if(restoreBtn && restoreFile){
+    restoreBtn.onclick = function(){ restoreFile.click(); };
+    restoreFile.onchange = function(){
+      var f = restoreFile.files && restoreFile.files[0];
+      if(!f) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        try{
+          var parsed = JSON.parse(reader.result);
+          var st = parsed.storage || parsed;
+          var count = 0;
+          TZ_SYNC_KEYS.forEach(function(k){
+            if(typeof st[k] === "string"){ localStorage.setItem(k, st[k]); count++; }
+          });
+          renderGoals(); renderQuotes();
+          scheduleCloudPush();
+          if(backupMsg) backupMsg.textContent = "Restored " + count + " sections! Refresh the page to see everything updated.";
+        }catch(e){
+          if(backupMsg) backupMsg.textContent = "Invalid backup file. Please choose a TradeZen .json backup.";
+        }
+        restoreFile.value = "";
+      };
+      reader.readAsText(f);
+    };
+  }
+
+  // ── 7. Language Toggle (English / తెలుగు / हिन्दी) ──
+  var I18N = {
+    en: { sug:"Intraday Suggestions", calc:"Position Calculator", fin:"Money Tracker", bill:"Business Billing", rep:"Monthly Report" },
+    te: { sug:"ఇంట్రాడే సూచనలు", calc:"పొజిషన్ కాలిక్యులేటర్", fin:"మనీ ట్రాకర్", bill:"బిజినెస్ బిల్లింగ్", rep:"నెలవారీ నివేదిక" },
+    hi: { sug:"इंट्राडे सुझाव", calc:"पोज़िशन कैलकुलेटर", fin:"मनी ट्रैकर", bill:"बिज़नेस बिलिंग", rep:"मासिक रिपोर्ट" }
+  };
+  function applyLang(lang){
+    var dict = I18N[lang] || I18N.en;
+    Object.keys(dict).forEach(function(t){
+      var btn = document.querySelector('nav button[data-t="' + t + '"]');
+      if(!btn) return;
+      var nodes = btn.childNodes;
+      for(var i = nodes.length - 1; i >= 0; i--){
+        if(nodes[i].nodeType === 3 && nodes[i].nodeValue.trim()){
+          nodes[i].nodeValue = "\n        " + dict[t] + "\n      ";
+          break;
+        }
+      }
+    });
+    var sel = document.getElementById("tzLangSel");
+    if(sel && sel.value !== lang) sel.value = lang;
+  }
+  var langSel = document.getElementById("tzLangSel");
+  if(langSel){
+    var savedLang = localStorage.getItem(LANG_KEY) || "en";
+    applyLang(savedLang);
+    langSel.onchange = function(){
+      localStorage.setItem(LANG_KEY, langSel.value);
+      applyLang(langSel.value);
+    };
+  }
+
+  // ── 8. 4-Digit App PIN Lock (SHA-256) ──
+  async function sha256(str){
+    var buf = new TextEncoder().encode("tz-pin:" + str);
+    var hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.prototype.map.call(new Uint8Array(hash), function(x){ return ("00" + x.toString(16)).slice(-2); }).join("");
+  }
+  var pinOverlay = document.getElementById("tzPinOverlay");
+  var pinInput = document.getElementById("tzPinInput");
+  var pinErr = document.getElementById("tzPinErr");
+  var pinBtn = document.getElementById("tzPinBtn");
+  var pinUnlockBtn = document.getElementById("tzPinUnlockBtn");
+  var pinResetLink = document.getElementById("tzPinResetLink");
+  function showPinLock(){
+    if(!pinOverlay) return;
+    pinOverlay.style.display = "flex";
+    if(pinErr) pinErr.textContent = "";
+    if(pinInput){ pinInput.value = ""; setTimeout(function(){ pinInput.focus(); }, 60); }
+  }
+  if(localStorage.getItem(PIN_KEY)) showPinLock();
+  if(pinUnlockBtn) pinUnlockBtn.onclick = async function(){
+    var v = (pinInput.value || "").replace(/\D/g, "");
+    if(v.length !== 4){ pinErr.textContent = "Enter all 4 digits."; return; }
+    var h = await sha256(v);
+    if(h === localStorage.getItem(PIN_KEY)){
+      pinOverlay.style.display = "none";
+    } else {
+      pinErr.textContent = "Wrong PIN. Try again.";
+      pinInput.value = "";
+    }
+  };
+  if(pinInput) pinInput.addEventListener("keydown", function(e){ if(e.key === "Enter" && pinUnlockBtn) pinUnlockBtn.click(); });
+  if(pinResetLink) pinResetLink.onclick = function(){
+    if(confirm("Remove the 4-digit App Lock PIN on this device?")){
+      localStorage.removeItem(PIN_KEY);
+      pinOverlay.style.display = "none";
+    }
+  };
+  if(pinBtn) pinBtn.onclick = async function(){
+    if(localStorage.getItem(PIN_KEY)){
+      if(confirm("App Lock is ON.\nOK = Lock now\nCancel = See disable option")){
+        showPinLock();
+      } else if(confirm("Disable App Lock PIN on this device?")){
+        localStorage.removeItem(PIN_KEY);
+        alert("App Lock disabled.");
+      }
+      return;
+    }
+    var p1 = prompt("Set a 4-digit App Lock PIN:", "");
+    if(!p1) return;
+    p1 = p1.replace(/\D/g, "");
+    if(p1.length !== 4){ alert("PIN must be exactly 4 digits."); return; }
+    var p2 = prompt("Confirm your 4-digit PIN:", "");
+    if(p2 !== p1){ alert("PINs did not match."); return; }
+    localStorage.setItem(PIN_KEY, await sha256(p1));
+    alert("4-digit App Lock PIN enabled! You can lock anytime using the PIN button.");
+  };
+
+  // ── 9. Cloud Sync (optional Supabase public.user_state via /api/user-state) ──
+  var cloudTimer = null;
+  function getAuthToken(){
+    try{
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf("sb-") === 0 && k.indexOf("-auth-token") > 0){
+          var obj = JSON.parse(localStorage.getItem(k) || "{}");
+          if(obj && obj.access_token) return obj.access_token;
+        }
+      }
+    }catch(e){}
+    return "";
+  }
+  async function pullCloudState(){
+    var tok = getAuthToken();
+    if(!tok) return;
+    try{
+      var res = await fetch("/api/user-state", { headers: { "Authorization": "Bearer " + tok } });
+      if(!res.ok) return;
+      var data = await res.json();
+      if(data && data.state && typeof data.state === "object"){
+        var changed = false;
+        TZ_SYNC_KEYS.forEach(function(k){
+          if(data.state[k] !== undefined && data.state[k] !== null){
+            var s = typeof data.state[k] === "string" ? data.state[k] : JSON.stringify(data.state[k]);
+            if(localStorage.getItem(k) !== s){ localStorage.setItem(k, s); changed = true; }
+          }
+        });
+        if(changed){ renderGoals(); renderQuotes(); }
+      }
+    }catch(e){}
+  }
+  function scheduleCloudPush(){
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(async function(){
+      var tok = getAuthToken();
+      if(!tok) return;
+      var st = {};
+      TZ_SYNC_KEYS.forEach(function(k){
+        var v = localStorage.getItem(k);
+        if(v !== null) st[k] = v;
+      });
+      try{
+        await fetch("/api/user-state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+          body: JSON.stringify({ state: st })
+        });
+      }catch(e){}
+    }, 1500);
+  }
+
+  // Initial render
+  renderGoals();
+  renderQuotes();
+  setTimeout(pullCloudState, 1200);
+})();
+</script>
+
 </body>
 </html>
