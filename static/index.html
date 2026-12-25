@@ -5610,9 +5610,9 @@ $("go").onclick=function(){
       if (!sel || !wrap || typeof invoices === "undefined" || !Array.isArray(invoices)) return;
       var seen = {}, list = [];
       invoices.forEach(function(inv){
-        var nm = String(inv.custName || inv.cName || "").trim();
-        var ph = String(inv.custPhone || inv.cPhone || "").trim();
-        if (!nm) return;
+        var nm = String(inv.customer || inv.custName || inv.cName || "").trim();
+        var ph = String(inv.cPhone || inv.custPhone || "").trim();
+        if (!nm || nm === "Walk-in Customer") return;
         var k = nm.toLowerCase() + "|" + ph;
         if (!seen[k]) { seen[k] = true; list.push({ nm: nm, ph: ph }); }
       });
@@ -5639,16 +5639,17 @@ $("go").onclick=function(){
         var synced = ld(K_SYNCED_INV, {});
         var added = 0;
         invoices.forEach(function(inv){
-          var no = String(inv.no || inv.id || "");
-          if (!no || synced[no]) return;
+          var no = String(inv.invNo || inv.no || inv.id || "");
+          if (!no || synced[no] || inv.recordedInFin) return;
           if (String(inv.status || "").toLowerCase() !== "paid") return;
           var tot = Number(inv.grand || inv.total || 0);
           if (!(tot > 0)) return;
-          var mode = String(inv.payMode || "Digital").toLowerCase().indexOf("cash") >= 0 ? "Cash" : "Digital";
-          var entry = { id: Date.now() + added, t: "i", a: tot, c: "Sales / Invoice", n: "Bill " + no + " — " + (inv.custName || "Customer"), d: inv.date || (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)), m: mode };
-          mem.push(entry); synced[no] = true; added++;
+          var mode = String(inv.payMethod || inv.payMode || "Digital").toLowerCase().indexOf("cash") >= 0 ? "Cash" : "Digital";
+          var entry = { id: Date.now() + added, t: "i", a: tot, c: "Sales / Invoice", n: "Bill " + no + " — " + (inv.customer || inv.custName || "Customer"), d: inv.date || (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)), m: mode };
+          mem.push(entry); synced[no] = true; inv.recordedInFin = true; added++;
           if (typeof syncEntryToSupabase === "function") syncEntryToSupabase(entry);
         });
+        if (added > 0 && typeof saveInvoices === "function") saveInvoices();
         sv(K_SYNCED_INV, synced);
         var msgEl = document.getElementById("tzSyncBillsMsg");
         if (added > 0) {
@@ -5761,6 +5762,34 @@ $("go").onclick=function(){
     }
 
     // Hook into renderFin so filters, budgets, and directories stay live automatically
+    // Expose stock decrement hook on saveInvoiceRecord
+    if (typeof window.saveInvoiceRecord === "function" && !window._tzStockHooked) {
+      window._tzStockHooked = true;
+      var origSaveInv = window.saveInvoiceRecord;
+      window.saveInvoiceRecord = function(inv){
+        var res = origSaveInv.apply(this, arguments);
+        try {
+          if (inv && Array.isArray(inv.items)) {
+            var stArr = ld(K_STK, []), changed = false;
+            inv.items.forEach(function(it){
+              var nm = String(it.desc || "").trim().toLowerCase();
+              var qty = Number(it.qty) || 0;
+              if (!nm || qty <= 0) return;
+              stArr.forEach(function(st){
+                if (String(st.name || "").trim().toLowerCase() === nm) {
+                  st.qty = Math.max(0, (Number(st.qty) || 0) - qty);
+                  changed = true;
+                }
+              });
+            });
+            if (changed) { sv(K_STK, stArr); renderStock(); }
+          }
+          setTimeout(refreshCustomerDirectory, 250);
+        } catch(_) {}
+        return res;
+      };
+    }
+
     if (typeof window.renderFin === "function") {
       var origRenderFin = window.renderFin;
       window.renderFin = function(){
@@ -5779,6 +5808,10 @@ $("go").onclick=function(){
     renderStock();
     renderJournal();
     setTimeout(function(){ refreshMonthOptions(); refreshCustomerDirectory(); renderBudgets(); }, 1200);
+    setTimeout(function(){ refreshMonthOptions(); refreshCustomerDirectory(); renderBudgets(); }, 3500);
+    document.querySelectorAll("[data-t=\"bill\"], [data-btab=\"new\"]").forEach(function(el){
+      el.addEventListener("click", function(){ setTimeout(refreshCustomerDirectory, 150); });
+    });
   });
 })();
 </script>
