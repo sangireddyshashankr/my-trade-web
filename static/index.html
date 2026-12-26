@@ -2134,13 +2134,20 @@ async function syncAllFromSupabase(email){
             m: unpackMoneyNote(r.note).mode
           };
         });
-        var pendingDelIds = {};
+        var pendingDelIds = {}, pendingUpdById = {};
         try {
           (JSON.parse(localStorage.getItem("tz_pending_ops_v1") || "[]")).forEach(function(op){
-            if(op && op.op === "delete" && op.table === "money_entries" && op.id != null) pendingDelIds[String(op.id)] = true;
+            if(!op || op.table !== "money_entries" || op.id == null) return;
+            if(op.op === "delete") pendingDelIds[String(op.id)] = true;
+            if(op.op === "update" && op.data) pendingUpdById[String(op.id)] = op.data;
           });
         } catch(_) {}
-        cloudMem = cloudMem.filter(function(x){ return !pendingDelIds[String(x.id)]; });
+        cloudMem = cloudMem.filter(function(x){ return !pendingDelIds[String(x.id)]; }).map(function(x){
+          var u = pendingUpdById[String(x.id)];
+          if(!u) return x;
+          var unp = unpackMoneyNote(u.note);
+          return { id: x.id, d: u.entry_date || x.d, t: u.type || x.t, c: u.category || x.c, a: (u.amount != null ? Number(u.amount) : x.a), n: unp.note, m: unp.mode, _pending: true };
+        });
         var seenCount = {};
         cloudMem.forEach(function(x){
           var ck = String(x.d) + "|" + x.t + "|" + String(x.c||"") + "|" + String(x.m||"Digital") + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase();
@@ -2314,8 +2321,9 @@ $("switchEmailBtn").onclick = async function(){
   var uMem = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.filter(function(x){ return Number(x.id) > 1e12 || x._pending; }).length : 0;
   var uInv = (typeof invoices !== "undefined" && Array.isArray(invoices)) ? invoices.filter(function(x){ return Number(x.id) > 1e12; }).length : 0;
   var uCat = (typeof catalog !== "undefined" && Array.isArray(catalog)) ? catalog.filter(function(x){ return Number(x.id) > 1e12; }).length : 0;
-  if(uMem + uInv + uCat > 0){
-    var msg = "You have unsynced data on this device (" + uMem + " entries, " + uInv + " bills, " + uCat + " items).\nSigning out will remove local copies from this browser. Cancel to upload/backup first, or OK to sign out anyway.";
+  var uOps = 0; try { uOps = JSON.parse(localStorage.getItem("tz_pending_ops_v1") || "[]").length; } catch(_) {}
+  if(uMem + uInv + uCat + uOps > 0){
+    var msg = "You have unsynced changes on this device (" + uMem + " entries, " + uInv + " bills, " + uCat + " items, " + uOps + " queued edits/deletes).\nSigning out will remove local copies from this browser. Cancel to sync/backup first, or OK to sign out anyway.";
     if(!confirm(msg)) return;
   }
   if(sb){
@@ -2325,7 +2333,7 @@ $("switchEmailBtn").onclick = async function(){
   [EMAIL_KEY, "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
    "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_stock_v1", "tz_journal_v1",
    "tz_watchlist_v1", "tz_synced_invs_v1", "tz_goals_v1", "tz_paper_trades_v1", "tz_quotes_v1",
-   "tz_cat_rules_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
+   "tz_cat_rules_v1", "tz_pending_ops_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
   if(typeof mem !== "undefined") mem = [];
   if(typeof invoices !== "undefined") invoices = [];
   if(typeof catalog !== "undefined") catalog = [];
@@ -3487,13 +3495,31 @@ if($("addCustomFieldBtn")){
 renderBizCustomFieldsList();
 renderCustomFields();
 
-function packNotesWithCustomFields(notes, customFields, payMethod){
+function packNotesWithCustomFields(notes, customFields, payMethod, meta){
   var cleanNotes = (notes || "").trim();
   var parts = [];
   var pm = String(payMethod || "").trim();
   if(pm) parts.push("[[SSR_PM]]" + pm + "[[/SSR_PM]]");
   var cf = (customFields || []).filter(function(f){ return (f.label||"").trim() || (f.value||"").trim(); });
   if(cf.length) parts.push("[[SSR_CF]]" + JSON.stringify(cf) + "[[/SSR_CF]]");
+  if(meta && typeof meta === "object"){
+    try {
+      var bz = meta.bizSnapshot ? {
+        name: meta.bizSnapshot.name || "", gstin: meta.bizSnapshot.gstin || "",
+        phone: meta.bizSnapshot.phone || "", addr: meta.bizSnapshot.addr || "",
+        logoUrl: meta.bizSnapshot.logoUrl || "", upiId: meta.bizSnapshot.upiId || "",
+        qrUrl: meta.bizSnapshot.qrUrl || ""
+      } : null;
+      var payload = {
+        d: Number(meta.disc || 0) || 0,
+        dv: Number(meta.discVal || 0) || 0,
+        dt: String(meta.discType || "flat"),
+        ro: Number(meta.roundOff || 0) || 0,
+        bz: bz
+      };
+      parts.push("[[TZ_META]]" + JSON.stringify(payload) + "[[/TZ_META]]");
+    } catch(_) {}
+  }
   if(!parts.length) return cleanNotes;
   return cleanNotes ? parts.join("\n") + "\n" + cleanNotes : parts.join("\n");
 }
@@ -3512,7 +3538,22 @@ function unpackNotesAndCustomFields(rawNotes){
     try { var parsed = JSON.parse(m[1]); if(Array.isArray(parsed)) cf = parsed; } catch(e){}
     str = str.replace(m[0], "");
   }
-  return { notes: str.trim(), customFields: cf, payMethod: pm };
+  var meta = null;
+  var mm = str.match(/\[\[TZ_META\]\]([\s\S]*?)\[\[\/TZ_META\]\]\n?/);
+  if(mm){
+    try { meta = JSON.parse(mm[1]); } catch(e){}
+    str = str.replace(mm[0], "");
+  }
+  return {
+    notes: str.trim(),
+    customFields: cf,
+    payMethod: pm,
+    disc: meta ? (Number(meta.d) || 0) : 0,
+    discVal: meta ? (Number(meta.dv) || 0) : 0,
+    discType: meta ? (meta.dt || "flat") : "flat",
+    roundOff: meta ? (Number(meta.ro) || 0) : 0,
+    bizSnapshot: (meta && meta.bz) ? meta.bz : null
+  };
 }
 
 function buildInvoiceObj(){
@@ -3642,7 +3683,8 @@ async function saveInvoiceRecord(inv, resetForm){
         await sb.from("invoices").update({
           invoice_date: inv.date, customer_name: inv.customer, customer_phone: inv.cPhone,
           items_json: inv.items, subtotal: inv.sub, gst_rate: inv.gstPct,
-          gst_amount: inv.tax, grand_total: inv.grand, status: inv.status
+          gst_amount: inv.tax, grand_total: inv.grand, status: inv.status,
+          notes: packNotesWithCustomFields(inv.notes, inv.customFields, inv.payMethod, { disc: inv.disc, discVal: inv.discVal, discType: inv.discType, roundOff: inv.roundOff, bizSnapshot: inv.biz })
         }).eq("invoice_no", inv.invNo).eq("user_email", emU);
       } catch(_) {}
     }
@@ -3665,7 +3707,7 @@ async function saveInvoiceRecord(inv, resetForm){
           gst_amount: inv.tax,
           grand_total: inv.grand,
           status: inv.status,
-          notes: packNotesWithCustomFields(inv.notes, inv.customFields, inv.payMethod)
+          notes: packNotesWithCustomFields(inv.notes, inv.customFields, inv.payMethod, { disc: inv.disc, discVal: inv.discVal, discType: inv.discType, roundOff: inv.roundOff, bizSnapshot: inv.biz })
         }).select("id").maybeSingle();
         if(!res.error && res.data && res.data.id != null){
           inv.id = res.data.id;
