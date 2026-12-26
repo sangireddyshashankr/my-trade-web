@@ -1,3 +1,4 @@
+```python
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
@@ -15,7 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse
 TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","ITC","LT","AXISBANK",
            "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TATAMOTORS","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE"]
 ATR_MULT, CACHE_SEC = 1.5, 900
-OWNER_EMAIL = "sangireddyshashankr@gmail.com"
+OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
+OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
 MIN_AMOUNT_PAISE = 14900  # ₹149.00 (TradeZen Trader minimum)
 PLAN_AMOUNTS_PAISE = {
     "pro": 39900,       # ₹399/yr
@@ -270,7 +272,7 @@ async def razorpay_webhook(request: Request):
 
     if status != "captured" or amount < MIN_AMOUNT_PAISE or not email:
         return {"ok": True, "skipped": True}
-    if email == OWNER_EMAIL:
+    if email in OWNER_EMAILS:
         return {"ok": True, "owner": True}
 
     notes = pay.get("notes") if isinstance(pay.get("notes"), dict) else {}
@@ -714,7 +716,7 @@ async def list_feedback(request: Request):
         email = str(u.get("email") or "").strip().lower()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid session"}, status_code=401)
-    if email != OWNER_EMAIL:
+    if email not in OWNER_EMAILS:
         return JSONResponse({"ok": False, "error": "Owner access only"}, status_code=403)
 
     req = urllib.request.Request(
@@ -1190,7 +1192,7 @@ def page_privacy():
         "<h2>Images &amp; AI features</h2>"
         "<p>Payment screenshots and rate-card photos scanned with TradeZen AI are processed transiently to extract text and are not permanently stored.</p>"
         "<h2>Account &amp; data deletion</h2>"
-        "<p>You can request permanent deletion of your account and all saved data anytime via our <a href='/delete-account' style='color:#38bdf8'>Account Deletion page</a> or by emailing <strong>sangireddyshashankr@gmail.com</strong>.</p>"
+        "<p>You can request permanent deletion of your account and all saved data anytime via our <a href='/delete-account' style='color:#38bdf8'>Account Deletion page</a> or by emailing <strong>tradezentrade@gmail.com</strong>.</p>"
     )
 
 @app.get("/terms")
@@ -1217,7 +1219,7 @@ def page_refund():
         "Refund &amp; Cancellation Policy",
         "<p>Because every new user receives a full <strong>3-month free trial (90 days)</strong> before paying, we encourage testing all features thoroughly before upgrading.</p>"
         "<h2>Duplicate or failed payments</h2>"
-        "<p>If money is deducted twice or a payment fails to activate your plan, email <strong>sangireddyshashankr@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days to your original payment method.</p>"
+        "<p>If money is deducted twice or a payment fails to activate your plan, email <strong>tradezentrade@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days to your original payment method.</p>"
         "<h2>Cancellation</h2>"
         "<p>Annual TradeZen packs do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
     )
@@ -1230,11 +1232,11 @@ def page_contact():
         "<ul>"
         "<li><strong>Service:</strong> TradeZen</li>"
         "<li><strong>Operated by:</strong> Sangireddy Shashank Reddy</li>"
-        "<li><strong>Email:</strong> <a href='mailto:sangireddyshashankr@gmail.com' style='color:#38bdf8'>sangireddyshashankr@gmail.com</a></li>"
+        "<li><strong>Email:</strong> <a href='mailto:tradezentrade@gmail.com' style='color:#38bdf8'>tradezentrade@gmail.com</a></li>"
         "<li><strong>Location:</strong> India</li>"
         "<li><strong>Response time:</strong> Usually within 24–48 hours</li>"
         "</ul>"
-        "<a class='btn' href='mailto:sangireddyshashankr@gmail.com?subject=TradeZen%20Support'>Email Support</a>"
+        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=TradeZen%20Support'>Email Support</a>"
     )
 
 @app.get("/delete-account")
@@ -1244,10 +1246,170 @@ def page_delete_account():
         "<p>We make it easy to permanently delete your <strong>TradeZen</strong> account and all associated data.</p>"
         "<h2>How to request deletion</h2>"
         "<ul>"
-        "<li>Send an email from your registered TradeZen email address to <strong>sangireddyshashankr@gmail.com</strong> with the subject <em>Delete My TradeZen Account</em>.</li>"
+        "<li>Send an email from your registered TradeZen email address to <strong>tradezentrade@gmail.com</strong> with the subject <em>Delete My TradeZen Account</em>.</li>"
         "<li>We verify ownership and permanently remove your profile, money entries, business profile, items catalog, invoices, and synced state within <strong>7 days</strong>.</li>"
         "</ul>"
         "<h2>What gets deleted</h2>"
         "<p>All saved app records linked to your email address are deleted from our database. Payment transaction records required by law/tax regulations may be retained by the payment processor (Razorpay).</p>"
-        "<a class='btn' href='mailto:sangireddyshashankr@gmail.com?subject=Delete%20My%20TradeZen%20Account'>Request Account Deletion</a>"
+        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=Delete%20My%20TradeZen%20Account'>Request Account Deletion</a>"
     )
+
+
+@app.post("/api/analyze-trade")
+async def analyze_trade(request: Request):
+    """Educational trade review using optional yfinance candles + Gemini Vision (never stores image)."""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+
+    sym = re.sub(r"[^A-Z0-9.&-]", "", str(body.get("symbol") or "").strip().upper())[:20]
+    direction = str(body.get("direction") or "LONG").strip().upper()
+    if direction not in ("LONG", "SHORT", "PLAN"):
+        direction = "LONG"
+    try:
+        entry = float(body.get("entry_price") or 0)
+    except Exception:
+        entry = 0.0
+    try:
+        qty = max(1, int(float(body.get("qty") or 1)))
+    except Exception:
+        qty = 1
+
+    img_b64 = str(body.get("image_base64") or "").strip()
+    img_mime = str(body.get("image_mime") or "image/png").strip()
+    if img_b64.startswith("data:") and "," in img_b64:
+        header, img_b64 = img_b64.split(",", 1)
+        m_mime = re.search(r"data:([^;]+);", header)
+        if m_mime:
+            img_mime = m_mime.group(1)
+    if len(img_b64) > 7_000_000:
+        return JSONResponse({"ok": False, "error": "Image too large (max ~5 MB)."}, status_code=400)
+    if not sym and not img_b64:
+        return JSONResponse({"ok": False, "error": "Please enter a stock symbol or upload a chart screenshot."}, status_code=400)
+
+    # Pull lightweight recent candle stats via yfinance if symbol provided
+    mkt_info = {}
+    if sym:
+        yf_sym = sym if ("." in sym or "^" in sym) else f"{sym}.NS"
+        try:
+            df = yf.download(yf_sym, period="5d", interval="15m", progress=False)
+            if df is not None and not df.empty:
+                close_s = df["Close"].squeeze()
+                high_s = df["High"].squeeze()
+                low_s = df["Low"].squeeze()
+                last_p = float(close_s.iloc[-1])
+                hi_5d = float(high_s.tail(32).max())
+                lo_5d = float(low_s.tail(32).min())
+                atr_est = float((high_s - low_s).squeeze().tail(14).mean())
+                mkt_info = {
+                    "yf_symbol": yf_sym,
+                    "last_price": round(last_p, 2),
+                    "recent_high": round(hi_5d, 2),
+                    "recent_low": round(lo_5d, 2),
+                    "avg_15m_range": round(atr_est, 2),
+                }
+                if entry <= 0:
+                    entry = round(last_p, 2)
+        except Exception:
+            mkt_info = {}
+
+    # Compute deterministic educational fallback levels
+    base = entry if entry > 0 else float(mkt_info.get("last_price") or 100.0)
+    step = float(mkt_info.get("avg_15m_range") or 0) * 1.5
+    if step <= 0 or step > base * 0.05:
+        step = base * 0.01
+    if direction == "SHORT":
+        sl = round(base + step, 2)
+        t1 = round(base - step * 1.5, 2)
+        t2 = round(base - step * 2.5, 2)
+    else:
+        sl = round(max(0.05, base - step), 2)
+        t1 = round(base + step * 1.5, 2)
+        t2 = round(base + step * 2.5, 2)
+    risk_unit = abs(base - sl) or 1.0
+    fallback = {
+        "symbol": sym or "CHART",
+        "direction": direction,
+        "last_price": mkt_info.get("last_price"),
+        "start_zone": f"₹{round(base - step*0.25, 2)} – ₹{round(base + step*0.25, 2)}",
+        "stop_loss": sl,
+        "target_1": t1,
+        "target_2": t2,
+        "risk_rupees": round(risk_unit * qty, 2),
+        "reward_t1_rupees": round(abs(t1 - base) * qty, 2),
+        "risk_reward": f"1 : {round(abs(t1 - base) / risk_unit, 1)} (T1) · 1 : {round(abs(t2 - base) / risk_unit, 1)} (T2)",
+        "trend_note": "Educational levels estimated from recent volatility" + (f" (last ₹{mkt_info['last_price']}, high ₹{mkt_info['recent_high']}, low ₹{mkt_info['recent_low']})." if mkt_info else "."),
+        "action_note": "Protect capital first: consider trailing your stop-loss toward entry once price moves past Target 1.",
+        "risk_tip": f"At qty {qty}, estimated max risk to SL is ~₹{round(risk_unit * qty, 2)}. Confirm live prices on your broker before acting.",
+        "source": "Market Math",
+        "disclaimer": "Educational chart analysis only — not SEBI-registered investment advice or guaranteed returns.",
+    }
+
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        return {"ok": True, "analysis": fallback}
+
+    prompt = (
+        "You are TradeZen AI, an educational Indian stock market chart & risk-planning assistant. "
+        "Analyze the user's open/planned intraday or swing trade (and screenshot if attached). "
+        "NEVER promise profits or claim to be a SEBI-registered advisor. Frame levels as educational support/resistance & risk zones. "
+        f"Context: symbol={sym or 'detect from image'}, direction={direction}, entry={entry or 'detect from image'}, qty={qty}, "
+        f"market_stats={json.dumps(mkt_info)}. "
+        "Return ONLY valid JSON with these exact keys: "
+        '{"symbol":"...","direction":"LONG|SHORT|PLAN","start_zone":"₹X – ₹Y","stop_loss":0,"target_1":0,"target_2":0,'
+        '"trend_note":"1-2 crisp plain-English sentences","action_note":"1-2 crisp educational risk-management sentences",'
+        '"risk_tip":"1 short sentence about position sizing/discipline"}'
+    )
+    parts = [{"text": prompt}]
+    if img_b64:
+        parts.append({"inline_data": {"mime_type": img_mime, "data": img_b64}})
+
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-helium"]
+    for model_name in models:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            payload = json.dumps({
+                "contents": [{"parts": parts}],
+                "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            txt = (
+                (((raw.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or ""
+            ).strip()
+            txt = re.sub(r"^```(?:json)?|```$", "", txt, flags=re.M).strip()
+            parsed = json.loads(txt)
+            p_sl = float(parsed.get("stop_loss") or sl)
+            p_t1 = float(parsed.get("target_1") or t1)
+            p_t2 = float(parsed.get("target_2") or t2)
+            p_risk = abs(base - p_sl) or risk_unit
+            out = {
+                "symbol": str(parsed.get("symbol") or fallback["symbol"]).upper()[:20],
+                "direction": str(parsed.get("direction") or direction).upper(),
+                "last_price": mkt_info.get("last_price"),
+                "start_zone": str(parsed.get("start_zone") or fallback["start_zone"]),
+                "stop_loss": round(p_sl, 2),
+                "target_1": round(p_t1, 2),
+                "target_2": round(p_t2, 2),
+                "risk_rupees": round(p_risk * qty, 2),
+                "reward_t1_rupees": round(abs(p_t1 - base) * qty, 2),
+                "risk_reward": f"1 : {round(abs(p_t1 - base) / p_risk, 1)} (T1) · 1 : {round(abs(p_t2 - base) / p_risk, 1)} (T2)",
+                "trend_note": str(parsed.get("trend_note") or fallback["trend_note"]),
+                "action_note": str(parsed.get("action_note") or fallback["action_note"]),
+                "risk_tip": str(parsed.get("risk_tip") or fallback["risk_tip"]),
+                "source": "Gemini AI",
+                "disclaimer": fallback["disclaimer"],
+            }
+            return {"ok": True, "analysis": out}
+        except Exception:
+            continue
+
+    return {"ok": True, "analysis": fallback}
+```
