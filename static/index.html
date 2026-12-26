@@ -1914,7 +1914,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <button type="button" class="btn sec sm" id="tzWelBackBtn" style="margin-top:12px;width:100%;justify-content:center">&larr; Back to Language</button>
     </div>
   </div>
-</div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="policyModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10080;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px"><div class="modal-card" style="max-width:640px;width:100%;max-height:82vh;overflow-y:auto;text-align:left;background:#0f172a;border:1px solid rgba(148,163,184,.3);border-radius:16px;padding:20px;color:#e2e8f0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h3 id="polTitle" style="margin:0;font-size:18px;color:#fff">Policy</h3><button type="button" class="btn sec sm" onclick="document.getElementById('policyModal').style.display='none'">Close</button></div><div id="polBody" style="font-size:13.5px;line-height:1.6;color:#cbd5e1"></div></div></div>
+</div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="policyModal" class="modal" style="display:none;position:fixed;inset:0;z-index:100020;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px"><div class="modal-card" style="max-width:640px;width:100%;max-height:82vh;overflow-y:auto;text-align:left;background:#0f172a;border:1px solid rgba(148,163,184,.3);border-radius:16px;padding:20px;color:#e2e8f0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h3 id="polTitle" style="margin:0;font-size:18px;color:#fff">Policy</h3><button type="button" class="btn sec sm" onclick="document.getElementById('policyModal').style.display='none'">Close</button></div><div id="polBody" style="font-size:13.5px;line-height:1.6;color:#cbd5e1"></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2174,7 +2174,7 @@ async function syncAllFromSupabase(email){
         customFieldLabels: prevFields
       };
       localStorage.setItem(BIZ_KEY, JSON.stringify(biz));
-      if(typeof loadProfileUI === "function") loadProfileUI();
+      if(typeof loadProfileUI === "function") loadProfileUI(); else { if($("bName")) $("bName").value = biz.name || ""; if($("bGstin")) $("bGstin").value = biz.gstin || ""; if($("bPhone")) $("bPhone").value = biz.phone || ""; if($("bAddr")) $("bAddr").value = biz.addr || ""; if($("bUpi")) $("bUpi").value = biz.upiId || ""; if($("bizLogoPreview") && biz.logoUrl) $("bizLogoPreview").src = biz.logoUrl; }
       if(typeof renderBizSummaryMode === "function") renderBizSummaryMode(false);
       setBillSync("Cloud Synced", "gr");
     }
@@ -2305,7 +2305,7 @@ $("switchEmailBtn").onclick = async function(){
   if(typeof mem !== "undefined") mem = [];
   if(typeof invoices !== "undefined") invoices = [];
   if(typeof catalog !== "undefined") catalog = [];
-  if(typeof biz !== "undefined") biz = {};
+  if(typeof biz !== "undefined") biz = {}; ["cName","cPhone","invNotes","invNo","bName","bGstin","bPhone","bAddr","bUpi"].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=""; });
   trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
   updateUserHeader();
   showEmailGate("You have signed out.");
@@ -3463,7 +3463,7 @@ function buildInvoiceObj(){
     notes: $("invNotes").value.trim(),
     customFields: cleanCF,
     items: cleanItems,
-    sub: t.sub, gstPct: t.gstPct, tax: t.tax, halfTax: t.halfTax, grand: t.grand,
+    sub: t.sub, disc: t.disc || 0, discVal: t.discVal || 0, discType: t.discType || "flat", roundOff: t.roundOff || 0, gstPct: t.gstPct, tax: t.tax, halfTax: t.halfTax, grand: t.grand,
     recordedInFin: false
   };
 }
@@ -4210,9 +4210,9 @@ $("go").onclick=function(){
     }
     var t = String(text || "").toLowerCase();
     if(/blinkit|zepto|instamart|bigbasket|bbnow|dmart|jiomart|kirana|grocer|vegetable|veggie|fruit|milk|dairy|amul|atta|rice|dal|supermarket|provision|reliance smart|more supermarket/.test(t)) return "Groceries";
-    if(/go\s*grab|gograb|feasto|swiggy|zomato|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|tea|bakery|restaurant|food|eat|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|snack|sweet|mcd|subway/.test(t)) return "Food";
+    if(/go\s*grab|gograb|feasto|swiggy|zomato|kfc|domino|pizza|burger|biryani|hotel|dhaba|cafe|coffee|\btea\b|bakery|restaurant|food|\beat\b|chai|canteen|mess|tiffin|lunch|dinner|breakfast|juice|snack|sweet|mcd|subway/.test(t)) return "Food";
     if(/invested in|mutual fund|flexi cap|mid cap|small cap|large cap|index fund|sip|mfp\d|folio|zerodha|groww|upstox|angel|kite|dhan|nifty|sensex|dividend|stock|share|nse|bse|amc/.test(t)) return "Trading P/L";
-    if(/hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|ola|rapido|metro|irctc|railway|train|redbus|abhibus|bus|auto|toll|fastag|parking|cab|flight|indigo/.test(t)) return "Transport";
+    if(/hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|\bola\b|rapido|metro|irctc|railway|train|redbus|abhibus|\bbus\b|auto|toll|fastag|parking|\bcab\b|flight|indigo/.test(t)) return "Transport";
     if(/pocket\s*fm|netflix|prime video|hotstar|spotify|youtube|bookmyshow|movie|cinema|pvr|inox|game|steam/.test(t)) return "Entertainment";
     if(/print\s*point|xerox|print|stationery|courier|delhivery|dtdc|invoice|wholesale|supplier|gst/.test(t)) return "Business";
     if(/apollo|medplus|pharmacy|medical|hospital|clinic|doctor|lab|diagnostic|pathology|medicine|tablet|gym|protein|cult/.test(t)) return "Health";
@@ -4449,7 +4449,7 @@ $("go").onclick=function(){
     }
 
     function detectType(text){
-      if(/\b(RECEIVED FROM|CREDITED|CREDIT|\bCR\b|REFUND|CASHBACK|DEPOSIT|ADDED TO|MONEY RECEIVED)\b/i.test(text)) return "i";
+      if(/\b(RECEIVED FROM|CREDITED|CREDIT(?!\s+(?:CARD|LIMIT|SCORE|LINE))|\bCR\b|REFUND|CASHBACK|DEPOSIT|ADDED TO|MONEY RECEIVED)\b/i.test(text)) return "i";
       if(/\b(PAID TO|SENT TO|MONEY SENT|DEBITED|DEBIT|\bDR\b|BILL PAID|PAYMENT TO|TRANSFER TO|WITHDRAW|PURCHASE|PAID ON)\b/i.test(text)) return "e";
       if(/\+\s*(?:₹|Rs\.?|INR)?\s*[\d,]+/i.test(text)) return "i";
       return "e";
@@ -5191,12 +5191,17 @@ $("go").onclick=function(){
           var v=invoices.find(function(x){ return x.id==b.dataset.tog; }); if(!v) return;
           v.status = v.status==="Paid" ? "Pending" : "Paid";
           saveInvoices(); renderBills();
+          var em=(typeof EMAIL_KEY!=="undefined")?localStorage.getItem(EMAIL_KEY):"";
+          if(typeof sb!=="undefined"&&sb&&em&&v.invNo){try{await sb.from("invoices").update({status:v.status}).eq("invoice_no",v.invNo).eq("user_email",em);}catch(_){}}
         };
       });
       document.querySelectorAll("[data-rm]").forEach(function(b){
-        b.onclick=function(){
+        b.onclick=async function(){
+          var removed=invoices.find(function(x){ return x.id==b.dataset.rm; });
           invoices = invoices.filter(function(x){ return x.id!=b.dataset.rm; });
           saveInvoices(); renderBills();
+          var em=(typeof EMAIL_KEY!=="undefined")?localStorage.getItem(EMAIL_KEY):"";
+          if(typeof sb!=="undefined"&&sb&&em&&removed&&removed.invNo){try{await sb.from("invoices").delete().eq("invoice_no",removed.invNo).eq("user_email",em);}catch(_){}}
         };
       });
     } else {
@@ -6304,7 +6309,7 @@ $("go").onclick=function(){
       window.saveInvoiceRecord = function(inv){
         var res = origSaveInv.apply(this, arguments);
         try {
-          if (inv && Array.isArray(inv.items)) {
+          if (inv && Array.isArray(inv.items) && !inv._tzStockDeducted) { inv._tzStockDeducted = true;
             var stArr = ld(K_STK, []), changed = false;
             inv.items.forEach(function(it){
               var nm = String(it.desc || "").trim().toLowerCase();
@@ -6425,6 +6430,7 @@ $("go").onclick=function(){
     ];
     var matchedCat = null, catIdx = -1, catEnd = -1;
     // Look for pattern: <keyword> (is|as|to|under|->|=|:) (a|an|the)? <category>
+    if (/^(?:how|what|why|when|where|which|who|can you tell|explain|show me)\b|\?\s*$/i.test(sl)) return null;
     var m = sl.match(/(?:that|add|save|set|mark|put|change|categorize|tag|feed)?\s*(.+?)\s+(?:is(?:\s+a|\s+an)?|as(?:\s+a|\s+an)?|to(?:\s+a|\s+the)?|under|into|->|=)\s+(?:a\s+|an\s+|the\s+)?([a-z0-9\/\s]{3,28}?)(?:\s+in\s+cat\w*|\s+cat\w*|\s+please|\s+for\s+me|[.!?]|$)/i);
     if (!m) return null;
     var kwPart = String(m[1] || "");
@@ -6608,6 +6614,7 @@ $("go").onclick=function(){
 (function(){
   "use strict";
   var TZ_SYNC_KEYS = [
+    "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
     "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_cat_rules_v1",
     "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1"
   ];
@@ -6845,8 +6852,8 @@ $("go").onclick=function(){
             '<div class="biz-meta">' +
               (b.addr ? escHtml(b.addr) + '<br>' : '') +
               (b.phone ? 'Ph: ' + escHtml(b.phone) : '') +
-              (b.phone && b.gst ? ' · ' : '') +
-              (b.gst ? 'GSTIN: ' + escHtml(b.gst) : '') +
+              (b.phone && (b.gstin || b.gst) ? ' · ' : '') +
+              ((b.gstin || b.gst) ? 'GSTIN: ' + escHtml(b.gstin || b.gst) : '') +
             '</div>' +
             '<div class="inv-tag">' + invType + '</div>' +
           '</div>' +
@@ -7648,7 +7655,7 @@ $("go").onclick=function(){
       var em = (typeof EMAIL_KEY !== "undefined") ? localStorage.getItem(EMAIL_KEY) : "";
       if(typeof sb !== "undefined" && sb && em && toSync.length){
         try{
-          var payload = toSync.map(function(r){ return { id: r.id, user_email: em, name: r.name, price: r.price, gst: r.gst }; });
+          var payload = toSync.map(function(r){ return { id: r.id, user_email: em, item_name: r.name, unit_price: r.price, default_gst: r.gst }; });
           var sres = await sb.from("business_items").upsert(payload);
           if(typeof setBillSync === "function") setBillSync(sres.error ? "Sync issue" : "Cloud Synced", sres.error ? "wn" : "gr");
         }catch(e){}
@@ -7859,7 +7866,7 @@ $("go").onclick=function(){
   var bn = document.getElementById("tzBottomNav");
   function syncBottomNav(){
     if(!bn) return;
-    var activeSide = document.querySelector("nav button[data-t].active");
+    var activeSide = document.querySelector("nav button[data-t].on, nav button[data-t].active");
     var cur = activeSide ? activeSide.dataset.t : "";
     bn.querySelectorAll("button[data-bt]").forEach(function(b){
       b.classList.toggle("active", b.dataset.bt === cur);
@@ -7961,7 +7968,7 @@ $("go").onclick=function(){
         if(typeof EMAIL_KEY !== "undefined" && typeof sb !== "undefined" && sb){
           var em = localStorage.getItem(EMAIL_KEY);
           if(em){
-            sb.from("business_items").upsert(added.map(function(r){ return { id:r.id, user_email:em, item_name:r.name, unit_price:r.price, default_gst:r.gst }; })).catch(function(){});
+            sb.from("business_items").upsert(added.map(function(r){ return { id:r.id, user_email:em, item_name:r.name, unit_price:r.price, default_gst:r.gst }; })).then(function(){}, function(){});
           }
         }
       }
