@@ -17,6 +17,48 @@ TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","I
 ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
+
+def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business", "pro")) -> bool:
+    """Server-side paywall check against Supabase user_emails (owners + active 90-day trial + paid plan)."""
+    em = (email or "").strip().lower()
+    if not em:
+        return True  # Allow anonymous/unauthenticated requests until auth header is enforced
+    if em in OWNER_EMAILS:
+        return True
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        return True  # Fail-open only if service key is not configured yet
+    try:
+        from datetime import datetime, timezone
+        resp = requests.get(
+            f"{SUPABASE_URL}/rest/v1/user_emails",
+            params={"email": f"eq.{em}", "select": "plan,paid_until,trial_started_at"},
+            headers={
+                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+            },
+            timeout=6,
+        )
+        if not resp.ok:
+            return True
+        rows = resp.json() or []
+        if not rows:
+            return True  # First-time user starts 90-day trial
+        row = rows[0]
+        plan = str(row.get("plan") or "trial").strip().lower()
+        now = datetime.now(timezone.utc)
+        paid_until = row.get("paid_until")
+        if plan in allowed_plans and paid_until:
+            pu_dt = datetime.fromisoformat(str(paid_until).replace("Z", "+00:00"))
+            if pu_dt > now:
+                return True
+        trial_start = row.get("trial_started_at")
+        if trial_start:
+            ts_dt = datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
+            if (now - ts_dt).days < 90:
+                return True
+        return False
+    except Exception:
+        return True
 MIN_AMOUNT_PAISE = 14900  # ₹149.00 (Trackosh Trader minimum)
 PLAN_AMOUNTS_PAISE = {
     "pro": 39900,       # ₹399/yr
