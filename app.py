@@ -1,4 +1,3 @@
-```python
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
