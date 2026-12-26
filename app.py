@@ -1,3 +1,4 @@
+```python
 """Trade & Money Manager backend. Run: uvicorn app:app --reload  ->  http://127.0.0.1:8000
 Scans Nifty stocks on 15-min data, backtests a VWAP/EMA/volume breakout on the last ~60 days,
 and returns REAL historical win rates. Educational only; not investment advice."""
@@ -17,7 +18,7 @@ TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","I
 ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
-MIN_AMOUNT_PAISE = 14900  # ₹149.00 (TradeZen Trader minimum)
+MIN_AMOUNT_PAISE = 14900  # ₹149.00 (Trackosh Trader minimum)
 PLAN_AMOUNTS_PAISE = {
     "pro": 39900,       # ₹399/yr
     "business": 29900,  # ₹299/yr
@@ -34,7 +35,7 @@ def _norm_phone(raw: str) -> str:
     return digits
 
 def _sb_headers(sb_key: str, extra: dict = None) -> dict:
-    h = {"apikey": sb_key, "User-Agent": "TradeZen/1.0"}
+    h = {"apikey": sb_key, "User-Agent": "Trackosh/1.0"}
     if not sb_key.startswith("sb_"):
         h["Authorization"] = f"Bearer {sb_key}"
     if extra:
@@ -148,7 +149,7 @@ async def save_phone(request: Request):
     user_req = urllib.request.Request(
         f"{sb_url}/auth/v1/user",
         method="GET",
-        headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "TradeZen/1.0"},
+        headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "Trackosh/1.0"},
     )
     try:
         with urllib.request.urlopen(user_req, timeout=15) as resp:
@@ -522,7 +523,7 @@ def public_bill_view(d: str = ""):
     {qr_html}
     {notes_html}
     <div class='caution'>This is a computer-generated invoice and does not require a signature.</div>
-    <div class='brand'>Generated with TradeZen</div>
+    <div class='brand'>Generated with Trackosh</div>
   </div>
 </body>
 </html>"""
@@ -530,13 +531,13 @@ def public_bill_view(d: str = ""):
 
 
 _SSR_FAQ_SYSTEM = (
-    "You are TradeZen AI Support for 'TradeZen' (https://my-trade-web.onrender.com). "
+    "You are Trackosh AI Support for 'Trackosh' (https://my-trade-web.onrender.com). "
     "Understand the user's EXACT problem first and answer with clear, step-by-step logic (never repeat generic pricing info when they report a problem). "
     "Keep answers concise, warm, and beginner-friendly (under 120 words, short numbered steps when troubleshooting). "
     "Facts about the app: "
     "1) Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
     "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 3-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
-    "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their TradeZen login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
+    "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their Trackosh login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
     "4) Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'This is a computer-generated invoice and does not require a signature.' "
     "5) Password reset: click 'Forgot password?' on the Sign In popup, or use the Password button in the bottom-left sidebar. "
     "6) Never give guaranteed stock/financial tips (always note trading tools are educational). Never reveal API keys, passwords, or backend code. "
@@ -555,7 +556,7 @@ def _ssr_fallback_reply(q: str) -> str:
         return (
             "Sorry about that! If your Rs.399 payment hasn't unlocked Premium yet, try these 3 quick checks: "
             "1) Refresh the page or sign out and sign back in (wait 2-5 minutes for Razorpay to sync). "
-            "2) Make sure the email used on Razorpay matches your TradeZen login email. "
+            "2) Make sure the email used on Razorpay matches your Trackosh login email. "
             "3) If it still shows locked, switch to the Feedback tab and send your login email + Razorpay Payment ID (starts with pay_) so the owner can activate it right away."
         )
     if any(k in s for k in ("bug", "error", "crash", "broken", "issue", "problem", "glitch")):
@@ -593,7 +594,7 @@ def _ssr_fallback_reply(q: str) -> str:
             "These tools do not guarantee profit and are not financial advice — always size trades carefully."
         )
     return (
-        "Thanks for reaching out! I can help with Money Tracker, PhonePe PDF imports, GST Billing, WhatsApp bills, or the TradeZen packs (Free ₹0, Trader ₹149/yr, Business ₹299/yr, Pro ₹399/yr). "
+        "Thanks for reaching out! I can help with Money Tracker, PhonePe PDF imports, GST Billing, WhatsApp bills, or the Trackosh packs (Free ₹0, Trader ₹149/yr, Business ₹299/yr, Pro ₹399/yr). "
         "For bugs or direct help from the owner, please switch to the Feedback tab and send a quick note."
     )
 
@@ -708,7 +709,7 @@ async def list_feedback(request: Request):
     try:
         ureq = urllib.request.Request(
             f"{sb_url}/auth/v1/user",
-            headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "TradeZen/1.0"},
+            headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "Trackosh/1.0"},
         )
         with urllib.request.urlopen(ureq, timeout=10) as uresp:
             u = json.loads(uresp.read().decode("utf-8"))
@@ -899,7 +900,7 @@ async def money_coach(request: Request):
             else:
                 tips.append(f"Expenses exceeded income by Rs.{abs(savings):,.0f} this month. Check your top 2 categories and pause non-essential buys for 1-2 weeks.")
         else:
-            tips.append("Log your income entries too so TradeZen can calculate your real savings rate and give sharper coaching.")
+            tips.append("Log your income entries too so Trackosh can calculate your real savings rate and give sharper coaching.")
         if len(top) >= 2:
             tips.append(f"Second-largest category: {top[1][0]} (Rs.{top[1][1]:,.0f}). Splitting essential groceries from eating out helps spot easy savings.")
         return "\n".join(f"{i+1}. {t}" for i, t in enumerate(tips[:3]))
@@ -910,7 +911,7 @@ async def money_coach(request: Request):
 
     summary = ", ".join(f"{k}: Rs.{v:,.0f}" for k, v in top[:10]) or "none"
     prompt = (
-        f"You are TradeZen AI Money Coach. Analyze ONLY these anonymized monthly totals for {month} (INR): "
+        f"You are Trackosh AI Money Coach. Analyze ONLY these anonymized monthly totals for {month} (INR): "
         f"Income: Rs.{income:,.0f}, Expense: Rs.{expense:,.0f}, Net Savings: Rs.{savings:,.0f} ({save_rate}%). "
         f"Expense breakdown by category: {summary}. "
         "Give EXACTLY 3 short, practical, encouraging tips (numbered 1-3, total under 95 words). "
@@ -962,7 +963,7 @@ async def _verify_jwt_email(request: Request):
 
 @app.get("/api/user-state")
 async def get_user_state(request: Request):
-    """Loads synced TradeZen power-up state (budgets, goals, recurring, udhaar, rules, stock, watchlist, journal, quotes)."""
+    """Loads synced Trackosh power-up state (budgets, goals, recurring, udhaar, rules, stock, watchlist, journal, quotes)."""
     sb_url, sb_key, email, err = await _verify_jwt_email(request)
     if not email:
         return JSONResponse({"ok": False, "error": err or "Unauthorized"}, status_code=401)
@@ -982,7 +983,7 @@ async def get_user_state(request: Request):
 
 @app.post("/api/user-state")
 async def save_user_state(request: Request):
-    """Saves synced TradeZen power-up state for the authenticated user."""
+    """Saves synced Trackosh power-up state for the authenticated user."""
     sb_url, sb_key, email, err = await _verify_jwt_email(request)
     if not email:
         return JSONResponse({"ok": False, "error": err or "Unauthorized"}, status_code=401)
@@ -1145,7 +1146,7 @@ def _render_policy_page(title: str, body_html: str):
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>{title} — TradeZen</title>
+<title>{title} — Trackosh</title>
 <style>
   body{{margin:0;background:#070d19;color:#e2e8f0;font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.65;padding:32px 16px}}
   .wrap{{max-width:740px;margin:0 auto;background:#0f172a;border:1px solid rgba(148,163,184,.2);border-radius:18px;padding:32px 26px;box-shadow:0 20px 50px rgba(0,0,0,.45)}}
@@ -1162,7 +1163,7 @@ def _render_policy_page(title: str, body_html: str):
 </head>
 <body>
   <div class="wrap">
-    <a class="brand" href="/">← Back to TradeZen</a>
+    <a class="brand" href="/">← Back to Trackosh</a>
     <h1>{title}</h1>
     {body_html}
     <div class="links">
@@ -1181,15 +1182,15 @@ def _render_policy_page(title: str, body_html: str):
 def page_privacy():
     return _render_policy_page(
         "Privacy Policy",
-        "<p><strong>TradeZen</strong> respects your privacy. This policy explains what data we collect and how we protect it.</p>"
+        "<p><strong>Trackosh</strong> respects your privacy. This policy explains what data we collect and how we protect it.</p>"
         "<h2>Data we collect</h2>"
         "<p>Your email address (for Google or email login) and the money entries, business profile, items catalog, and invoices you choose to save inside the app.</p>"
         "<h2>What we never ask for</h2>"
-        "<p>We never ask for your bank password, UPI PIN, ATM PIN, or card details inside TradeZen. Payments are processed securely through Razorpay (and Google Play Billing where applicable).</p>"
+        "<p>We never ask for your bank password, UPI PIN, ATM PIN, or card details inside Trackosh. Payments are processed securely through Razorpay (and Google Play Billing where applicable).</p>"
         "<h2>How we use your data</h2>"
         "<p>Only to sync your account across devices, generate GST/cash invoices, and send optional monthly expenditure report emails. We never sell or rent your data to third parties.</p>"
         "<h2>Images &amp; AI features</h2>"
-        "<p>Payment screenshots and rate-card photos scanned with TradeZen AI are processed transiently to extract text and are not permanently stored.</p>"
+        "<p>Payment screenshots and rate-card photos scanned with Trackosh AI are processed transiently to extract text and are not permanently stored.</p>"
         "<h2>Account &amp; data deletion</h2>"
         "<p>You can request permanent deletion of your account and all saved data anytime via our <a href='/delete-account' style='color:#38bdf8'>Account Deletion page</a> or by emailing <strong>tradezentrade@gmail.com</strong>.</p>"
     )
@@ -1198,15 +1199,15 @@ def page_privacy():
 def page_terms():
     return _render_policy_page(
         "Terms &amp; Conditions",
-        "<p>By using <strong>TradeZen</strong>, you agree to the following terms:</p>"
+        "<p>By using <strong>Trackosh</strong>, you agree to the following terms:</p>"
         "<h2>Educational use only</h2>"
         "<p>Intraday stock scan outputs and historical backtests are strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
         "<h2>Free trial &amp; product packs</h2>"
-        "<p>New users receive a <strong>3-month free trial (90 days)</strong> of all features. Afterwards, <strong>TradeZen Free (Money Tracker)</strong> remains ₹0 forever, while paid annual packs are available as:</p>"
+        "<p>New users receive a <strong>3-month free trial (90 days)</strong> of all features. Afterwards, <strong>Trackosh Free (Money Tracker)</strong> remains ₹0 forever, while paid annual packs are available as:</p>"
         "<ul>"
-        "<li><strong>TradeZen Trader:</strong> ₹149 / year (flat yearly price)</li>"
-        "<li><strong>TradeZen Business:</strong> ₹299 / year (flat yearly price)</li>"
-        "<li><strong>TradeZen Pro (All-in-One):</strong> ₹399 / year (flat yearly price)</li>"
+        "<li><strong>Trackosh Trader:</strong> ₹149 / year (flat yearly price)</li>"
+        "<li><strong>Trackosh Business:</strong> ₹299 / year (flat yearly price)</li>"
+        "<li><strong>Trackosh Pro (All-in-One):</strong> ₹399 / year (flat yearly price)</li>"
         "</ul>"
         "<h2>Fair use</h2>"
         "<p>Users are responsible for verifying GST rates, taxes, and invoice details before sharing bills with customers.</p>"
@@ -1220,7 +1221,7 @@ def page_refund():
         "<h2>Duplicate or failed payments</h2>"
         "<p>If money is deducted twice or a payment fails to activate your plan, email <strong>tradezentrade@gmail.com</strong> within <strong>7 days</strong> with your payment reference ID. Verified duplicate charges are refunded within 5–7 business days to your original payment method.</p>"
         "<h2>Cancellation</h2>"
-        "<p>Annual TradeZen packs do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
+        "<p>Annual Trackosh packs do not auto-renew unexpectedly. You may choose whether to renew at the end of your 12-month term.</p>"
     )
 
 @app.get("/contact")
@@ -1229,28 +1230,28 @@ def page_contact():
         "Contact Us",
         "<p>Need help with your account, plan activation, billing, or feedback?</p>"
         "<ul>"
-        "<li><strong>Service:</strong> TradeZen</li>"
+        "<li><strong>Service:</strong> Trackosh</li>"
         "<li><strong>Operated by:</strong> Sangireddy Shashank Reddy</li>"
         "<li><strong>Email:</strong> <a href='mailto:tradezentrade@gmail.com' style='color:#38bdf8'>tradezentrade@gmail.com</a></li>"
         "<li><strong>Location:</strong> India</li>"
         "<li><strong>Response time:</strong> Usually within 24–48 hours</li>"
         "</ul>"
-        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=TradeZen%20Support'>Email Support</a>"
+        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=Trackosh%20Support'>Email Support</a>"
     )
 
 @app.get("/delete-account")
 def page_delete_account():
     return _render_policy_page(
-        "Delete Your TradeZen Account &amp; Data",
-        "<p>We make it easy to permanently delete your <strong>TradeZen</strong> account and all associated data.</p>"
+        "Delete Your Trackosh Account &amp; Data",
+        "<p>We make it easy to permanently delete your <strong>Trackosh</strong> account and all associated data.</p>"
         "<h2>How to request deletion</h2>"
         "<ul>"
-        "<li>Send an email from your registered TradeZen email address to <strong>tradezentrade@gmail.com</strong> with the subject <em>Delete My TradeZen Account</em>.</li>"
+        "<li>Send an email from your registered Trackosh email address to <strong>tradezentrade@gmail.com</strong> with the subject <em>Delete My Trackosh Account</em>.</li>"
         "<li>We verify ownership and permanently remove your profile, money entries, business profile, items catalog, invoices, and synced state within <strong>7 days</strong>.</li>"
         "</ul>"
         "<h2>What gets deleted</h2>"
         "<p>All saved app records linked to your email address are deleted from our database. Payment transaction records required by law/tax regulations may be retained by the payment processor (Razorpay).</p>"
-        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=Delete%20My%20TradeZen%20Account'>Request Account Deletion</a>"
+        "<a class='btn' href='mailto:tradezentrade@gmail.com?subject=Delete%20My%20Trackosh%20Account'>Request Account Deletion</a>"
     )
 
 
@@ -1350,7 +1351,7 @@ async def analyze_trade(request: Request):
         return {"ok": True, "analysis": fallback}
 
     prompt = (
-        "You are TradeZen AI, an educational Indian stock market chart & risk-planning assistant. "
+        "You are Trackosh AI, an educational Indian stock market chart & risk-planning assistant. "
         "Analyze the user's open/planned intraday or swing trade (and screenshot if attached). "
         "NEVER promise profits or claim to be a SEBI-registered advisor. Frame levels as educational support/resistance & risk zones. "
         f"Context: symbol={sym or 'detect from image'}, direction={direction}, entry={entry or 'detect from image'}, qty={qty}, "
@@ -1455,7 +1456,7 @@ async def smart_scan(request: Request):
     )
 
     prompt = (
-        "You are TradeZen Smart Scanner, an AI assistant for an Indian finance & trading app. "
+        "You are Trackosh Smart Scanner, an AI assistant for an Indian finance & trading app. "
         f"Today's date (IST) is {today_ist}. "
         f"{hint_line}\n"
         "NEVER promise stock profits or claim to be a SEBI-registered advisor.\n"
@@ -1629,3 +1630,4 @@ async def smart_scan(request: Request):
         }
 
     return result
+```
