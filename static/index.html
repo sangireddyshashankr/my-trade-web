@@ -2105,6 +2105,7 @@ async function fetchTrialFromSupabase(email){
 // ---- Two-Way Cloud Sync (loads laptop/mobile data from Supabase on login)
 async function syncAllFromSupabase(email){
   if(!sb || !email) return;
+  if(typeof window._tzFlushPendingOps === "function"){ try{ await window._tzFlushPendingOps(); }catch(_){} }
   try {
     setSync("Loading cloud…", "wn");
     var allRows = [], pageSize = 1000, from = 0, fetchErr = null;
@@ -2133,13 +2134,24 @@ async function syncAllFromSupabase(email){
             m: unpackMoneyNote(r.note).mode
           };
         });
-        var seenMem = {};
+        var pendingDelIds = {};
+        try {
+          (JSON.parse(localStorage.getItem("tz_pending_ops_v1") || "[]")).forEach(function(op){
+            if(op && op.op === "delete" && op.table === "money_entries" && op.id != null) pendingDelIds[String(op.id)] = true;
+          });
+        } catch(_) {}
+        cloudMem = cloudMem.filter(function(x){ return !pendingDelIds[String(x.id)]; });
+        var seenCount = {};
         cloudMem.forEach(function(x){
-          seenMem[String(x.d) + "|" + x.t + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase()] = true;
+          var ck = String(x.d) + "|" + x.t + "|" + String(x.c||"") + "|" + String(x.m||"Digital") + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase();
+          seenCount[ck] = (seenCount[ck] || 0) + 1;
         });
         var localUnsynced = (Array.isArray(mem) ? mem : []).filter(function(x){
-          var k = String(x.d) + "|" + x.t + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase();
-          return Number(x.id) > 1e12 && !seenMem[k];
+          if(!(Number(x.id) > 1e12 || x._pending)) return false;
+          if(x._pending) return true;
+          var lk = String(x.d) + "|" + x.t + "|" + String(x.c||"") + "|" + String(x.m||"Digital") + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase();
+          if(seenCount[lk] > 0){ seenCount[lk]--; return false; }
+          return true;
         });
         mem = cloudMem.concat(localUnsynced);
         save();
@@ -2230,9 +2242,13 @@ async function syncAllFromSupabase(email){
           tax: taxVal,
           halfTax: taxVal / 2,
           grand: Number(r.grand_total) || 0,
-          biz: { name: biz.name || "", gstin: biz.gstin || "", phone: biz.phone || "", addr: biz.addr || "", logoUrl: biz.logoUrl || "", upiId: biz.upiId || "", qrUrl: biz.qrUrl || "" },
+          biz: (unpackNotesAndCustomFields(r.notes).bizSnapshot || { name: biz.name || "", gstin: biz.gstin || "", phone: biz.phone || "", addr: biz.addr || "", logoUrl: biz.logoUrl || "", upiId: biz.upiId || "", qrUrl: biz.qrUrl || "" }),
           recordedInFin: (function(){ try{ var sm = JSON.parse(localStorage.getItem("tz_synced_invs_v1") || "{}"); return !!(r.recorded_in_fin || (r.invoice_no && sm[r.invoice_no])); }catch(_){ return !!r.recorded_in_fin; } })(),
           status: r.status || "Pending",
+          disc: Number(unpackNotesAndCustomFields(r.notes).disc || 0) || 0,
+          discVal: Number(unpackNotesAndCustomFields(r.notes).discVal || 0) || 0,
+          discType: unpackNotesAndCustomFields(r.notes).discType || "flat",
+          roundOff: Number(unpackNotesAndCustomFields(r.notes).roundOff || 0) || 0,
           notes: unpackNotesAndCustomFields(r.notes).notes,
           customFields: unpackNotesAndCustomFields(r.notes).customFields,
           payMethod: unpackNotesAndCustomFields(r.notes).payMethod || ""
@@ -2295,6 +2311,13 @@ async function handleSignedIn(session){
 }
 
 $("switchEmailBtn").onclick = async function(){
+  var uMem = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.filter(function(x){ return Number(x.id) > 1e12 || x._pending; }).length : 0;
+  var uInv = (typeof invoices !== "undefined" && Array.isArray(invoices)) ? invoices.filter(function(x){ return Number(x.id) > 1e12; }).length : 0;
+  var uCat = (typeof catalog !== "undefined" && Array.isArray(catalog)) ? catalog.filter(function(x){ return Number(x.id) > 1e12; }).length : 0;
+  if(uMem + uInv + uCat > 0){
+    var msg = "You have unsynced data on this device (" + uMem + " entries, " + uInv + " bills, " + uCat + " items).\nSigning out will remove local copies from this browser. Cancel to upload/backup first, or OK to sign out anyway.";
+    if(!confirm(msg)) return;
+  }
   if(sb){
     try { await sb.auth.signOut(); } catch(e) {}
   }
@@ -2635,14 +2658,45 @@ async function syncEntryToSupabase(entry){
   } catch(e) { setSync("Saved locally", "wn"); }
 }
 
+function _tzQueueOp(op){
+  try {
+    var q = JSON.parse(localStorage.getItem("tz_pending_ops_v1") || "[]");
+    q.push(op);
+    localStorage.setItem("tz_pending_ops_v1", JSON.stringify(q.slice(-200)));
+  } catch(_) {}
+}
+window._tzFlushPendingOps = async function(){
+  var em = localStorage.getItem(EMAIL_KEY);
+  if(!sb || !em) return;
+  var q = [];
+  try { q = JSON.parse(localStorage.getItem("tz_pending_ops_v1") || "[]"); } catch(_) { q = []; }
+  if(!q.length) return;
+  var rem = [];
+  for(var i = 0; i < q.length; i++){
+    var op = q[i];
+    try {
+      if(op.op === "delete" && op.table === "money_entries"){
+        var r1 = await sb.from("money_entries").delete().eq("id", op.id).eq("user_email", em);
+        if(r1.error) rem.push(op);
+      } else if(op.op === "update" && op.table === "money_entries" && op.data){
+        var r2 = await sb.from("money_entries").update(op.data).eq("id", op.id).eq("user_email", em);
+        if(r2.error) rem.push(op);
+      }
+    } catch(_) { rem.push(op); }
+  }
+  try { localStorage.setItem("tz_pending_ops_v1", JSON.stringify(rem)); } catch(_) {}
+};
+window.addEventListener("online", function(){ if(typeof window._tzFlushPendingOps === "function") window._tzFlushPendingOps(); });
+
 async function deleteEntryFromSupabase(entry){
   var em = localStorage.getItem(EMAIL_KEY);
   if(!sb || !em || !entry) return;
   setSync("Syncing…", "wn");
   try {
     var res = await sb.from("money_entries").delete().eq("id", entry.id).eq("user_email", em);
-    setSync(res.error ? "Sync issue" : "Cloud synced", res.error ? "wn" : "gr");
-  } catch(e) { setSync("Sync issue", "wn"); }
+    if(res.error){ _tzQueueOp({ op: "delete", table: "money_entries", id: entry.id }); setSync("Queued offline", "wn"); }
+    else { setSync("Cloud synced", "gr"); }
+  } catch(e) { _tzQueueOp({ op: "delete", table: "money_entries", id: entry.id }); setSync("Queued offline", "wn"); }
 }
 
 async function updateEntryInSupabase(entry){
@@ -2650,12 +2704,11 @@ async function updateEntryInSupabase(entry){
   if(!sb || !em || !entry) return;
   setSync("Syncing…", "wn");
   try {
-    var res = await sb.from("money_entries").update({
-      entry_date: entry.d, type: entry.t, category: entry.c,
-      amount: Number(entry.a), note: packMoneyNote(entry.n, entry.m)
-    }).eq("id", entry.id).eq("user_email", em);
-    setSync(res.error ? "Sync issue" : "Cloud synced", res.error ? "wn" : "gr");
-  } catch(e) { setSync("Sync issue", "wn"); }
+    var payload = { entry_date: entry.d, type: entry.t, category: entry.c, amount: Number(entry.a), note: packMoneyNote(entry.n, entry.m) };
+    var res = await sb.from("money_entries").update(payload).eq("id", entry.id).eq("user_email", em);
+    if(res.error){ _tzQueueOp({ op: "update", table: "money_entries", id: entry.id, data: payload }); setSync("Queued offline", "wn"); }
+    else { setSync("Cloud synced", "gr"); }
+  } catch(e) { _tzQueueOp({ op: "update", table: "money_entries", id: entry.id, data: { entry_date: entry.d, type: entry.t, category: entry.c, amount: Number(entry.a), note: packMoneyNote(entry.n, entry.m) } }); setSync("Queued offline", "wn"); }
 }
 
 $("add").onclick=function(){
@@ -2771,8 +2824,9 @@ function renderFin(){
     '<div class="kv" style="margin-top:6px;padding-top:8px;border-top:1px dashed var(--bd)"><span>Total Net (Cash + Digital)</span><b class="'+(cashBal+digBal<0?'rd':'gr')+'">'+fmt(cashBal+digBal)+'</b></div>';
 
   var sortedAll = mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; });
-  var fMoEl = document.getElementById("tzMtMonth"), fSrEl = document.getElementById("tzMtSearch");
+  var fMoEl = document.getElementById("tzFMonth"), fSrEl = document.getElementById("tzFSearch");
   var fMoVal = fMoEl ? String(fMoEl.value || "").trim() : "";
+  if(fMoVal === "all") fMoVal = "";
   var fSrVal = fSrEl ? String(fSrEl.value || "").trim().toLowerCase() : "";
   if(fMoVal || fSrVal){
     sortedAll = sortedAll.filter(function(x){
