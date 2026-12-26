@@ -10138,39 +10138,5 @@ $("go").onclick=function(){
 })();
 </script>
 
-<style id="tzPreviewBypassStyle">
-  #emailGate,#tzWelcomeModal{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important}
-  #tzPreviewBanner{
-    position:fixed;top:10px;right:12px;z-index:10080;
-    padding:5px 11px;border-radius:999px;
-    background:rgba(16,185,129,.18);border:1px solid rgba(52,211,153,.45);
-    color:#a7f3d0;font:700 11px/1.2 system-ui,sans-serif;
-    backdrop-filter:blur(6px);cursor:pointer;
-  }
-</style>
-<div id="tzPreviewBanner" title="Click to hide">PREVIEW MODE · Login Skipped (Live app keeps Gmail Login)</div>
-<script id="tzPreviewBypassScript">
-(function(){
-  try {
-    document.body.classList.remove("locked", "auth-locked", "gate-open");
-    var b = document.getElementById("tzPreviewBanner");
-    if (b) b.addEventListener("click", function(){ b.remove(); });
-  } catch(e){}
-  function unlockPreview(){
-    ["emailGate","tzWelcomeModal","sugPaywall","billPaywall","repPaywall"].forEach(function(id){
-      var el = document.getElementById(id);
-      if (el){ el.style.display = "none"; el.classList.add("hide"); }
-    });
-    ["sugContent","billContent","repContent","calcContent"].forEach(function(id){
-      var el = document.getElementById(id);
-      if (el){ el.classList.remove("hide"); if (el.style.display === "none") el.style.display = ""; }
-    });
-  }
-  unlockPreview();
-  setTimeout(unlockPreview, 350);
-  setTimeout(unlockPreview, 1200);
-})();
-</script>
-
 </body>
 </html>
