@@ -18,6 +18,30 @@ ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
 
+
+def _verified_email_from_request(request) -> str:
+    """Verify Supabase Bearer JWT against Supabase Auth and return the authenticated email (or '')."""
+    try:
+        auth = (request.headers.get("authorization") or request.headers.get("Authorization") or "").strip()
+        if not auth.lower().startswith("bearer "):
+            return ""
+        token = auth.split(" ", 1)[1].strip()
+        if not token or not SUPABASE_URL:
+            return ""
+        key = SUPABASE_SERVICE_ROLE_KEY or os.environ.get("SUPABASE_ANON_KEY", "")
+        if not key:
+            return ""
+        resp = requests.get(
+            f"{SUPABASE_URL}/auth/v1/user",
+            headers={"Authorization": f"Bearer {token}", "apikey": key},
+            timeout=5,
+        )
+        if resp.ok:
+            return str((resp.json() or {}).get("email") or "").strip().lower()
+    except Exception:
+        pass
+    return ""
+
 def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business", "pro")) -> bool:
     """Server-side paywall check against Supabase user_emails (owners + active 90-day trial + paid plan)."""
     em = (email or "").strip().lower()
