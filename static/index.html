@@ -1788,7 +1788,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
   [data-theme="light"] #tzSettingsBtn{background:#f1f5f9 !important;color:#0f172a !important;border-color:#cbd5e1 !important}
   [data-theme="light"] #tzBottomNav{background:rgba(255,255,255,0.97) !important;border-top-color:#cbd5e1 !important}
   [data-theme="light"] #tzBottomNav button{color:#475569 !important}
-  [data-theme="light"] #tzBottomNav button.active{color:#4f46e5 !important;background:rgba(99,102,241,0.12) !important}
+  [data-theme="light"] #tzBottomNav button.active,[data-theme="light"] #tzBottomNav button.on{color:#4f46e5 !important;background:rgba(99,102,241,0.12) !important}
   .tz-set-sec{padding:12px 0;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:8px}
   .tz-set-sec:first-of-type{border-top:0;padding-top:4px}
   .tz-set-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
@@ -1914,7 +1914,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
       <button type="button" class="btn sec sm" id="tzWelBackBtn" style="margin-top:12px;width:100%;justify-content:center">&larr; Back to Language</button>
     </div>
   </div>
-</div>
+</div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="policyModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10080;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px"><div class="modal-card" style="max-width:640px;width:100%;max-height:82vh;overflow-y:auto;text-align:left;background:#0f172a;border:1px solid rgba(148,163,184,.3);border-radius:16px;padding:20px;color:#e2e8f0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h3 id="polTitle" style="margin:0;font-size:18px;color:#fff">Policy</h3><button type="button" class="btn sec sm" onclick="document.getElementById('policyModal').style.display='none'">Close</button></div><div id="polBody" style="font-size:13.5px;line-height:1.6;color:#cbd5e1"></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1941,7 +1941,7 @@ var fmt2 = function(n){ return "₹" + (Number(n) || 0).toLocaleString("en-IN", 
 var today = function(){ var d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function toast(msg){
-  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  var el = $("toast"); if(!el) return; el.textContent = msg; el.classList.add("show");
   clearTimeout(window._tT); window._tT = setTimeout(function(){ el.classList.remove("show"); }, 2700);
 }
 
@@ -2122,7 +2122,7 @@ async function syncAllFromSupabase(email){
     }
     if(!fetchErr){
       if(allRows.length > 0){
-        mem = allRows.map(function(r){
+        var cloudMem = allRows.map(function(r){
           return {
             id: r.id,
             d: r.entry_date,
@@ -2133,6 +2133,15 @@ async function syncAllFromSupabase(email){
             m: unpackMoneyNote(r.note).mode
           };
         });
+        var seenMem = {};
+        cloudMem.forEach(function(x){
+          seenMem[String(x.d) + "|" + x.t + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase()] = true;
+        });
+        var localUnsynced = (Array.isArray(mem) ? mem : []).filter(function(x){
+          var k = String(x.d) + "|" + x.t + "|" + Math.round((Number(x.a)||0)*100) + "|" + String(x.n||"").trim().toLowerCase();
+          return Number(x.id) > 1e12 && !seenMem[k];
+        });
+        mem = cloudMem.concat(localUnsynced);
         save();
         renderFin();
         report();
@@ -2177,7 +2186,7 @@ async function syncAllFromSupabase(email){
       .eq("user_email", email)
       .order("id", { ascending: true });
     if(!cRes.error && Array.isArray(cRes.data) && cRes.data.length > 0){
-      catalog = cRes.data.map(function(r){
+      var cloudCat = cRes.data.map(function(r){
         return {
           id: r.id,
           name: r.item_name || "",
@@ -2185,6 +2194,12 @@ async function syncAllFromSupabase(email){
           gst: Number(r.default_gst) || 0
         };
       });
+      var seenCat = {};
+      cloudCat.forEach(function(c){ seenCat[String(c.name||"").trim().toLowerCase()] = true; });
+      var localUnsyncedCat = (Array.isArray(catalog) ? catalog : []).filter(function(c){
+        return Number(c.id) > 1e12 && !seenCat[String(c.name||"").trim().toLowerCase()];
+      });
+      catalog = cloudCat.concat(localUnsyncedCat);
       saveCatalog();
       renderCatalog();
     }
@@ -2196,12 +2211,13 @@ async function syncAllFromSupabase(email){
       .eq("user_email", email)
       .order("invoice_date", { ascending: false });
     if(!iRes.error && Array.isArray(iRes.data) && iRes.data.length > 0){
-      invoices = iRes.data.map(function(r){
+      var cloudInv = iRes.data.map(function(r){
         var rawItems = r.items_json;
         if(typeof rawItems === "string"){
           try { rawItems = JSON.parse(rawItems); } catch(e){ rawItems = []; }
         }
         var items = Array.isArray(rawItems) ? rawItems : [];
+        var taxVal = Number(r.gst_amount) || 0;
         return {
           id: r.id,
           invNo: r.invoice_no || "",
@@ -2211,14 +2227,22 @@ async function syncAllFromSupabase(email){
           items: items,
           sub: Number(r.subtotal) || 0,
           gstPct: Number(r.gst_rate) || 0,
-          tax: Number(r.gst_amount) || 0,
+          tax: taxVal,
+          halfTax: taxVal / 2,
           grand: Number(r.grand_total) || 0,
+          biz: { name: biz.name || "", gstin: biz.gstin || "", phone: biz.phone || "", addr: biz.addr || "", logoUrl: biz.logoUrl || "", upiId: biz.upiId || "", qrUrl: biz.qrUrl || "" },
           status: r.status || "Pending",
           notes: unpackNotesAndCustomFields(r.notes).notes,
           customFields: unpackNotesAndCustomFields(r.notes).customFields,
           payMethod: unpackNotesAndCustomFields(r.notes).payMethod || ""
         };
       });
+      var seenInv = {};
+      cloudInv.forEach(function(inv){ if(inv.invNo) seenInv[inv.invNo] = true; });
+      var localUnsyncedInv = (Array.isArray(invoices) ? invoices : []).filter(function(inv){
+        return Number(inv.id) > 1e12 && inv.invNo && !seenInv[inv.invNo];
+      });
+      invoices = cloudInv.concat(localUnsyncedInv);
       saveInvoices();
       renderBills();
       renderFin();
@@ -2274,7 +2298,14 @@ $("switchEmailBtn").onclick = async function(){
     try { await sb.auth.signOut(); } catch(e) {}
   }
   activeAuthEmail = null;
-  localStorage.removeItem(EMAIL_KEY);
+  [EMAIL_KEY, "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
+   "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_stock_v1", "tz_journal_v1",
+   "tz_watchlist_v1", "tz_synced_invs_v1", "tz_goals_v1", "tz_paper_trades_v1", "tz_quotes_v1",
+   "tz_cat_rules_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
+  if(typeof mem !== "undefined") mem = [];
+  if(typeof invoices !== "undefined") invoices = [];
+  if(typeof catalog !== "undefined") catalog = [];
+  if(typeof biz !== "undefined") biz = {};
   trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
   updateUserHeader();
   showEmailGate("You have signed out.");
@@ -2515,13 +2546,13 @@ if($("magicLinkBtn")) $("magicLinkBtn").onclick = async function(){
 
 // ---- Tabs
 function switchTab(tab){
-  document.querySelectorAll("nav button").forEach(function(x){ x.classList.toggle("on", x.dataset.t === tab); });
+  document.querySelectorAll("nav button[data-t]").forEach(function(x){ x.classList.toggle("on", x.dataset.t === tab); });
   ["home","sug","calc","fin","bill","rep"].forEach(function(s){ $(s).classList.toggle("hide", s !== tab); });
   if(tab === "rep") report();
   if(tab === "fin") renderFin();
   if(tab === "bill") renderBills();
 }
-document.querySelectorAll("nav button").forEach(function(b){ b.onclick = function(){ switchTab(b.dataset.t); }; });
+document.querySelectorAll("nav button[data-t]").forEach(function(b){ b.onclick = function(){ switchTab(b.dataset.t); }; });
 $("goBillBtn").onclick = function(){ switchTab("bill"); };
 
 // ---- Calculator
@@ -2901,7 +2932,7 @@ function updateBizLogoPreview(){
 }
 function saveCatalog(){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); }catch(e){} }
 function saveInvoices(){ try{ localStorage.setItem(INV_KEY, JSON.stringify(invoices)); }catch(e){} }
-function nextInvNo(){ return "INV-" + new Date().getFullYear() + "-" + String(invoices.length + 1).padStart(3,"0"); }
+function nextInvNo(){ var yr = new Date().getFullYear(), maxN = 0; (invoices || []).forEach(function(inv){ var m = String(inv && inv.invNo || "").match(new RegExp("INV-" + yr + "-(\\d+)")); if(m){ var n = parseInt(m[1], 10); if(n > maxN) maxN = n; } }); return "INV-" + yr + "-" + String(maxN + 1).padStart(3,"0"); }
 
 $("bName").value = biz.name || "";
 $("bGstin").value = biz.gstin || "";
@@ -3147,8 +3178,8 @@ $("addCatBtn").onclick = async function(){
       var res = await sb.from("business_items").insert({
         user_email: em, item_name: name, unit_price: price, default_gst: gst
       }).select("id").maybeSingle();
-      if(!res.error && res.data && res.data.id != null && catalog.length > 0){
-        catalog[catalog.length - 1].id = res.data.id;
+      if(!res.error && res.data && res.data.id != null){
+        item.id = res.data.id;
         saveCatalog();
         renderCatalog();
       }
@@ -3864,7 +3895,7 @@ $("go").onclick=function(){
       title: "Terms & Conditions",
       body: "<p>By using <strong>Trackosh</strong>, you agree to the following terms:</p>"
         + "<p><strong>Educational use only:</strong> Intraday stock scan outputs and historical backtests are provided strictly for educational and informational purposes. They are <strong>not</strong> SEBI-registered investment advice or guaranteed returns.</p>"
-        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 3-month free trial (150 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while paid packs are <strong>Trackosh Trader (&#8377;149/year)</strong>, <strong>Trackosh Business (&#8377;299/year)</strong>, and <strong>Trackosh Pro (&#8377;399/year)</strong>.</p>"
+        + "<p><strong>Trial &amp; subscription:</strong> New users receive a 3-month free trial (90 days) of all features. Afterwards, <strong>Money Tracker</strong> remains free forever, while paid packs are <strong>Trackosh Trader (&#8377;149/year)</strong>, <strong>Trackosh Business (&#8377;299/year)</strong>, and <strong>Trackosh Pro (&#8377;399/year)</strong>.</p>"
         + "<p><strong>Fair use:</strong> Users are responsible for verifying GST rates and invoice details before sharing bills with customers.</p>"
     },
     refund: {
@@ -4204,7 +4235,7 @@ $("go").onclick=function(){
       return yr + "-" + m2[2].padStart(2,"0") + "-" + m2[1].padStart(2,"0");
     }
     var d = new Date(s);
-    if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
+    if(!isNaN(d.getTime())) return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     return "";
   }
 
@@ -6698,8 +6729,8 @@ $("go").onclick=function(){
     var invType = t.gstPct > 0 ? "TAX INVOICE" : "CASH MEMO";
     var totalQty = items.reduce(function(a, it){ return a + (Number(it.qty) || 0); }, 0);
     var payMode = "";
-    var activePayPill = document.querySelector(".bill-pay-pill.active[data-pay]");
-    if(activePayPill) payMode = activePayPill.dataset.pay || "";
+    var activePayPill = document.querySelector(".bill-pay-pill.active[data-pm]");
+    if(activePayPill) payMode = activePayPill.dataset.pm || "";
     var savedTheme = "modern";
     var savedSize = "80";
     try{
@@ -7192,7 +7223,11 @@ $("go").onclick=function(){
       return (typeof catalog !== "undefined" && Array.isArray(catalog)) ? catalog : [];
     }
     function getStockMap(){
-      try{ return JSON.parse(localStorage.getItem("tz_stock_v1") || "{}"); }catch(e){ return {}; }
+      try{
+        var raw = JSON.parse(localStorage.getItem("tz_stock_v1") || "[]");
+        if(Array.isArray(raw)){ var m = {}; raw.forEach(function(x){ if(x && x.name) m[String(x.name).trim().toLowerCase()] = Number(x.qty)||0; }); return m; }
+        return (raw && typeof raw === "object") ? raw : {};
+      }catch(e){ return {}; }
     }
     function positionMenu(inp){
       var rect = inp.getBoundingClientRect();
@@ -7654,7 +7689,7 @@ $("go").onclick=function(){
   #tzBottomNav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:900;background:rgba(2,6,23,0.96);backdrop-filter:blur(12px);border-top:1px solid rgba(148,163,184,0.22);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;gap:2px}
   #tzBottomNav button{flex:1;background:none;border:0;color:#94a3b8;font-size:10px;font-weight:700;padding:5px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;cursor:pointer}
   #tzBottomNav button .bn-ic{font-size:17px;line-height:1}
-  #tzBottomNav button.active{color:#818cf8;background:rgba(99,102,241,0.14)}
+  #tzBottomNav button.active,#tzBottomNav button.on{color:#818cf8;background:rgba(99,102,241,0.14)}
   #tzBottomNav .bn-dot{position:absolute;top:2px;right:18%;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#ef4444;color:#fff;font-size:9px;font-weight:800;display:none;align-items:center;justify-content:center}
 
   #tzUndoToast{display:none;position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:99995;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:12px;padding:10px 14px;box-shadow:0 12px 32px rgba(0,0,0,0.5);align-items:center;gap:12px;font-size:13px;max-width:calc(100vw - 24px)}
@@ -7748,7 +7783,7 @@ $("go").onclick=function(){
     if(b) b.click();
     syncBottomNav();
   }
-  document.getElementById("tzQaExp").onclick = function(){ goTab("fin"); var el=document.getElementById("am"); if(el) setTimeout(function(){ el.focus(); },120); };
+  document.getElementById("tzQaExp").onclick = function(){ goTab("fin"); var el=document.getElementById("am2"); if(el) setTimeout(function(){ el.focus(); },120); };
   document.getElementById("tzQaBill").onclick = function(){ goTab("bill"); var nb=document.querySelector('[data-btab="new"]'); if(nb) nb.click(); };
   document.getElementById("tzQaScan").onclick = function(){ goTab("fin"); var sc=document.getElementById("scanPayBtn")||document.getElementById("scanInput"); if(sc) setTimeout(function(){ sc.scrollIntoView({behavior:"smooth",block:"center"}); },180); };
 
@@ -7772,12 +7807,13 @@ $("go").onclick=function(){
         if(String(inv.date || "").slice(0,10) === td){ tSales += Number(inv.total || inv.grand || 0); }
       });
     }
-    var stock = jget("tz_stock_v1", {});
+    var stock = jget("tz_stock_v1", []);
     var lowStock = 0;
-    Object.keys(stock).forEach(function(k){
-      var v = Number(stock[k]);
-      if(isFinite(v) && v >= 0 && v <= 5) lowStock++;
-    });
+    if(Array.isArray(stock)){
+      stock.forEach(function(x){ var v = Number(x && x.qty); if(isFinite(v) && v >= 0 && v <= 5) lowStock++; });
+    } else if(stock && typeof stock === "object"){
+      Object.keys(stock).forEach(function(k){ var v = Number(stock[k]); if(isFinite(v) && v >= 0 && v <= 5) lowStock++; });
+    }
     var udArr = jget("tz_udhaar_v1", []);
     var pendUd = Array.isArray(udArr) ? udArr.filter(function(u){ return !u.settled && !u.paid; }).length : 0;
 
@@ -7925,7 +7961,7 @@ $("go").onclick=function(){
         if(typeof EMAIL_KEY !== "undefined" && typeof sb !== "undefined" && sb){
           var em = localStorage.getItem(EMAIL_KEY);
           if(em){
-            sb.from("business_items").upsert(added.map(function(r){ return { id:r.id, user_email:em, name:r.name, price:r.price, gst:r.gst }; })).catch(function(){});
+            sb.from("business_items").upsert(added.map(function(r){ return { id:r.id, user_email:em, item_name:r.name, unit_price:r.price, default_gst:r.gst }; })).catch(function(){});
           }
         }
       }
@@ -8743,7 +8779,7 @@ $("go").onclick=function(){
     var gs = document.getElementById("tzv7GoScan");
     if(gs) gs.onclick = function(){ applyFinTab("ov"); var sb = document.getElementById("scanPayBtn"); if(sb) sb.click(); };
     var ga = document.getElementById("tzv7GoAdd");
-    if(ga) ga.onclick = function(){ applyFinTab("ov"); var am = document.getElementById("am"); if(am) setTimeout(function(){ am.focus(); }, 80); };
+    if(ga) ga.onclick = function(){ applyFinTab("ov"); var am = document.getElementById("am2"); if(am) setTimeout(function(){ am.focus(); }, 80); };
     var gc = document.getElementById("tzv7GoCoach");
     if(gc) gc.onclick = function(){ var cb = document.getElementById("tzCoachBtn"); if(cb){ cb.scrollIntoView({behavior:"smooth",block:"center"}); cb.click(); } };
     var gb = document.getElementById("tzv7GoBackup");
@@ -9492,7 +9528,7 @@ $("go").onclick=function(){
         var sNav = document.querySelector('#tzBottomNav button[data-bt="sug"]');
         if (sNav) sNav.click();
         setTimeout(function(){
-          var revTab = document.querySelector('#tzSugTabs [data-stv7="rev"]');
+          var revTab = document.querySelector('#tzSugTabs [data-stv7="ai"]');
           if (revTab) revTab.click();
           var symEl = document.getElementById("tzTrSym");
           var dirEl = document.getElementById("tzTrDir");
