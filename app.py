@@ -1411,4 +1411,3 @@ async def analyze_trade(request: Request):
             continue
 
     return {"ok": True, "analysis": fallback}
-```
