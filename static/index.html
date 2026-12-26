@@ -4624,10 +4624,10 @@ $("go").onclick=function(){
       var cDate = findCol([/date/, /time/, /txn.*dt/]);
       var cNote = findCol([/note/, /desc/, /narration/, /remark/, /merchant/, /particular/, /details/, /name/]);
       var cType = findCol([/^type$/, /dr\/cr/, /mode/, /kind/, /credit\/debit/]);
-      var cDebit = findCol([/debit/, /withdraw/, /dr/, /spent/, /paid/]);
-      var cCredit = findCol([/credit/, /deposit/, /cr/, /received/]);
+      var cDebit = findCol([/debit/, /withdraw/, /\bdr\b/, /spent/, /paid/]);
+      var cCredit = findCol([/credit/, /deposit/, /\bcr\b/, /received/]);
       var cAmt = findCol([/amount/, /value/, /inr/, /amt/]);
-      var cCat = findCol([/category/, /cat/]);
+      var cCat = findCol([/category/, /\bcat\b/]);
 
       if(cDate === -1 || (cAmt === -1 && cDebit === -1 && cCredit === -1)){
         toast("Couldn't detect Date/Amount columns in this CSV.");
@@ -5443,7 +5443,7 @@ $("go").onclick=function(){
 
     function normNote(s){
       var t = String(s || "").replace(/\[\[SSR_MODE\]\].*?\[\[\/SSR_MODE\]\]/gi, "");
-      t = t.toLowerCase().replace(/(upi|phonepe|gpay|google\s*pay|paytm|bhim|payment|received|from|paid|to|sent)/g, " ");
+      t = t.toLowerCase().replace(/\b(upi|phonepe|gpay|google\s*pay|paytm|bhim|payment|received|from|paid|to|sent)\b/g, " ");
       return t.replace(/[^a-z0-9]+/g, " ").trim();
     }
 
@@ -5646,8 +5646,8 @@ $("go").onclick=function(){
         '</div>';
       box.style.display = "block";
 
-      var addBtn = document.getElementById("scanAddAllBtn");
-      var cancelBtn = document.getElementById("scanCancelBtn");
+      var addBtn = box.querySelector("#scanAddAllBtn") || document.getElementById("scanAddAllBtn");
+      var cancelBtn = box.querySelector("#scanCancelBtn") || document.getElementById("scanCancelBtn");
       function updateCount(){
         var chks = box.querySelectorAll(".scan-chk:checked");
         if (addBtn) {
@@ -5656,53 +5656,69 @@ $("go").onclick=function(){
         }
       }
       box.querySelectorAll(".scan-chk").forEach(function(c){ c.addEventListener("change", updateCount); });
-      if (cancelBtn){
-        cancelBtn.addEventListener("click", function(){
-          box.style.display = "none";
-          box.innerHTML = "";
-          scannedEntries = [];
-        });
+      function handleCancel(ev){
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        box.style.display = "none";
+        box.innerHTML = "";
+        scannedEntries = [];
       }
-      if (addBtn){
-        addBtn.addEventListener("click", function(){
-          var chks = box.querySelectorAll(".scan-chk:checked");
-          if (!chks.length) return;
+      function handleAdd(ev){
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        try {
+          var chks = Array.prototype.slice.call(box.querySelectorAll(".scan-chk:checked"));
+          if (!chks.length) {
+            showStatus("Please tick at least 1 payment to add.", "warn");
+            return;
+          }
+          if (addBtn) { addBtn.disabled = true; addBtn.textContent = "Adding…"; }
+          var targetMem = (typeof mem !== "undefined" && Array.isArray(mem))
+            ? mem
+            : (Array.isArray(window.mem) ? window.mem : (window.mem = []));
           var baseId = Date.now();
           var added = 0;
-          chks.forEach(function(c){
+          var newObjs = [];
+          chks.forEach(function(c, idx){
             var i = Number(c.getAttribute("data-i"));
             var en = scannedEntries[i];
-            if (!en || !(Number(en.amount) > 0)) return;
+            var amt = en ? Number(en.amount) : 0;
+            if (!en || !(amt > 0)) return;
             var catSel = box.querySelector('.scan-cat[data-i="' + i + '"]');
             var catVal = catSel ? catSel.value : (en.category || "Other");
             var entry = {
-              id: baseId + added,
+              id: baseId + idx,
               t: (en.type === "i" ? "i" : "e"),
-              a: Number(en.amount),
+              a: amt,
               c: catVal,
               n: String(en.note || "UPI Payment").trim(),
-              d: en.date || (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)),
+              d: String(en.date || (typeof today === "function" ? today() : new Date().toISOString().slice(0,10))).slice(0,10),
               m: (en.mode === "Cash" ? "Cash" : "Digital")
             };
-            if (typeof mem !== "undefined" && Array.isArray(mem)){
-              mem.push(entry);
-              if (typeof syncEntryToSupabase === "function") syncEntryToSupabase(entry);
-              added++;
-            }
+            targetMem.push(entry);
+            newObjs.push(entry);
+            added++;
           });
           if (added > 0){
-            if (typeof save === "function") save();
-            if (typeof renderFin === "function") renderFin();
-            if (typeof toast === "function") toast("Added " + added + " new payment" + (added === 1 ? "" : "s") + "!");
+            if (typeof save === "function") { try { save(); } catch(_) {} }
+            else { try { localStorage.setItem("tm_entries_v1", JSON.stringify(targetMem)); } catch(_) {} }
+            newObjs.forEach(function(en){
+              if (typeof syncEntryToSupabase === "function") { try { syncEntryToSupabase(en); } catch(_) {} }
+            });
+            if (typeof renderFin === "function") { try { renderFin(); } catch(_) {} }
+            if (typeof toast === "function") { try { toast("Added " + added + " new payment" + (added === 1 ? "" : "s") + "!"); } catch(_) {} }
             showStatus("Added " + added + " new payment" + (added === 1 ? "" : "s") + (dupCount > 0 ? " (skipped " + dupCount + " duplicate" + (dupCount === 1 ? "" : "s") + ")." : "!"), "ok");
           } else {
-            showStatus("Could not save entries — please refresh and try again.", "err");
+            showStatus("No valid amounts found in selected rows.", "err");
           }
           box.style.display = "none";
           box.innerHTML = "";
           scannedEntries = [];
-        });
+        } catch (err) {
+          if (addBtn) { addBtn.disabled = false; updateCount(); }
+          showStatus("Error adding payments: " + (err && err.message ? err.message : "please try again."), "err");
+        }
       }
+      if (cancelBtn) cancelBtn.onclick = handleCancel;
+      if (addBtn) addBtn.onclick = handleAdd;
     }
 
     btn.addEventListener("click", function(){ inp.click(); });
@@ -6990,7 +7006,7 @@ $("go").onclick=function(){
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "tradezen-backup-" + (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)) + ".json";
+    a.download = "trackosh-backup-" + (typeof today === "function" ? today() : new Date().toISOString().slice(0,10)) + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     if(backupMsg) backupMsg.textContent = "Backup downloaded (" + Object.keys(data.storage).length + " sections saved).";
   };
@@ -8050,7 +8066,7 @@ $("go").onclick=function(){
         var blob = new Blob([csv], { type:"text/csv" });
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "tradezen-gst-" + mo + ".csv";
+        a.download = "trackosh-gst-" + mo + ".csv";
         document.body.appendChild(a); a.click(); a.remove();
       };
     };
@@ -9077,26 +9093,30 @@ $("go").onclick=function(){
   }
 
   /* === Mobile UX Audit Fixes (zero overlap, compact KPIs, single-row tabs) === */
-  .tzss-nav-spacer{display:none;flex:0 0 70px;pointer-events:none}
+  .tzss-nav-spacer{display:none;flex:0 0 64px;align-items:center;justify-content:center;position:relative;overflow:visible}
   @media(max-width:899px){
     body{padding-bottom:122px !important}
     #tzBottomNav{
       display:flex !important;align-items:center !important;justify-content:space-between !important;
-      padding:0 4px !important;height:64px !important;gap:0 !important;
+      padding:0 2px !important;height:64px !important;gap:0 !important;overflow:visible !important;
     }
-    #tzBottomNav > button{
-      flex:1 1 0 !important;min-width:0 !important;padding:6px 2px !important;
+    #tzBottomNav > button:not(#tzSmartScanFab){
+      flex:1 1 0 !important;min-width:0 !important;padding:6px 1px !important;
       overflow:visible !important;
     }
     #tzBottomNav > button .bn-lb{
-      font-size:10px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+      font-size:9.5px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
     }
-    #tzBottomNav > button .bn-ic{font-size:18px !important;line-height:1.1 !important}
-    #tzBottomNav .tzss-nav-spacer{display:block !important}
+    #tzBottomNav > button .bn-ic{font-size:17px !important;line-height:1.1 !important}
+    #tzBottomNav .tzss-nav-spacer{display:flex !important}
     #tzSmartScanFab{
-      bottom:14px !important;width:60px !important;height:60px !important;
+      position:relative !important;left:auto !important;bottom:auto !important;
+      transform:translateY(-14px) !important;flex:0 0 58px !important;
+      width:58px !important;height:58px !important;margin:0 !important;
       z-index:9999 !important;
     }
+    #tzSmartScanFab:hover{transform:translateY(-16px) scale(1.04) !important}
+    #tzSmartScanFab:active{transform:translateY(-12px) scale(.95) !important}
     #ssrAiFab,.ssr-ai-fab{
       bottom:84px !important;right:12px !important;
       padding:8px 12px !important;font-size:12px !important;
@@ -9550,13 +9570,20 @@ $("go").onclick=function(){
   // === Mobile UX Audit DOM Fixes ===
   (function applyMobileUxPolish(){
     var nav = document.getElementById("tzBottomNav");
-    if (nav && !nav.querySelector(".tzss-nav-spacer")){
-      var billBtn = nav.querySelector('button[data-bt="bill"]');
-      if (billBtn){
-        var sp = document.createElement("span");
-        sp.className = "tzss-nav-spacer";
-        sp.setAttribute("aria-hidden", "true");
-        nav.insertBefore(sp, billBtn);
+    var fabEl = document.getElementById("tzSmartScanFab");
+    if (nav){
+      var sp = nav.querySelector(".tzss-nav-spacer");
+      if (!sp){
+        var billBtn = nav.querySelector('button[data-bt="bill"]');
+        if (billBtn){
+          sp = document.createElement("span");
+          sp.className = "tzss-nav-spacer";
+          nav.insertBefore(sp, billBtn);
+        }
+      }
+      if (fabEl && sp){
+        if (window.innerWidth < 900){ if (fabEl.parentNode !== sp) sp.appendChild(fabEl); }
+        else { if (fabEl.parentNode !== document.body) document.body.appendChild(fabEl); }
       }
     }
     var ptFields = [
@@ -9585,13 +9612,20 @@ $("go").onclick=function(){
   })();
   setTimeout(function(){
     var nav = document.getElementById("tzBottomNav");
-    if (nav && !nav.querySelector(".tzss-nav-spacer")){
-      var billBtn = nav.querySelector('button[data-bt="bill"]');
-      if (billBtn){
-        var sp = document.createElement("span");
-        sp.className = "tzss-nav-spacer";
-        sp.setAttribute("aria-hidden", "true");
-        nav.insertBefore(sp, billBtn);
+    var fabEl = document.getElementById("tzSmartScanFab");
+    if (nav){
+      var sp = nav.querySelector(".tzss-nav-spacer");
+      if (!sp){
+        var billBtn = nav.querySelector('button[data-bt="bill"]');
+        if (billBtn){
+          sp = document.createElement("span");
+          sp.className = "tzss-nav-spacer";
+          nav.insertBefore(sp, billBtn);
+        }
+      }
+      if (fabEl && sp){
+        if (window.innerWidth < 900){ if (fabEl.parentNode !== sp) sp.appendChild(fabEl); }
+        else { if (fabEl.parentNode !== document.body) document.body.appendChild(fabEl); }
       }
     }
     [["tzPtSym","Stock","e.g. RELIANCE"],["tzPtDir","Side",""],["tzPtEntry","Entry (₹)","e.g. 1250"],["tzPtQty","Qty","10"]].forEach(function(m){
