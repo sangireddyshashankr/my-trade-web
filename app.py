@@ -1411,3 +1411,221 @@ async def analyze_trade(request: Request):
             continue
 
     return {"ok": True, "analysis": fallback}
+
+
+@app.post("/api/smart-scan")
+async def smart_scan(request: Request):
+    """Unified AI scanner: detects payment/receipt vs stock/trade image (in-memory only, never stored)."""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+
+    hint = str(body.get("hint") or "auto").strip().lower()
+    if hint not in ("auto", "money", "trade"):
+        hint = "auto"
+
+    img_b64 = str(body.get("image_base64") or body.get("image_b64") or "").strip()
+    img_mime = str(body.get("mime_type") or body.get("image_mime") or "image/jpeg").strip()
+    if img_b64.startswith("data:") and "," in img_b64:
+        header, img_b64 = img_b64.split(",", 1)
+        m_mime = re.search(r"data:([^;]+);", header)
+        if m_mime:
+            img_mime = m_mime.group(1)
+
+    if not img_b64:
+        return JSONResponse({"ok": False, "error": "Please capture a photo or upload an image first."}, status_code=400)
+    if len(img_b64) > 7_000_000:
+        return JSONResponse({"ok": False, "error": "Image too large (max ~5 MB)."}, status_code=400)
+
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        return JSONResponse({
+            "ok": False,
+            "error": "AI scanner requires GEMINI_API_KEY on the server. Please configure it in Render environment variables."
+        }, status_code=503)
+
+    today_ist = (datetime.datetime.utcnow() + datetime.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+    hint_line = (
+        "The user specifically asked to parse this as a PAYMENT / RECEIPT / BILL for Money Tracker."
+        if hint == "money" else
+        "The user specifically asked to parse this as a STOCK CHART / BROKER ORDER / POSITION for Intraday Trade Review."
+        if hint == "trade" else
+        "Auto-detect whether this image is a PAYMENT/RECEIPT/BILL (kind='money') or a STOCK CHART/BROKER ORDER/POSITION (kind='trade'). If neither clearly fits, return kind='unknown'."
+    )
+
+    prompt = (
+        "You are TradeZen Smart Scanner, an AI assistant for an Indian finance & trading app. "
+        f"Today's date (IST) is {today_ist}. "
+        f"{hint_line}\n"
+        "NEVER promise stock profits or claim to be a SEBI-registered advisor.\n"
+        "Return ONLY valid JSON with these exact top-level keys:\n"
+        '{\n'
+        '  "kind": "money" | "trade" | "unknown",\n'
+        '  "confidence": "high" | "medium" | "low",\n'
+        '  "summary": "1 short plain-English line describing what you see",\n'
+        '  "entries": [\n'
+        '    {"type": "e" | "i", "amount": 0, "category": "Food|Travel|Bills|Shopping|Rent|Health|Education|Salary|Business|Investment|Transfer|Other", "mode": "Digital" | "Cash", "date": "YYYY-MM-DD", "note": "Merchant or short description"}\n'
+        '  ],\n'
+        '  "trade": {\n'
+        '    "symbol": "NSE ticker e.g. RELIANCE", "direction": "LONG" | "SHORT" | "PLAN", "entry_price": 0, "qty": 1,\n'
+        '    "start_zone": "₹X – ₹Y", "stop_loss": 0, "target_1": 0, "target_2": 0,\n'
+        '    "trend_note": "1-2 crisp plain-English sentences", "action_note": "1-2 crisp educational risk-management sentences", "risk_tip": "1 short sentence"\n'
+        '  }\n'
+        '}\n'
+        "Rules:\n"
+        "- If kind='money', populate 'entries' with every clearly visible payment/transaction (use 'e' for paid/debit/expense, 'i' for received/credit/income; default date to " + today_ist + " if unclear; positive numbers only).\n"
+        "- If kind='trade', populate 'trade' accurately from the chart or broker screen (clean NSE ticker without .NS if Indian stock; positive numbers).\n"
+        "- Leave the unused section empty ([] or {}). Return raw JSON only."
+    )
+
+    parts = [
+        {"text": prompt},
+        {"inline_data": {"mime_type": img_mime, "data": img_b64}},
+    ]
+
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-helium"]
+    parsed = None
+    for model_name in models:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            payload = json.dumps({
+                "contents": [{"parts": parts}],
+                "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+            )
+            with urllib.request.urlopen(req, timeout=28) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            txt = (
+                (((raw.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or ""
+            ).strip()
+            txt = re.sub(r"^```(?:json)?|```$", "", txt, flags=re.M).strip()
+            parsed = json.loads(txt)
+            break
+        except Exception:
+            continue
+
+    if not isinstance(parsed, dict):
+        return JSONResponse({"ok": False, "error": "Could not read this image right now. Try a clearer photo or retry."}, status_code=502)
+
+    kind = str(parsed.get("kind") or "unknown").strip().lower()
+    if hint in ("money", "trade"):
+        kind = hint
+
+    result = {
+        "ok": True,
+        "kind": kind if kind in ("money", "trade") else "unknown",
+        "confidence": str(parsed.get("confidence") or "medium").lower(),
+        "summary": str(parsed.get("summary") or "Scanned image"),
+        "disclaimer": "Educational analysis only — not SEBI-registered investment advice." if kind == "trade" else "",
+    }
+
+    if result["kind"] == "money":
+        clean_entries = []
+        for raw_e in (parsed.get("entries") or []):
+            if not isinstance(raw_e, dict):
+                continue
+            try:
+                amt = round(abs(float(raw_e.get("amount") or 0)), 2)
+            except Exception:
+                amt = 0.0
+            if amt <= 0:
+                continue
+            t_val = "i" if str(raw_e.get("type") or "e").lower().startswith("i") else "e"
+            mode_val = "Cash" if str(raw_e.get("mode") or "Digital").lower().startswith("c") else "Digital"
+            dt_val = str(raw_e.get("date") or today_ist).strip()
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", dt_val):
+                dt_val = today_ist
+            clean_entries.append({
+                "type": t_val,
+                "amount": amt,
+                "category": str(raw_e.get("category") or "Other").strip()[:30],
+                "mode": mode_val,
+                "date": dt_val,
+                "note": str(raw_e.get("note") or "Scanned entry").strip()[:120],
+            })
+        result["entries"] = clean_entries
+
+    elif result["kind"] == "trade":
+        tr = parsed.get("trade") if isinstance(parsed.get("trade"), dict) else {}
+        sym = re.sub(r"[^A-Z0-9.&-]", "", str(tr.get("symbol") or "").strip().upper())[:20]
+        direction = str(tr.get("direction") or "LONG").strip().upper()
+        if direction not in ("LONG", "SHORT", "PLAN"):
+            direction = "LONG"
+        try:
+            entry = round(float(tr.get("entry_price") or 0), 2)
+        except Exception:
+            entry = 0.0
+        try:
+            qty = max(1, int(float(tr.get("qty") or 1)))
+        except Exception:
+            qty = 1
+
+        mkt_info = {}
+        if sym:
+            yf_sym = sym if ("." in sym or "^" in sym) else f"{sym}.NS"
+            try:
+                df = yf.download(yf_sym, period="5d", interval="15m", progress=False)
+                if df is not None and not df.empty:
+                    close_s = df["Close"].squeeze()
+                    high_s = df["High"].squeeze()
+                    low_s = df["Low"].squeeze()
+                    last_p = float(close_s.iloc[-1])
+                    mkt_info = {
+                        "last_price": round(last_p, 2),
+                        "recent_high": round(float(high_s.tail(32).max()), 2),
+                        "recent_low": round(float(low_s.tail(32).min()), 2),
+                        "avg_15m_range": round(float((high_s - low_s).squeeze().tail(14).mean()), 2),
+                    }
+                    if entry <= 0:
+                        entry = round(last_p, 2)
+            except Exception:
+                mkt_info = {}
+
+        base = entry if entry > 0 else float(mkt_info.get("last_price") or 100.0)
+        step = float(mkt_info.get("avg_15m_range") or 0) * 1.5
+        if step <= 0 or step > base * 0.05:
+            step = base * 0.01
+        if direction == "SHORT":
+            fb_sl, fb_t1, fb_t2 = round(base + step, 2), round(base - step * 1.5, 2), round(base - step * 2.5, 2)
+        else:
+            fb_sl, fb_t1, fb_t2 = round(max(0.05, base - step), 2), round(base + step * 1.5, 2), round(base + step * 2.5, 2)
+
+        def _fnum(v, fb):
+            try:
+                x = float(v)
+                return round(x, 2) if x > 0 else fb
+            except Exception:
+                return fb
+
+        sl = _fnum(tr.get("stop_loss"), fb_sl)
+        t1 = _fnum(tr.get("target_1"), fb_t1)
+        t2 = _fnum(tr.get("target_2"), fb_t2)
+        risk_unit = abs(base - sl) or 1.0
+
+        result["analysis"] = {
+            "symbol": sym or "CHART",
+            "direction": direction,
+            "entry_price": round(entry, 2) if entry > 0 else None,
+            "qty": qty,
+            "last_price": mkt_info.get("last_price"),
+            "start_zone": str(tr.get("start_zone") or f"₹{round(base - step*0.25, 2)} – ₹{round(base + step*0.25, 2)}"),
+            "stop_loss": sl,
+            "target_1": t1,
+            "target_2": t2,
+            "risk_rupees": round(risk_unit * qty, 2),
+            "reward_t1_rupees": round(abs(t1 - base) * qty, 2),
+            "risk_reward": f"1 : {round(abs(t1 - base) / risk_unit, 1)} (T1) · 1 : {round(abs(t2 - base) / risk_unit, 1)} (T2)",
+            "trend_note": str(tr.get("trend_note") or "Educational levels estimated from the chart & recent volatility."),
+            "action_note": str(tr.get("action_note") or "Protect capital first: consider trailing your stop-loss toward entry once price moves past Target 1."),
+            "risk_tip": str(tr.get("risk_tip") or f"At qty {qty}, estimated max risk to SL is ~₹{round(risk_unit * qty, 2)}. Confirm live prices on your broker before acting."),
+            "source": "Gemini AI Smart Scan",
+            "disclaimer": "Educational chart analysis only — not SEBI-registered investment advice or guaranteed returns.",
+        }
+
+    return result
