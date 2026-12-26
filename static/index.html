@@ -762,7 +762,7 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 .ssr-ai-fbit{border:1px solid var(--bd);background:var(--card-2);border-radius:11px;padding:9px 11px;font-size:12px}
 @media(max-width:520px){.ssr-ai-fab{right:12px;bottom:12px;padding:10px 14px}.ssr-ai-panel{right:12px;left:12px;width:auto;bottom:64px}}
 @media print{.ssr-ai-fab,.ssr-ai-panel{display:none !important}}
-</style>
+#tzPinBtn,#tzPinOverlay{display:none !important}</style>
 
 <style id="tzLayoutHotfixCss">
   /* Fix giant stretched sidebar buttons on mobile & desktop */
@@ -2270,6 +2270,7 @@ async function syncAllFromSupabase(email){
       saveInvoices();
       renderBills();
       renderFin();
+      if($("invNo") && typeof nextInvNo === "function") $("invNo").value = nextInvNo();
     }
   } catch(e) {}
 }
@@ -2333,13 +2334,14 @@ $("switchEmailBtn").onclick = async function(){
   [EMAIL_KEY, "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
    "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_stock_v1", "tz_journal_v1",
    "tz_watchlist_v1", "tz_synced_invs_v1", "tz_goals_v1", "tz_paper_trades_v1", "tz_quotes_v1",
-   "tz_cat_rules_v1", "tz_pending_ops_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
+   "tz_cat_rules_v1", "tz_pending_ops_v1", "tz_state_updated_at", "tz_pin_hash_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
   if(typeof mem !== "undefined") mem = [];
   if(typeof invoices !== "undefined") invoices = [];
   if(typeof catalog !== "undefined") catalog = [];
   if(typeof biz !== "undefined") biz = {}; ["cName","cPhone","invNotes","invNo","bName","bGstin","bPhone","bAddr","bUpi"].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=""; });
   trialState = { startISO: null, plan: "trial", paidUntil: null, daysLeft: TRIAL_DAYS, expired: false };
   updateUserHeader();
+  var _po = document.getElementById("tzPinOverlay"); if(_po) _po.style.display = "none";
   showEmailGate("You have signed out.");
 };
 
@@ -2661,6 +2663,7 @@ async function syncEntryToSupabase(entry){
     if(!res.error && res.data && res.data.id != null){
       entry.id = res.data.id;
       save();
+      if(typeof renderFin === "function") renderFin();
     }
     setSync(res.error ? "Saved locally" : "Cloud synced", res.error ? "wn" : "gr");
   } catch(e) { setSync("Saved locally", "wn"); }
@@ -6745,10 +6748,10 @@ $("go").onclick=function(){
 (function(){
   "use strict";
   var TZ_SYNC_KEYS = [
-    "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
     "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_cat_rules_v1",
     "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1"
   ];
+  var TZ_BACKUP_EXTRA_KEYS = ["tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2"];
   var PIN_KEY = "tz_pin_hash_v1";
   var LANG_KEY = "tz_lang_v1";
 
@@ -7168,7 +7171,7 @@ $("go").onclick=function(){
   var backupMsg = document.getElementById("tzBackupMsg");
   if(backupBtn) backupBtn.onclick = function(){
     var data = { app: "Trackosh", version: 2, exported_at: new Date().toISOString(), storage: {} };
-    TZ_SYNC_KEYS.forEach(function(k){
+    TZ_SYNC_KEYS.concat(TZ_BACKUP_EXTRA_KEYS).forEach(function(k){
       var v = localStorage.getItem(k);
       if(v !== null) data.storage[k] = v;
     });
@@ -7190,7 +7193,7 @@ $("go").onclick=function(){
           var parsed = JSON.parse(reader.result);
           var st = parsed.storage || parsed;
           var count = 0;
-          TZ_SYNC_KEYS.forEach(function(k){
+          TZ_SYNC_KEYS.concat(TZ_BACKUP_EXTRA_KEYS).forEach(function(k){
             if(typeof st[k] === "string"){ localStorage.setItem(k, st[k]); count++; }
           });
           renderGoals(); renderQuotes();
@@ -7249,13 +7252,13 @@ $("go").onclick=function(){
   var pinBtn = document.getElementById("tzPinBtn");
   var pinUnlockBtn = document.getElementById("tzPinUnlockBtn");
   var pinResetLink = document.getElementById("tzPinResetLink");
-  function showPinLock(){
+  function showPinLock(){ return; 
     if(!pinOverlay) return;
     pinOverlay.style.display = "flex";
     if(pinErr) pinErr.textContent = "";
     if(pinInput){ pinInput.value = ""; setTimeout(function(){ pinInput.focus(); }, 60); }
   }
-  if(localStorage.getItem(PIN_KEY)) showPinLock();
+  try{ localStorage.removeItem(PIN_KEY); }catch(_){} // App Lock PIN disabled until launch
   if(pinUnlockBtn) pinUnlockBtn.onclick = async function(){
     var v = (pinInput.value || "").replace(/\D/g, "");
     if(v.length !== 4){ pinErr.textContent = "Enter all 4 digits."; return; }
@@ -7270,8 +7273,6 @@ $("go").onclick=function(){
   if(pinInput) pinInput.addEventListener("keydown", function(e){ if(e.key === "Enter" && pinUnlockBtn) pinUnlockBtn.click(); });
   if(pinResetLink) pinResetLink.onclick = function(){
     if(confirm("To reset your 4-digit PIN securely, you must sign out and sign in again with your account. Continue?")){
-      localStorage.removeItem(PIN_KEY);
-      pinOverlay.style.display = "none";
       var so = document.getElementById("switchEmailBtn");
       if(so) so.click();
     }
