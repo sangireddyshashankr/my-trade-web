@@ -1629,4 +1629,3 @@ async def smart_scan(request: Request):
         }
 
     return result
-
