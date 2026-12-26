@@ -2673,16 +2673,22 @@ if($("pushLocalBtn")) $("pushLocalBtn").onclick = async function(){
   setSync("Uploading…", "wn");
   try {
     var uploaded = 0;
-    // Deduplicate against existing cloud money_entries
-    var existingRes = await sb.from("money_entries")
-      .select("entry_date,type,category,amount,note")
-      .eq("user_email", em);
-    if(existingRes.error) throw existingRes.error;
-    var seen = {};
-    (existingRes.data || []).forEach(function(r){
-      var k = [r.entry_date, r.type, String(r.category||""), Number(r.amount)||0, String(r.note||"")].join("|");
-      seen[k] = true;
-    });
+    // Deduplicate against ALL existing cloud money_entries (paginated past 1,000 rows)
+    var seen = {}, pFrom = 0, pSize = 1000;
+    while(true){
+      var existingRes = await sb.from("money_entries")
+        .select("entry_date,type,category,amount,note")
+        .eq("user_email", em)
+        .range(pFrom, pFrom + pSize - 1);
+      if(existingRes.error) throw existingRes.error;
+      var pRows = existingRes.data || [];
+      pRows.forEach(function(r){
+        var k = [r.entry_date, r.type, String(r.category||""), Number(r.amount)||0, String(r.note||"")].join("|");
+        seen[k] = true;
+      });
+      if(pRows.length < pSize) break;
+      pFrom += pSize;
+    }
     var toInsert = [];
     (mem || []).forEach(function(x){
       var k = [x.d, x.t, String(x.c||""), Number(x.a)||0, packMoneyNote(x.n, x.m)].join("|");
@@ -2764,6 +2770,16 @@ function renderFin(){
     '<div class="kv" style="margin-top:6px;padding-top:8px;border-top:1px dashed var(--bd)"><span>Total Net (Cash + Digital)</span><b class="'+(cashBal+digBal<0?'rd':'gr')+'">'+fmt(cashBal+digBal)+'</b></div>';
 
   var sortedAll = mem.slice().sort(function(a,b){ return a.d<b.d?1:a.d>b.d?-1:b.id-a.id; });
+  var fMoEl = document.getElementById("tzMtMonth"), fSrEl = document.getElementById("tzMtSearch");
+  var fMoVal = fMoEl ? String(fMoEl.value || "").trim() : "";
+  var fSrVal = fSrEl ? String(fSrEl.value || "").trim().toLowerCase() : "";
+  if(fMoVal || fSrVal){
+    sortedAll = sortedAll.filter(function(x){
+      if(fMoVal && String(x.d || "").slice(0,7) !== fMoVal) return false;
+      if(fSrVal && (String(x.c||"")+" "+String(x.n||"")+" "+String(x.a||"")).toLowerCase().indexOf(fSrVal) === -1) return false;
+      return true;
+    });
+  }
   var totalCount = sortedAll.length;
   var showAll = !!window._ssrShowAllEntries;
   var l = showAll ? sortedAll : sortedAll.slice(0, 40);
@@ -3556,8 +3572,26 @@ var currentPreviewInv = null;
 
 async function saveInvoiceRecord(inv, resetForm){
   if(!inv || !(inv.grand > 0)){ toast("Add at least one item with a rate."); return false; }
-  // Avoid saving the exact same invoice number twice
-  var alreadySaved = invoices.some(function(x){ return x.invNo === inv.invNo && x.date === inv.date && Number(x.grand) === Number(inv.grand); });
+  // Prevent duplicate bills with the same invoice number (update existing instead)
+  var existingIdx = invoices.findIndex(function(x){ return x.invNo && x.invNo === inv.invNo; });
+  var alreadySaved = existingIdx !== -1;
+  if(alreadySaved){
+    inv._tzStockDeducted = true;
+    inv.id = invoices[existingIdx].id;
+    inv.recordedInFin = invoices[existingIdx].recordedInFin;
+    invoices[existingIdx] = inv;
+    saveInvoices();
+    var emU = localStorage.getItem(EMAIL_KEY);
+    if(sb && emU){
+      try {
+        await sb.from("invoices").update({
+          invoice_date: inv.date, customer_name: inv.customer, customer_phone: inv.cPhone,
+          items_json: inv.items, subtotal: inv.sub, gst_rate: inv.gstPct,
+          gst_amount: inv.tax, grand_total: inv.grand, status: inv.status
+        }).eq("invoice_no", inv.invNo).eq("user_email", emU);
+      } catch(_) {}
+    }
+  }
   if(!alreadySaved){
     invoices.unshift(inv);
     saveInvoices();
