@@ -2231,6 +2231,7 @@ async function syncAllFromSupabase(email){
           halfTax: taxVal / 2,
           grand: Number(r.grand_total) || 0,
           biz: { name: biz.name || "", gstin: biz.gstin || "", phone: biz.phone || "", addr: biz.addr || "", logoUrl: biz.logoUrl || "", upiId: biz.upiId || "", qrUrl: biz.qrUrl || "" },
+          recordedInFin: (function(){ try{ var sm = JSON.parse(localStorage.getItem("tz_synced_invs_v1") || "{}"); return !!(r.recorded_in_fin || (r.invoice_no && sm[r.invoice_no])); }catch(_){ return !!r.recorded_in_fin; } })(),
           status: r.status || "Pending",
           notes: unpackNotesAndCustomFields(r.notes).notes,
           customFields: unpackNotesAndCustomFields(r.notes).customFields,
@@ -6656,7 +6657,7 @@ $("go").onclick=function(){
   var LANG_KEY = "tz_lang_v1";
 
   function jget(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
-  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); scheduleCloudPush(); }catch(e){} }
+  function jset(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem("tz_state_updated_at", String(Date.now())); scheduleCloudPush(); }catch(e){} }
   function escHtml(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function inr(n){ return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 
@@ -7172,9 +7173,11 @@ $("go").onclick=function(){
   };
   if(pinInput) pinInput.addEventListener("keydown", function(e){ if(e.key === "Enter" && pinUnlockBtn) pinUnlockBtn.click(); });
   if(pinResetLink) pinResetLink.onclick = function(){
-    if(confirm("Remove the 4-digit App Lock PIN on this device?")){
+    if(confirm("To reset your 4-digit PIN securely, you must sign out and sign in again with your account. Continue?")){
       localStorage.removeItem(PIN_KEY);
       pinOverlay.style.display = "none";
+      var so = document.getElementById("switchEmailBtn");
+      if(so) so.click();
     }
   };
   if(pinBtn) pinBtn.onclick = async function(){
@@ -7219,6 +7222,12 @@ $("go").onclick=function(){
       if(!res.ok) return;
       var data = await res.json();
       if(data && data.state && typeof data.state === "object"){
+        var cloudTs = Number(data.state._tz_updated_at || (data.updated_at ? Date.parse(data.updated_at) : 0)) || 0;
+        var localTs = Number(localStorage.getItem("tz_state_updated_at") || 0) || 0;
+        if(localTs > cloudTs && cloudTs >= 0){
+          scheduleCloudPush();
+          return;
+        }
         var changed = false;
         TZ_SYNC_KEYS.forEach(function(k){
           if(data.state[k] !== undefined && data.state[k] !== null){
@@ -7226,6 +7235,7 @@ $("go").onclick=function(){
             if(localStorage.getItem(k) !== s){ localStorage.setItem(k, s); changed = true; }
           }
         });
+        if(cloudTs) localStorage.setItem("tz_state_updated_at", String(cloudTs));
         if(changed){ renderGoals(); renderQuotes(); }
       }
     }catch(e){}
@@ -7235,7 +7245,7 @@ $("go").onclick=function(){
     cloudTimer = setTimeout(async function(){
       var tok = getAuthToken();
       if(!tok) return;
-      var st = {};
+      var st = { _tz_updated_at: Number(localStorage.getItem("tz_state_updated_at") || Date.now()) };
       TZ_SYNC_KEYS.forEach(function(k){
         var v = localStorage.getItem(k);
         if(v !== null) st[k] = v;
