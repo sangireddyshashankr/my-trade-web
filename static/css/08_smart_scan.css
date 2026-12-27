@@ -1,0 +1,161 @@
+  #tzSmartScanFab{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;
+    width:62px;height:62px;padding:0;border-radius:50%;
+    border:3px solid #0b1120;
+    background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    box-shadow:0 0 0 2px rgba(96,165,250,.55),0 10px 28px rgba(37,99,235,.58);
+    cursor:pointer;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    transition:transform .16s ease,box-shadow .16s ease;
+  }
+  #tzSmartScanFab svg{width:24px;height:24px;display:block}
+  #tzSmartScanFab .tzss-fab-lbl{font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;opacity:.95}
+  #tzSmartScanFab:hover{transform:translateX(-50%) translateY(-3px) scale(1.04);box-shadow:0 0 0 3px rgba(96,165,250,.75),0 14px 34px rgba(37,99,235,.72)}
+  #tzSmartScanFab:active{transform:translateX(-50%) scale(.95)}
+  @media(min-width:900px){#tzSmartScanFab{bottom:22px;width:66px;height:66px}}
+
+  #tzSmartScanModal{
+    position:fixed;inset:0;z-index:10050;display:none;
+    align-items:center;justify-content:center;padding:16px;
+    background:rgba(2,6,23,.78);backdrop-filter:blur(6px);
+  }
+  #tzSmartScanModal.open{display:flex}
+  .tzss-card{
+    width:100%;max-width:520px;max-height:92vh;overflow-y:auto;
+    background:#0f172a;border:1px solid rgba(96,165,250,.28);
+    border-radius:20px;padding:18px;color:#f1f5f9;
+    box-shadow:0 24px 64px rgba(0,0,0,.6);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  .tzss-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .tzss-hdr h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+  .tzss-close{
+    width:34px;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.25);
+    background:#1e293b;color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;
+  }
+  .tzss-hints{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tzss-hint{
+    flex:1;min-width:100px;padding:8px 10px;border-radius:11px;
+    border:1px solid rgba(148,163,184,.22);background:#111827;color:#94a3b8;
+    font-size:12px;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .tzss-hint.active{background:rgba(59,130,246,.2);border-color:#60a5fa;color:#fff}
+  .tzss-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .tzss-abtn{
+    padding:14px 12px;border-radius:14px;border:1px solid rgba(96,165,250,.32);
+    background:#111827;color:#e2e8f0;font-size:13.5px;font-weight:700;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;
+    transition:.15s;
+  }
+  .tzss-abtn:hover{border-color:#60a5fa;background:#172554}
+  .tzss-abtn .ic{font-size:22px}
+  .tzss-cam-wrap{
+    display:none;position:relative;border-radius:14px;overflow:hidden;
+    border:1px solid rgba(96,165,250,.35);background:#000;margin-bottom:12px;
+  }
+  .tzss-cam-wrap video{width:100%;max-height:300px;object-fit:cover;display:block}
+  .tzss-cam-bar{
+    display:flex;gap:8px;justify-content:center;padding:10px;
+    background:#0b1120;border-top:1px solid rgba(148,163,184,.18);
+  }
+  .tzss-prev-wrap{display:none;margin-bottom:12px}
+  .tzss-prev-wrap img{
+    width:100%;max-height:240px;object-fit:contain;border-radius:12px;
+    background:#020617;border:1px solid rgba(148,163,184,.2);
+  }
+  .tzss-go{
+    width:100%;padding:12px 16px;border:none;border-radius:12px;
+    background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;
+    font-size:14px;font-weight:800;cursor:pointer;margin-top:8px;
+  }
+  .tzss-go:disabled{opacity:.55;cursor:not-allowed}
+  .tzss-status{
+    font-size:12.5px;padding:9px 12px;border-radius:10px;margin-top:10px;display:none;
+    background:rgba(59,130,246,.14);border:1px solid rgba(96,165,250,.3);color:#bfdbfe;
+  }
+  .tzss-status.err{background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.35);color:#fecaca}
+  .tzss-status.ok{background:rgba(16,185,129,.14);border-color:rgba(52,211,153,.35);color:#a7f3d0}
+  .tzss-res{
+    margin-top:12px;padding:12px;border-radius:14px;
+    background:#111827;border:1px solid rgba(148,163,184,.22);display:none;
+  }
+  .tzss-badge{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    font-size:11.5px;font-weight:800;margin-bottom:8px;
+  }
+  .tzss-badge.money{background:rgba(16,185,129,.16);color:#34d399;border:1px solid rgba(52,211,153,.35)}
+  .tzss-badge.trade{background:rgba(59,130,246,.18);color:#60a5fa;border:1px solid rgba(96,165,250,.35)}
+  .tzss-badge.unk{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(251,191,36,.35)}
+  .tzss-row{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:8px 10px;border-radius:10px;background:#0b1120;border:1px solid rgba(148,163,184,.14);
+    margin-top:6px;font-size:12.5px;
+  }
+  .tzss-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .tzss-kpi{padding:8px 10px;border-radius:10px;background:#0b1120;border:1px solid rgba(148,163,184,.15)}
+  .tzss-kpi small{display:block;color:#94a3b8;font-size:10.5px;font-weight:700;text-transform:uppercase}
+  .tzss-kpi b{font-size:14px;color:#f8fafc}
+  .tzss-foot{margin-top:10px;font-size:11px;color:#94a3b8;text-align:center;line-height:1.4}
+  .tzss-sec{
+    padding:9px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.28);
+    background:#1e293b;color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;
+  }
+  .tzss-green{
+    width:100%;padding:11px 14px;border:none;border-radius:12px;
+    background:#10b981;color:#052e16;font-size:13.5px;font-weight:800;cursor:pointer;margin-top:10px;
+  }
+
+  /* === Mobile UX Audit Fixes (zero overlap, compact KPIs, single-row tabs) === */
+  .tzss-nav-spacer{display:none;flex:0 0 64px;align-items:center;justify-content:center;position:relative;overflow:visible}
+  @media(max-width:899px){
+    body{padding-bottom:122px !important}
+    #tzBottomNav{
+      display:flex !important;align-items:center !important;justify-content:space-between !important;
+      padding:0 2px !important;height:64px !important;gap:0 !important;overflow:visible !important;
+    }
+    #tzBottomNav > button:not(#tzSmartScanFab){
+      flex:1 1 0 !important;min-width:0 !important;padding:6px 1px !important;
+      overflow:visible !important;
+    }
+    #tzBottomNav > button .bn-lb{
+      font-size:9.5px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+    }
+    #tzBottomNav > button .bn-ic{font-size:17px !important;line-height:1.1 !important}
+    #tzBottomNav .tzss-nav-spacer{display:flex !important}
+    #tzSmartScanFab{
+      position:relative !important;left:auto !important;bottom:auto !important;
+      transform:translateY(-14px) !important;flex:0 0 58px !important;
+      width:58px !important;height:58px !important;margin:0 !important;
+      z-index:9999 !important;
+    }
+    #tzSmartScanFab:hover{transform:translateY(-16px) scale(1.04) !important}
+    #tzSmartScanFab:active{transform:translateY(-12px) scale(.95) !important}
+    #ssrAiFab,.ssr-ai-fab{
+      bottom:84px !important;right:12px !important;
+      padding:8px 12px !important;font-size:12px !important;
+      z-index:9850 !important;border-radius:999px !important;
+    }
+  }
+  /* Keep Suggestion & Money Tracker sub-tabs on one neat horizontal row */
+  #tzSugTabs,#tzFinTabs,.tzv7-tabs{
+    flex-wrap:nowrap !important;overflow-x:auto !important;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;gap:6px !important;
+  }
+  #tzSugTabs::-webkit-scrollbar,#tzFinTabs::-webkit-scrollbar,.tzv7-tabs::-webkit-scrollbar{display:none}
+  #tzSugTabs .tzv7-tab,#tzFinTabs .tzv7-tab,.tzv7-tabs .tzv7-tab{
+    white-space:nowrap !important;flex:0 0 auto !important;
+    padding:8px 12px !important;font-size:12.5px !important;
+  }
+  /* Compact 3-column KPI strip on mobile inside Paper Trading & v7 tabs */
+  @media(max-width:640px){
+    .kpis{
+      display:grid !important;
+      grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+      gap:7px !important;
+    }
+    .kpis .kpi{padding:10px 8px !important;border-radius:12px !important;min-width:0 !important}
+    .kpis .kpi .lbl{font-size:10px !important;line-height:1.2 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+    .kpis .kpi .val{font-size:15px !important;line-height:1.25 !important;margin:3px 0 !important;word-break:break-word !important}
+    .kpis .kpi .sub{font-size:9.5px !important;line-height:1.2 !important}
+    #tzPtAddBtn{width:100% !important;padding:11px 14px !important;font-size:14px !important;margin-top:4px !important}
+  }
+  .tzpt-lbl{display:block;font-size:11px;font-weight:700;color:#94a3b8;margin:0 0 3px 2px}

@@ -1,0 +1,65 @@
+  /* Fix giant stretched sidebar buttons on mobile & desktop */
+  aside nav, .ssr-side nav, .sidebar nav {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  aside nav button, .ssr-side nav button, .sidebar nav button {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 10px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  /* Fix mobile bottom bar horizontal 5-column layout + lift Ask Trackosh AI ABOVE it */
+  #tzBottomNav {
+    box-sizing: border-box !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: 62px !important;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 990 !important;
+    overflow: hidden !important;
+  }
+  #tzBottomNav button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 50px !important;
+    margin: 0 !important;
+    padding: 4px 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  @media (max-width: 900px) {
+    .ssr-ai-fab {
+      bottom: 74px !important;
+      right: 12px !important;
+      z-index: 985 !important;
+    }
+    .ssr-ai-panel {
+      bottom: 128px !important;
+      z-index: 995 !important;
+    }
+    #tzUndoToast {
+      bottom: 74px !important;
+    }
+    main {
+      padding-bottom: 140px !important;
+    }
+  }
