@@ -238,6 +238,23 @@
     var seenMap = readSeenMap();
     var seenVer = seenMap[email] || "";
 
+    // If this email already finished onboarding BEFORE the tour existed, or already has saved data,
+    // treat them as an existing user so old users NEVER get the full first-time tour!
+    if(!seenVer){
+      var isOldUser = false;
+      try{
+        var ob = JSON.parse(localStorage.getItem("tz_onboarded_emails_v1") || "{}") || {};
+        if(ob[email] && window._tzJustFinishedStep1For !== email) isOldUser = true;
+        var mLen = (typeof mem !== "undefined" && Array.isArray(mem)) ? mem.length : 0;
+        var iLen = (typeof invoices !== "undefined" && Array.isArray(invoices)) ? invoices.length : 0;
+        if(mLen > 0 || iLen > 0) isOldUser = true;
+      }catch(e){}
+      if(isOldUser){
+        saveSeen(email, TOUR_VERSION);
+        return;
+      }
+    }
+
     // Returning user with NO new frontend update -> do NOTHING!
     if(seenVer && cmpVer(TOUR_VERSION, seenVer) <= 0) return;
 
@@ -275,5 +292,14 @@
     showStep();
   };
 
-  setInterval(maybeAutoStart, 1800);
+  // Tag brand-new users right when they pick a language on Step 1
+  document.querySelectorAll("#tzWelLangGrid [data-wlang]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var em = getEmail();
+      if(em) window._tzJustFinishedStep1For = em;
+    });
+  });
+
+  // Give cloud prefs a moment to load before deciding whether to auto-start
+  setTimeout(function(){ setInterval(maybeAutoStart, 2200); }, 3500);
 })();
