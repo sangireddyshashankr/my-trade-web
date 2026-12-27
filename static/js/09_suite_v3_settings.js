@@ -86,21 +86,32 @@
   }
 
   // ── 3. Guided 1-Time Setup Checklist ──
+  function _readJsonLS(k, fallback){
+    try{ var raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : fallback; }catch(e){ return fallback; }
+  }
   function renderSetupGuide(){
     if(localStorage.getItem("tz_setup_dismissed") === "1"){ setupDiv.style.display = "none"; return; }
-    var hasBiz = typeof biz !== "undefined" && biz && !!(biz.name || "").trim();
-    var hasCat = typeof catalog !== "undefined" && Array.isArray(catalog) && catalog.length > 0;
-    var hasInv = typeof invoices !== "undefined" && Array.isArray(invoices) && invoices.length > 0;
-    if(hasBiz && hasCat && hasInv){ setupDiv.style.display = "none"; return; }
-    var doneCnt = (hasBiz?1:0) + (hasCat?1:0) + (hasInv?1:0);
+    var bObj = (typeof biz !== "undefined" && biz) ? biz : _readJsonLS("ssr_biz_profile_v2", {});
+    var cArr = (typeof catalog !== "undefined" && Array.isArray(catalog)) ? catalog : _readJsonLS("ssr_biz_catalog_v1", []);
+    var iArr = (typeof invoices !== "undefined" && Array.isArray(invoices)) ? invoices : _readJsonLS("ssr_invoices_v2", []);
+    var hasBiz = !!(bObj && (((bObj.name || "").trim()) || ((bObj.upiId || "").trim())));
+    var hasCat = Array.isArray(cArr) && cArr.length > 0;
+    var hasInv = Array.isArray(iArr) && iArr.length > 0;
+    // Hide the whole Quick Setup guide once the user has already used ANY of these
+    if(hasBiz || hasCat || hasInv){
+      localStorage.setItem("tz_setup_dismissed", "1");
+      setupDiv.style.display = "none";
+      return;
+    }
+    var doneCnt = 0;
     setupDiv.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
         '<b style="font-size:13px">&#128640; Quick Setup (' + doneCnt + '/3)</b>' +
         '<button type="button" id="tzSgDismiss" style="background:none;border:0;color:#94a3b8;font-size:11.5px;cursor:pointer">Dismiss</button>' +
       '</div>' +
-      '<div class="tz-sg-row"><span class="'+(hasBiz?'tz-sg-done':'')+'">1. Add Shop Name &amp; UPI ID</span><button type="button" class="btn sec sm" id="tzSg1">'+(hasBiz?'Done':'Open')+'</button></div>' +
-      '<div class="tz-sg-row"><span class="'+(hasCat?'tz-sg-done':'')+'">2. Load Starter Pack / Add Products</span><button type="button" class="btn sec sm" id="tzSg2">'+(hasCat?'Done':'Open')+'</button></div>' +
-      '<div class="tz-sg-row"><span class="'+(hasInv?'tz-sg-done':'')+'">3. Create Your First Bill</span><button type="button" class="btn sec sm" id="tzSg3">'+(hasInv?'Done':'Open')+'</button></div>';
+      '<div class="tz-sg-row"><span>1. Add Shop Name &amp; UPI ID</span><button type="button" class="btn sec sm" id="tzSg1">Open</button></div>' +
+      '<div class="tz-sg-row"><span>2. Load Starter Pack / Add Products</span><button type="button" class="btn sec sm" id="tzSg2">Open</button></div>' +
+      '<div class="tz-sg-row"><span>3. Create Your First Bill</span><button type="button" class="btn sec sm" id="tzSg3">Open</button></div>';
     setupDiv.style.display = "block";
     document.getElementById("tzSgDismiss").onclick = function(){ localStorage.setItem("tz_setup_dismissed","1"); setupDiv.style.display="none"; };
     document.getElementById("tzSg1").onclick = function(){ goTab("bill"); var t=document.querySelector('[data-btab="setup"]'); if(t) t.click(); };
@@ -492,5 +503,7 @@
   syncBottomNav();
   refreshTodayAndAlerts();
   renderSetupGuide();
+  setTimeout(renderSetupGuide, 1500);
+  setTimeout(renderSetupGuide, 4000);
   setInterval(refreshTodayAndAlerts, 4000);
 })();
