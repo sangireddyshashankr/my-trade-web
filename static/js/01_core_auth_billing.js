@@ -1,6 +1,6 @@
 // ---- Supabase Config (Publishable key — safe for browser with RLS)
 var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
+var SUPABASE_KEY = "sb_publishable_rrCcHeBvzIacCG63lmxULw_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var TRIAL_KEY = "ssr_trial_started_at";
 var TRIAL_DAYS = 90; // 3 months free use
