@@ -1,5 +1,5 @@
 // Trackosh Service Worker (lightweight, network-first so updates always show fast)
-const TZ_CACHE = "trackosh-shell-v2";
+const TZ_CACHE = "trackosh-shell-v3";
 const TZ_SHELL = ["/", "/static/logo.png?v=2", "/static/manifest.json?v=2"];
 
 self.addEventListener("install", (event) => {

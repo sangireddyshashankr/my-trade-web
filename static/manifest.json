@@ -1,19 +1,28 @@
 {
+  "id": "/",
   "name": "Trackosh — Trade, Money & GST Manager",
   "short_name": "Trackosh",
   "description": "Free Money Tracker with AI screenshot scanner, GST billing, WhatsApp PDF bills, and intraday trade analytics.",
+  "lang": "en-IN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0b1120",
   "theme_color": "#0f172a",
+  "categories": ["finance", "business", "productivity"],
   "icons": [
     {
-      "src": "/static/logo.png",
+      "src": "/static/logo.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/static/logo.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
