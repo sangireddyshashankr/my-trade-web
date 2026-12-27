@@ -2334,7 +2334,7 @@ $("switchEmailBtn").onclick = async function(){
   [EMAIL_KEY, "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
    "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_stock_v1", "tz_journal_v1",
    "tz_watchlist_v1", "tz_synced_invs_v1", "tz_goals_v1", "tz_paper_trades_v1", "tz_quotes_v1",
-   "tz_cat_rules_v1", "tz_pending_ops_v1", "tz_state_updated_at", "tz_pin_hash_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
+   "tz_cat_rules_v1", "tz_pending_ops_v1", "tz_state_updated_at", "tz_pin_hash_v1", "tz_mode_picked_for_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
   if(typeof mem !== "undefined") mem = [];
   if(typeof invoices !== "undefined") invoices = [];
   if(typeof catalog !== "undefined") catalog = [];
@@ -2379,6 +2379,7 @@ function cleanPhoneDigits(raw){
   return d;
 }
 
+window.tzAuthHeaders = async function(extra){var h=Object.assign({"Content-Type":"application/json"},extra||{});try{if(typeof sb!=="undefined"&&sb&&sb.auth&&sb.auth.getSession){var s=await sb.auth.getSession();var tok=s&&s.data&&s.data.session&&s.data.session.access_token;if(tok){h["Authorization"]="Bearer "+tok;return h;}}for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("sb-")===0&&k.indexOf("-auth-token")>0){var o=JSON.parse(localStorage.getItem(k)||"{}");if(o&&o.access_token){h["Authorization"]="Bearer "+o.access_token;break;}}}}catch(e){}return h;};
 async function savePhoneToBackend(session, phone){
   if(!session || !session.access_token || !phone) return;
   try {
@@ -5476,7 +5477,7 @@ $("go").onclick=function(){
     try {
       var res = await fetch("/api/ai-chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await window.tzAuthHeaders(),
         body: JSON.stringify({ message: q, page: activePageName() })
       });
       var data = await res.json();
@@ -5927,7 +5928,7 @@ $("go").onclick=function(){
         var imgObj = await compressImageToDataUrl(file);
         var resp = await fetch("/api/scan-payment", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: await window.tzAuthHeaders(),
           body: JSON.stringify({ image_b64: imgObj.dataUrl, mime_type: imgObj.mime })
         });
         var data = await resp.json().catch(function(){ return {}; });
@@ -6768,7 +6769,8 @@ $("go").onclick=function(){
   "use strict";
   var TZ_SYNC_KEYS = [
     "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_cat_rules_v1",
-    "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1"
+    "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1",
+    "tz_lang_v1", "tz_onboarded_emails_v1", "tz_focus_mode_v1"
   ];
   var TZ_BACKUP_EXTRA_KEYS = ["tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2"];
   var PIN_KEY = "tz_pin_hash_v1";
@@ -7173,7 +7175,7 @@ $("go").onclick=function(){
       .sort(function(a,b){ return b.amount - a.amount; }).slice(0, 6);
     var payload = { month: mo, income: Math.round(inc), expense: Math.round(exp), cash_expense: Math.round(cash), digital_expense: Math.round(digital), top_categories: topCats, entry_count: rows.length };
     try{
-      var res = await fetch("/api/money-coach", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+      var res = await fetch("/api/money-coach", { method:"POST", headers: await window.tzAuthHeaders(), body: JSON.stringify(payload) });
       var data = await res.json();
       if(!res.ok || !data.advice){ throw new Error(data.detail || data.error || "Coach unavailable"); }
       var safe = escHtml(data.advice).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
@@ -7352,10 +7354,11 @@ $("go").onclick=function(){
           }
         });
         if(cloudTs) localStorage.setItem("tz_state_updated_at", String(cloudTs));
-        if(changed){ renderGoals(); renderQuotes(); }
+        if(changed){ renderGoals(); renderQuotes(); if(typeof window.tzApplySavedLang === "function") window.tzApplySavedLang(); }
       }
     }catch(e){}
   }
+  window.tzPushCloudPrefs = function(){ try{ localStorage.setItem("tz_state_updated_at", String(Date.now())); scheduleCloudPush(); }catch(e){} };
   function scheduleCloudPush(){
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(async function(){
@@ -7771,7 +7774,7 @@ $("go").onclick=function(){
         try{
           var res = await fetch("/api/scan-catalog", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: await window.tzAuthHeaders(),
             body: JSON.stringify({ image_b64: reader.result, mime_type: f.type || "image/jpeg" })
           });
           var data = await res.json();
@@ -8644,6 +8647,7 @@ $("go").onclick=function(){
     setTimeout(function(){ applyFullLang(langSel.value); }, 160);
     langSel.addEventListener("change", function(){
       localStorage.setItem("tz_lang_v1", langSel.value);
+      if(typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs();
       applyFullLang(langSel.value);
     });
   }
@@ -8669,31 +8673,65 @@ $("go").onclick=function(){
     };
   });
 
+  window.tzApplySavedLang = function(){
+    var code = localStorage.getItem("tz_lang_v1") || "en";
+    if(langSel) langSel.value = code;
+    applyFullLang(code);
+    highlightWelLang(code);
+    if(typeof window.tzApplyWelcomeStep2Lang === "function") window.tzApplyWelcomeStep2Lang(code);
+  };
+  function getCurSignedInEmail(){
+    var curEm = "";
+    if(typeof EMAIL_KEY !== "undefined") curEm = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
+    if(!curEm && typeof activeAuthEmail !== "undefined" && activeAuthEmail) curEm = String(activeAuthEmail).trim().toLowerCase();
+    if(!curEm){
+      var uLbl = document.getElementById("userEmailLabel");
+      if(uLbl){
+        var txt = (uLbl.textContent || "").trim().toLowerCase();
+        if(txt.indexOf("@") > 0) curEm = txt;
+      }
+    }
+    return curEm;
+  }
   function checkNewUserOrEmailOnboarding(){
     var wModal = document.getElementById("tzWelcomeModal");
     if(!wModal) return;
-    var curEm = "";
-    if(typeof EMAIL_KEY !== "undefined") curEm = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
-    var uLbl = document.getElementById("userEmailLabel");
-    if(!curEm && uLbl) curEm = (uLbl.textContent || "").trim().toLowerCase();
-    if(!curEm) return; // anonymous first-time is already handled
+    // Wait until Sign-In gate is closed (user actually signed in)
+    var gate = document.getElementById("emailGate");
+    if(gate && getComputedStyle(gate).display !== "none") return;
+    if(wModal.style.display === "flex") return;
+    var curEm = getCurSignedInEmail();
+    if(!curEm) return;
     var seen = {};
     try{ seen = JSON.parse(localStorage.getItem("tz_onboarded_emails_v1") || "{}"); }catch(e){}
+    var modePickedFor = (localStorage.getItem("tz_mode_picked_for_v1") || "").trim().toLowerCase();
+    var step1 = document.getElementById("tzWelStep1");
+    var step2 = document.getElementById("tzWelStep2");
     if(!seen[curEm]){
+      // Brand-new user: show Step 1 (Choose Your Language) first
+      if(step1) step1.style.display = "block";
+      if(step2) step2.style.display = "none";
+      wModal.style.display = "flex";
+    } else if(modePickedFor !== curEm){
+      // Returning user re-logging in: skip Language, jump straight to Step 2 ("Which mode are you in?")
+      window.tzApplySavedLang();
+      if(step1) step1.style.display = "none";
+      if(step2) step2.style.display = "block";
+      var t2 = document.getElementById("tzW2Title");
+      if(t2 && (localStorage.getItem("tz_lang_v1") || "en") === "en") t2.textContent = "Which mode are you in?";
       wModal.style.display = "flex";
     }
   }
   document.querySelectorAll("#tzWelcomeModal [data-role]").forEach(function(btn){
     btn.addEventListener("click", function(){
-      var curEm = "";
-      if(typeof EMAIL_KEY !== "undefined") curEm = (localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
-      var uLbl = document.getElementById("userEmailLabel");
-      if(!curEm && uLbl) curEm = (uLbl.textContent || "").trim().toLowerCase();
+      var curEm = getCurSignedInEmail();
       if(curEm){
         var seen = {};
         try{ seen = JSON.parse(localStorage.getItem("tz_onboarded_emails_v1") || "{}"); }catch(e){}
         seen[curEm] = 1;
         localStorage.setItem("tz_onboarded_emails_v1", JSON.stringify(seen));
+        localStorage.setItem("tz_mode_picked_for_v1", curEm);
+        if(typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs();
       }
     });
   });
@@ -8766,6 +8804,7 @@ $("go").onclick=function(){
     b.addEventListener("click", function(){
       var code = b.dataset.wlang;
       localStorage.setItem("tz_lang_v1", code);
+      if(typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs();
       applyWelcomeStep2Lang(code);
       if(step1) step1.style.display = "none";
       if(step2) step2.style.display = "block";
@@ -8777,6 +8816,7 @@ $("go").onclick=function(){
       if(step1) step1.style.display = "block";
     };
   }
+  window.tzApplyWelcomeStep2Lang = applyWelcomeStep2Lang;
   applyWelcomeStep2Lang(localStorage.getItem("tz_lang_v1") || "en");
 
   // Reopen welcome always starts at Step 1
@@ -9154,7 +9194,7 @@ $("go").onclick=function(){
       trGo.disabled = true;
       try{
         var res = await fetch("/api/analyze-trade", {
-          method:"POST", headers:{"Content-Type":"application/json"},
+          method:"POST", headers: await window.tzAuthHeaders(),
           body: JSON.stringify({ symbol:sym, entry_price:entry, direction:dir, qty:qty, image_base64:trImgB64, image_mime:trImgMime })
         });
         var data = await res.json();
@@ -9747,7 +9787,7 @@ $("go").onclick=function(){
     try {
       var resp = await fetch("/api/smart-scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await window.tzAuthHeaders(),
         body: JSON.stringify({
           image_base64: state.dataUrl,
           mime_type: state.mime,
