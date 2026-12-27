@@ -19,25 +19,58 @@ OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
 
 
-def _verified_email_from_request(request) -> str:
-    """Verify Supabase Bearer JWT against Supabase Auth and return the authenticated email (or '')."""
+# ---- Phase 1 Security: JWT Verification, Server-Side Paywall & Rate Limiter ----
+_RATE_BUCKETS = {}  # {(scope, client_key): [timestamps]}
+
+def _sb_env():
+    url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    srv = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    anon = os.getenv("SUPABASE_ANON_KEY", "").strip()
+    return url, srv, anon
+
+def _http_get_json(url: str, headers: dict, timeout: int = 6):
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", "replace")
+        return resp.status, json.loads(raw) if raw else None
+
+def _check_rate_limit(request: Request, scope: str, max_hits: int = 25, window_sec: int = 60) -> bool:
+    """Returns True if allowed, False if rate limit exceeded."""
     try:
-        auth = (request.headers.get("authorization") or request.headers.get("Authorization") or "").strip()
+        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        client_ip = fwd or (request.client.host if request.client else "unknown")
+        key = (scope, client_ip)
+        now = time.time()
+        hits = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window_sec]
+        if len(hits) >= max_hits:
+            _RATE_BUCKETS[key] = hits
+            return False
+        hits.append(now)
+        _RATE_BUCKETS[key] = hits
+        if len(_RATE_BUCKETS) > 5000:
+            _RATE_BUCKETS.clear()
+        return True
+    except Exception:
+        return True
+
+def _verified_email_from_request(request: Request) -> str:
+    """Verify Supabase Bearer JWT against Supabase Auth and return lowercased email (or '')."""
+    try:
+        auth = (request.headers.get("authorization") or "").strip()
         if not auth.lower().startswith("bearer "):
             return ""
         token = auth.split(" ", 1)[1].strip()
-        if not token or not SUPABASE_URL:
+        url, srv, anon = _sb_env()
+        apikey = srv or anon
+        if not token or not url or not apikey:
             return ""
-        key = SUPABASE_SERVICE_ROLE_KEY or os.environ.get("SUPABASE_ANON_KEY", "")
-        if not key:
-            return ""
-        resp = requests.get(
-            f"{SUPABASE_URL}/auth/v1/user",
-            headers={"Authorization": f"Bearer {token}", "apikey": key},
+        status, data = _http_get_json(
+            f"{url}/auth/v1/user",
+            headers={"Authorization": f"Bearer {token}", "apikey": apikey, "User-Agent": "Trackosh/1.0"},
             timeout=5,
         )
-        if resp.ok:
-            return str((resp.json() or {}).get("email") or "").strip().lower()
+        if status == 200 and isinstance(data, dict):
+            return str(data.get("email") or "").strip().lower()
     except Exception:
         pass
     return ""
@@ -45,44 +78,62 @@ def _verified_email_from_request(request) -> str:
 def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business", "pro")) -> bool:
     """Server-side paywall check against Supabase user_emails (owners + active 90-day trial + paid plan)."""
     em = (email or "").strip().lower()
-    if not em:
-        return True  # Allow anonymous/unauthenticated requests until auth header is enforced
     if em in OWNER_EMAILS:
         return True
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
-        return True  # Fail-open only if service key is not configured yet
+    url, srv, _ = _sb_env()
+    if not url or not srv:
+        return True  # Service key not set in Render yet
+    if not em:
+        return os.getenv("ENFORCE_PAYWALL", "0").strip() != "1"
     try:
-        from datetime import datetime, timezone
-        resp = requests.get(
-            f"{SUPABASE_URL}/rest/v1/user_emails",
-            params={"email": f"eq.{em}", "select": "plan,paid_until,trial_started_at"},
-            headers={
-                "apikey": SUPABASE_SERVICE_ROLE_KEY,
-                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-            },
+        q = urllib.parse.urlencode({"email": f"eq.{em}", "select": "plan,paid_until,trial_started_at"})
+        status, rows = _http_get_json(
+            f"{url}/rest/v1/user_emails?{q}",
+            headers={"apikey": srv, "Authorization": f"Bearer {srv}", "User-Agent": "Trackosh/1.0"},
             timeout=6,
         )
-        if not resp.ok:
+        if status != 200 or not isinstance(rows, list):
             return True
-        rows = resp.json() or []
         if not rows:
-            return True  # First-time user starts 90-day trial
+            return True  # First-time user gets 90-day trial
         row = rows[0]
         plan = str(row.get("plan") or "trial").strip().lower()
-        now = datetime.now(timezone.utc)
+        now = datetime.datetime.now(datetime.timezone.utc)
         paid_until = row.get("paid_until")
         if plan in allowed_plans and paid_until:
-            pu_dt = datetime.fromisoformat(str(paid_until).replace("Z", "+00:00"))
+            pu_dt = datetime.datetime.fromisoformat(str(paid_until).replace("Z", "+00:00"))
             if pu_dt > now:
                 return True
         trial_start = row.get("trial_started_at")
         if trial_start:
-            ts_dt = datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
+            ts_dt = datetime.datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
             if (now - ts_dt).days < 90:
                 return True
         return False
     except Exception:
         return True
+
+def _require_access(request: Request, scope: str, allowed_plans: tuple = None, max_hits: int = 25):
+    """Unified rate-limit + optional server-side paywall guard. Returns JSONResponse on block, else None."""
+    if not _check_rate_limit(request, scope, max_hits=max_hits):
+        return JSONResponse(
+            {"ok": False, "error": "Too many requests. Please wait a minute and try again."},
+            status_code=429,
+        )
+    if allowed_plans is not None and os.getenv("ENFORCE_PAYWALL", "0").strip() == "1":
+        em = _verified_email_from_request(request)
+        if not em:
+            return JSONResponse(
+                {"ok": False, "error": "Please sign in to use this feature."},
+                status_code=401,
+            )
+        if not _verify_paid_access(em, allowed_plans):
+            return JSONResponse(
+                {"ok": False, "error": "Your 90-day free trial has ended. Please upgrade your Trackosh plan to continue."},
+                status_code=402,
+            )
+    return None
+
 MIN_AMOUNT_PAISE = 14900  # ₹149.00 (Trackosh Trader minimum)
 PLAN_AMOUNTS_PAISE = {
     "pro": 39900,       # ₹399/yr
@@ -90,6 +141,15 @@ PLAN_AMOUNTS_PAISE = {
     "trader": 14900,    # ₹149/yr
 }
 app, _cache = FastAPI(), {}
+
+@app.middleware("http")
+async def _security_headers_mw(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 def _norm_phone(raw: str) -> str:
     digits = re.sub(r"\D+", "", str(raw or ""))
@@ -665,6 +725,8 @@ def _ssr_fallback_reply(q: str) -> str:
 
 @app.post("/api/ai-chat")
 async def ai_chat(request: Request):
+    _blk = _require_access(request, "ai_chat", None, max_hits=30)
+    if _blk: return _blk
     try:
         body = await request.json()
     except Exception:
@@ -809,6 +871,8 @@ _SCAN_CATS = [
 
 @app.post("/api/scan-payment")
 async def scan_payment_screenshot(request: Request):
+    _blk = _require_access(request, "scan_payment", None, max_hits=20)
+    if _blk: return _blk
     """Extracts ALL transactions (1 or many) from a payment screenshot using Gemini Vision (never stores image)."""
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not gemini_key:
@@ -938,6 +1002,8 @@ async def scan_payment_screenshot(request: Request):
 
 @app.post("/api/money-coach")
 async def money_coach(request: Request):
+    _blk = _require_access(request, "money_coach", None, max_hits=20)
+    if _blk: return _blk
     """AI Monthly Spending Coach: analyzes ONLY anonymized monthly totals (never personal names)."""
     try:
         body = await request.json()
@@ -1091,6 +1157,8 @@ def home():
 
 @app.post("/api/scan-catalog")
 async def scan_catalog_image(request: Request):
+    _blk = _require_access(request, "scan_catalog", ("business", "pro"), max_hits=15)
+    if _blk: return _blk
     """Extracts products/services, prices, and GST% from a menu, rate card, or price-list photo using Gemini Vision (never stores image)."""
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not gemini_key:
@@ -1322,6 +1390,8 @@ def page_delete_account():
 
 @app.post("/api/analyze-trade")
 async def analyze_trade(request: Request):
+    _blk = _require_access(request, "analyze_trade", ("trader", "pro"), max_hits=15)
+    if _blk: return _blk
     """Educational trade review using optional yfinance candles + Gemini Vision (never stores image)."""
     try:
         body = await request.json()
@@ -1481,6 +1551,8 @@ async def analyze_trade(request: Request):
 
 @app.post("/api/smart-scan")
 async def smart_scan(request: Request):
+    _blk = _require_access(request, "smart_scan", None, max_hits=20)
+    if _blk: return _blk
     """Unified AI scanner: detects payment/receipt vs stock/trade image (in-memory only, never stored)."""
     try:
         body = await request.json()
