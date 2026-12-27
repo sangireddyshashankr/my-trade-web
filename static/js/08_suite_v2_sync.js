@@ -3,7 +3,7 @@
   var TZ_SYNC_KEYS = [
     "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_cat_rules_v1",
     "tz_stock_v1", "tz_watchlist_v1", "tz_journal_v1", "tz_goals_v1", "tz_quotes_v1",
-    "tz_lang_v1", "tz_onboarded_emails_v1", "tz_focus_mode_v1"
+    "tz_lang_v1", "tz_onboarded_emails_v1", "tz_focus_mode_v1", "tz_tour_seen_v1"
   ];
   var TZ_BACKUP_EXTRA_KEYS = ["tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2"];
   var PIN_KEY = "tz_pin_hash_v1";
