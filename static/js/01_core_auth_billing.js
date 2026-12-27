@@ -649,6 +649,22 @@ if($("magicLinkBtn")) $("magicLinkBtn").onclick = async function(){
       showEmailGate();
     }
   });
+  var _rawHash = (window.location.hash || "").replace(/^#/, "");
+  if(_rawHash.indexOf("access_token=") !== -1){
+    try{
+      var _hp = new URLSearchParams(_rawHash);
+      var _at = _hp.get("access_token");
+      var _rt = _hp.get("refresh_token") || "";
+      if(_at && _rt){
+        var _setR = await sb.auth.setSession({ access_token: _at, refresh_token: _rt });
+        if(_setR && _setR.data && _setR.data.session){
+          try{ history.replaceState(null, "", window.location.pathname + window.location.search); }catch(_e){}
+          await handleSignedIn(_setR.data.session);
+          return;
+        }
+      }
+    }catch(_e){}
+  }
   var res = await sb.auth.getSession();
   if(res.data && res.data.session){
     await handleSignedIn(res.data.session);
