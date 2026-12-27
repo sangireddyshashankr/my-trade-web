@@ -288,12 +288,12 @@ footer{border-top:1px solid var(--bd);background:var(--card);padding:18px;margin
   .nav-wrap,main{padding-left:14px;padding-right:14px}
   .inv-paper{padding:18px}
 }
-@media print{
-  body *{visibility:hidden!important}
-  #invModal,#invModal *{visibility:visible!important}
-  #invModal{position:fixed;inset:0;background:#fff!important;padding:0!important;display:flex!important;align-items:flex-start}
-  .inv-paper{box-shadow:none!important;border-radius:0!important;max-width:100%!important;padding:16px!important}
-  .no-print{display:none!important}
+@page{size:A4 portrait;margin:10mm} @media print{
+  html,body{margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;background:#fff!important}
+  body > *:not(#invModal){display:none!important}
+  #invModal{position:static!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}
+  .inv-paper{display:flex!important;flex-direction:column!important;min-height:265mm!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:8mm!important;background:#fff!important}
+  #invPrintBody{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important} .inv-qr-total-wrap{margin-top:26mm!important} .inv-footer-note{margin-top:auto!important;padding-top:12px!important} .no-print{display:none!important}
 }
 
 .google-btn{
@@ -3623,7 +3623,7 @@ function openInvoicePreview(inv){
         }).join("")+'</div>' : '')+
     '</div>'+
     '<table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-top:10px">'+
+    '<div class="inv-qr-total-wrap" style="display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-top:42px">'+
       (function(){
         var pMethod = String(inv.payMethod || "UPI / QR Code").trim();
         var showQr = /^upi\b|qr\s*code/i.test(pMethod);
@@ -3657,13 +3657,15 @@ function openInvoicePreview(inv){
       })()+
       '<div style="max-width:260px;min-width:220px;margin-left:auto;font-size:13.5px">'+
         '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Subtotal</span><b>'+fmt2(inv.sub)+'</b></div>'+
+        (Number(inv.disc)>0?'<div style="display:flex;justify-content:space-between;padding:4px 0;color:#dc2626"><span>Discount</span><b>-'+fmt2(inv.disc)+'</b></div>':'')+
         (inv.gstPct>0?'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>CGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>'+
                       '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>SGST ('+(inv.gstPct/2)+'%)</span><b>'+fmt2(inv.halfTax)+'</b></div>':'')+
+        (Number(inv.roundOff)?'<div style="display:flex;justify-content:space-between;padding:4px 0;color:#475569"><span>Round Off</span><b>'+(Number(inv.roundOff)>0?'+':'')+fmt2(inv.roundOff)+'</b></div>':'')+
         '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0f172a;margin-top:6px;font-size:16px;font-weight:800"><span>Grand Total</span><span>'+fmt2(inv.grand)+'</span></div>'+
       '</div>'+
     '</div>'+
     (inv.notes?'<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569"><b>Notes:</b> '+esc(inv.notes)+'</div>':'')+
-    '<div style="margin-top:20px;font-size:11px;color:#94a3b8;text-align:center">This is a computer-generated invoice and does not require a signature.<br>Generated with Trackosh</div>';
+    '<div class="inv-footer-note" style="margin-top:auto;padding-top:14px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center">This is a computer-generated invoice and does not require a signature.<br>Generated with Trackosh</div>';
 
   $("invModal").style.display = "flex";
 }
@@ -5104,7 +5106,7 @@ $("go").onclick=function(){
     var btn = $("waSendInv");
     if(!btn) return;
     var ok = hasValidWaPhone($("cPhone") ? $("cPhone").value : "");
-    btn.disabled = !ok;
+    btn.disabled = false;
     btn.classList.toggle("wa-disabled", !ok);
     btn.title = ok ? "Send bill on WhatsApp" : "Enter customer phone number (10+ digits) to enable WhatsApp";
   }
@@ -5113,14 +5115,14 @@ $("go").onclick=function(){
     var btn = $("invWaBtn");
     if(!btn) return;
     var ok = hasValidWaPhone(inv && inv.cPhone);
-    btn.disabled = !ok;
+    btn.disabled = false;
     btn.classList.toggle("wa-disabled", !ok);
     btn.title = ok ? "Send bill on WhatsApp" : "No customer phone number on this bill";
   }
 
-  window.sendInvoiceWhatsApp = async function(inv){
+  window.sendInvoiceWhatsApp = function(inv){
     if(!inv || !hasValidWaPhone(inv.cPhone)){
-      toast("Enter the customer's 10-digit phone number first.");
+      toast("Enter the customer's 10-digit phone number first."); if($("cPhone")) $("cPhone").focus();
       return;
     }
     if(!(Number(inv.grand) > 0)){
@@ -5192,7 +5194,21 @@ $("go").onclick=function(){
     var finalCaption = caption + (billLink ? "\n\nView & Download Official PDF Bill:\n" + billLink : "");
     var msg = encodeURIComponent(finalCaption);
     var url = "https://wa.me/" + digits + "?text=" + msg;
-    window.open(url, "_blank", "noopener");
+    var win = null;
+    try { win = window.open(url, "_blank", "noopener"); } catch(_) {}
+    if(!win){
+      try {
+        var waLink = document.createElement("a");
+        waLink.href = url;
+        waLink.target = "_blank";
+        waLink.rel = "noopener noreferrer";
+        document.body.appendChild(waLink);
+        waLink.click();
+        waLink.remove();
+      } catch(_) {
+        window.location.href = url;
+      }
+    }
     toast("Opening customer's WhatsApp chat with clickable PDF bill link!");
   };
 
@@ -5384,7 +5400,10 @@ $("go").onclick=function(){
 
   if($("cPhone")){
     $("cPhone").addEventListener("input", syncNewBillWaBtn);
+    $("cPhone").addEventListener("keyup", syncNewBillWaBtn);
+    $("cPhone").addEventListener("paste", function(){ setTimeout(syncNewBillWaBtn, 20); });
     $("cPhone").addEventListener("change", syncNewBillWaBtn);
+    $("cPhone").addEventListener("blur", syncNewBillWaBtn);
   }
 
   // Initial sync
