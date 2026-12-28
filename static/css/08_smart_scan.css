@@ -159,3 +159,51 @@
     #tzPtAddBtn{width:100% !important;padding:11px 14px !important;font-size:14px !important;margin-top:4px !important}
   }
   .tzpt-lbl{display:block;font-size:11px;font-weight:700;color:#94a3b8;margin:0 0 3px 2px}
+
+  /* === PhonePe-Style Floating Round Purple Scan Button === */
+  #tzSmartScanFab{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;
+    width:60px !important;height:60px !important;padding:0 !important;
+    border-radius:50% !important;
+    border:4px solid #0b1120 !important;
+    background:linear-gradient(145deg,#8b5cf6,#6d28d9) !important;color:#fff !important;
+    display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:0 !important;
+    box-shadow:0 8px 24px rgba(109,40,217,.58),0 0 0 2px rgba(167,139,250,.35) !important;
+  }
+  [data-theme="light"] #tzSmartScanFab{
+    border-color:#ffffff !important;
+    box-shadow:0 8px 24px rgba(109,40,217,.45) !important;
+  }
+  #tzSmartScanFab svg{width:26px !important;height:26px !important;display:block !important}
+  #tzSmartScanFab .tzss-fab-lbl{
+    display:none !important;
+  }
+  @media(max-width:899px){
+    #tzBottomNav{
+      height:64px !important;
+      padding:0 4px env(safe-area-inset-bottom,0px) !important;
+      overflow:visible !important;
+    }
+    #tzBottomNav .tzss-nav-spacer{
+      display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:flex-end !important;
+      flex:0 0 68px !important;height:64px !important;position:relative !important;overflow:visible !important;
+      padding-bottom:6px !important;
+    }
+    #tzBottomNav .tzss-nav-spacer::after{
+      content:"Scan";font-size:9.5px;font-weight:700;color:#94a3b8;line-height:1;margin-top:2px;
+      pointer-events:none;
+    }
+    [data-theme="light"] #tzBottomNav .tzss-nav-spacer::after{color:#475569}
+    #tzBottomNav #tzSmartScanFab{
+      position:absolute !important;left:50% !important;top:-22px !important;bottom:auto !important;
+      transform:translateX(-50%) !important;
+      width:58px !important;height:58px !important;min-width:58px !important;min-height:58px !important;
+      flex:none !important;border-radius:50% !important;padding:0 !important;margin:0 !important;
+      z-index:9999 !important;
+    }
+    #tzBottomNav #tzSmartScanFab:hover{transform:translateX(-50%) translateY(-2px) scale(1.04) !important}
+    #tzBottomNav #tzSmartScanFab:active{transform:translateX(-50%) scale(.94) !important}
+    #tzBottomNav > button:not(#tzSmartScanFab){
+      height:100% !important;justify-content:center !important;padding:6px 2px !important;
+    }
+  }
