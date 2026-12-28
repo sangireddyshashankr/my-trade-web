@@ -167,7 +167,7 @@
         <div class="tz-pack-tax">No card required</div>
         <ul class="tz-pack-list">
           <li><span class="ok">&#10003;</span><span>Money Tracker &amp; Budgets</span></li>
-          <li><span class="ok">&#10003;</span><span>PhonePe PDF &amp; Screenshot Import</span></li>
+          <li><span class="ok">&#10003;</span><span>UPI PDF &amp; Screenshot Import</span></li>
           <li><span class="ok">&#10003;</span><span>Smart Auto-Category Rules</span></li>
           <li><span class="ok">&#10003;</span><span>Udhaar, Goals &amp; Backup JSON</span></li>
         </ul>
@@ -461,7 +461,7 @@
         <p>Track daily income and expenses — saved locally and synced to Supabase.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <label class="btn sec sm" style="margin:0;cursor:pointer" title="Import PhonePe PDF, bank PDF, or CSV statement">&#8681; Import CSV / PDF<input type="file" id="csvImportInput" accept=".csv,.pdf,text/csv,application/pdf" style="display:none"></label>
+        <label class="btn sec sm" style="margin:0;cursor:pointer" title="Import UPI PDF, bank PDF, or CSV statement">&#8681; Import CSV / PDF<input type="file" id="csvImportInput" accept=".csv,.pdf,text/csv,application/pdf" style="display:none"></label>
         <button type="button" class="btn sec sm" id="pushLocalBtn" title="Upload older entries saved only on this device to Supabase">&#8593; Sync Local to Cloud</button>
         <span id="syncBadge" class="badge gr">Ready</span>
       </div>
@@ -489,7 +489,7 @@
           <input type="file" id="scanPayInput" accept="image/*" style="display:none">
         </h2>
         <div id="scanPayStatus" style="display:none;margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;line-height:1.4"></div>
-        <div class="mu" style="font-size:11px;margin:-4px 0 10px">Tip: Upload a single receipt OR a full GPay / PhonePe / Paytm history screenshot (image is never saved).</div>
+        <div class="mu" style="font-size:11px;margin:-4px 0 10px">Tip: Upload a single receipt OR a full UPI payment history screenshot (image is never saved).</div>
         <div id="scanMultiBox" style="display:none;margin:0 0 14px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.55);border:1px solid rgba(99,102,241,0.4)"></div>
         <div class="grid">
           <div><label>Type</label><select id="ty"><option value="e">Expense (Spent)</option><option value="i">Income (Earned)</option></select></div>
@@ -755,7 +755,7 @@
             <img id="bizQrPreview" alt="Payment QR Preview" style="width:68px;height:68px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--bd);padding:3px;display:none">
             <div style="flex:1;min-width:180px">
               <div style="font-size:13px;font-weight:700">Payment QR Code <span class="mu" style="font-weight:400">(optional)</span></div>
-              <div class="mu" style="font-size:12px">Upload your PhonePe / GPay / Paytm QR image — or leave blank and enter your <b>UPI ID</b> above to auto-generate a QR with the exact bill amount!</div>
+              <div class="mu" style="font-size:12px">Upload your UPI QR image — or leave blank and enter your <b>UPI ID</b> above to auto-generate a QR with the exact bill amount!</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <label class="btn sec sm" style="margin:0;cursor:pointer">Upload QR<input id="bizQrFile" type="file" accept="image/*" style="display:none"></label>
@@ -1088,11 +1088,11 @@
   </div>
   <div class="ssr-ai-pane active" id="aipane-chat">
     <div class="ssr-ai-msgs" id="ssrAiMsgs">
-      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>PhonePe import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>Trackosh Packs</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
+      <div class="ssr-ai-msg bot">Hi! Ask me anything about <b>Money Tracker</b>, <b>UPI import</b>, <b>GST Billing</b>, <b>WhatsApp bills</b>, or <b>Trackosh Packs</b> — or switch to <b>Feedback</b> to send a live note to the owner.</div>
     </div>
     <div class="ssr-ai-quick">
       <button type="button" class="ssr-ai-q" data-aiq="How do I send a bill on WhatsApp?">WhatsApp PDF</button>
-      <button type="button" class="ssr-ai-q" data-aiq="How to import PhonePe PDF?">PhonePe Import</button>
+      <button type="button" class="ssr-ai-q" data-aiq="How to import UPI PDF?">UPI Import</button>
       <button type="button" class="ssr-ai-q" data-aiq="What are the Trackosh packs and prices?">Plans &amp; Prices</button>
       <button type="button" class="ssr-ai-q" data-aiq="How does Cash vs Digital work?">Cash vs Digital</button>
     </div>
@@ -1221,7 +1221,7 @@
 <!-- Trackosh v7 Clean UX Upgrade: Money Tracker 3-Tabs + Intraday Paper Journal & AI Trade Review -->
 <link id="tzV7CleanUpgrade" rel="stylesheet" href="/static/css/07_v7_upgrade.css?v=3">
 <script id="tzV7CleanUpgradeScript" src="/static/js/12_v7_trade_analyzer.js?v=3"></script>
-<link id="tzSmartScanStyle" rel="stylesheet" href="/static/css/08_smart_scan.css?v=3">
+<link id="tzSmartScanStyle" rel="stylesheet" href="/static/css/08_smart_scan.css?v=4">
 
 <button type="button" id="tzSmartScanFab" aria-label="Open Smart AI Scanner" title="Scan receipt, UPI screenshot, or stock chart">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1297,5 +1297,7 @@
 
 <script id="tzFeatureTourScript" src="/static/js/16_feature_tour.js?v=1"></script>
 <script id="tzEmailOtpScript" src="/static/js/17_email_otp.js?v=2"></script>
+<link id="tzHomeHubStyle" rel="stylesheet" href="/static/css/11_trackosh_home.css?v=1">
+<script id="tzHomeHubScript" src="/static/js/18_trackosh_home.js?v=1"></script>
 </body>
 </html>
