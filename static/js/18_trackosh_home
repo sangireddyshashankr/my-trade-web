@@ -108,6 +108,11 @@
   function goHomeMode(){
     document.body.classList.remove("tz-focus-mode");
     document.body.classList.add("tz-home-mode");
+    document.querySelectorAll('#tzBottomNav button[data-bt], nav button[data-t]').forEach(function(b){
+      var id = b.getAttribute("data-bt") || b.getAttribute("data-t");
+      b.classList.toggle("active", id === "home");
+      b.classList.toggle("on", id === "home");
+    });
     refreshStats();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -328,7 +333,18 @@
       }
     });
 
-    // 6. Wire sidebar & bottom nav buttons to enter Focus Mode cleanly
+    // 6. Add Home button into mobile bottom nav (#tzBottomNav) if missing
+    var bnEl = document.getElementById("tzBottomNav");
+    if (bnEl && !bnEl.querySelector('button[data-bt="home"]')){
+      var hb = document.createElement("button");
+      hb.type = "button";
+      hb.setAttribute("data-bt", "home");
+      hb.innerHTML = '<span class="bn-ic">&#127968;</span><span class="bn-lb">Home</span>';
+      hb.classList.add("active");
+      bnEl.insertBefore(hb, bnEl.firstChild);
+    }
+
+    // 7. Wire sidebar & bottom nav buttons to enter Focus Mode or return Home cleanly
     document.querySelectorAll("nav button[data-t], #tzBottomNav button[data-bt]").forEach(function(b){
       if (b.dataset.tzyNav) return;
       b.dataset.tzyNav = "1";
