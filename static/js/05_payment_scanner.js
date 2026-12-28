@@ -6,7 +6,7 @@
     var box = document.getElementById("scanMultiBox");
     if (!btn || !inp || !st || !box) return;
 
-    var SCAN_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+    var SCAN_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Education","Salary","Sales / Invoice","Trading P/L","Other"];
     var scannedEntries = [];
 
     function escH(s){

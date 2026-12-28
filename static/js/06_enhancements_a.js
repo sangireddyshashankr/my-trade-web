@@ -1,5 +1,5 @@
 (function(){
-  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Education","Salary","Sales / Invoice","Trading P/L","Other"];
   var K_BUD = "tz_budgets_v1", K_REC = "tz_recurring_v1", K_UDH = "tz_udhaar_v1", K_STK = "tz_stock_v1", K_JR = "tz_journal_v1", K_WL = "tz_watchlist_v1", K_SYNCED_INV = "tz_synced_invs_v1";
 
   function ld(k, fb){ try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? fb : v; } catch(_) { return fb; } }

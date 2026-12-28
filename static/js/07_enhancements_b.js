@@ -1,6 +1,6 @@
 (function(){
   var K_RULES = "tz_cat_rules_v1";
-  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Education","Salary","Sales / Invoice","Trading P/L","Other"];
 
   var DEFAULT_PATTERNS = [
     ["Groceries", /blinkit|zepto|instamart|bigbasket|bbnow|dmart|jiomart|kirana|grocer|vegetable|veggie|fruit|milk|dairy|amul|atta|rice|dal|supermarket|provision|reliance smart|more supermarket/i],
@@ -8,6 +8,7 @@
     ["Trading P/L", /invested in|mutual fund|flexi cap|mid cap|small cap|large cap|index fund|sip|mfp\d|folio|zerodha|groww|upstox|angel|kite|dhan|nifty|sensex|dividend|stock|share|nse|bse|amc/i],
     ["Transport", /hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|ola|rapido|metro|irctc|railway|train|redbus|abhibus|bus|auto|toll|fastag|parking|cab|flight|indigo/i],
     ["Entertainment", /pocket\s*fm|netflix|prime video|hotstar|spotify|youtube|bookmyshow|movie|cinema|pvr|inox|game|steam/i],
+    ["Education", /school|college|tuition|university|coaching|course|udemy|coursera|exam fee|semester|books|book store|stationery|notebook|hostel fee|academy|class fee|education/i],
     ["Business", /print\s*point|xerox|print|stationery|courier|delhivery|dtdc|invoice|wholesale|supplier|gst/i],
     ["Health", /apollo|medplus|pharmacy|medical|hospital|clinic|doctor|lab|diagnostic|pathology|medicine|tablet|gym|protein|cult/i],
     ["Bills", /jio|airtel|bsnl|recharge|electric|bescom|tneb|water bill|gas|lpg|wifi|broadband|fibernet|postpaid|rent|emi|insurance|lic|bill/i],
@@ -60,6 +61,7 @@
       ["Sales / Invoice", /sales\s*\/?\s*invoice|sales|invoice/i],
       ["Trading P/L", /trading\s*p\/?l|trading|investment|invest|mutual\s*fund|sip|stock/i],
       ["Entertainment", /entertainment|movie|music|ott|subscription/i],
+      ["Education", /education|school|college|tuition|fees|course|book|exam|study/i],
       ["Transport", /\b(?:transport|travel|fuel|petrol|diesel|cab|bus|train|metro|auto)\b/i],
       ["Shopping", /shopping|shop|store|clothes/i],
       ["Business", /business|office|print|xerox/i],

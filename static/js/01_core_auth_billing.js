@@ -1,6 +1,6 @@
 // ---- Supabase Config (Publishable key — safe for browser with RLS)
 var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuY3lxdmJibHdiZG53b2R0Ym9kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MDIwMzIsImV4cCI6MjExMzM3ODAzMn0.FIyZ34WqfuRF9EfFVtv8v-Bn-B3Sm8si4f1--CKe8ew";
+var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var TRIAL_KEY = "ssr_trial_started_at";
 var TRIAL_DAYS = 90; // 3 months free use
@@ -977,7 +977,7 @@ function renderFin(){
   var totalCount = sortedAll.length;
   var showAll = !!window._ssrShowAllEntries;
   var l = showAll ? sortedAll : sortedAll.slice(0, 40);
-  var EDIT_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var EDIT_CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Education","Salary","Sales / Invoice","Trading P/L","Other"];
   var editingId = (window._tzEditingId != null) ? String(window._tzEditingId) : null;
   var rowsHtml = l.length ? l.map(function(x){
     var md = entryMode(x);

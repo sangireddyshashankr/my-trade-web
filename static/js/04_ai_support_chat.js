@@ -1,5 +1,5 @@
 (function(){
-  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Salary","Sales / Invoice","Trading P/L","Other"];
+  var CATS = ["Food","Groceries","Transport","Bills","Business","Shopping","Health","Entertainment","Education","Salary","Sales / Invoice","Trading P/L","Other"];
   var parsedRows = [];
 
   function parseCSVLine(line){
@@ -30,6 +30,7 @@
     if(/invested in|mutual fund|flexi cap|mid cap|small cap|large cap|index fund|sip|mfp\d|folio|zerodha|groww|upstox|angel|kite|dhan|nifty|sensex|dividend|stock|share|nse|bse|amc/.test(t)) return "Trading P/L";
     if(/hpcl|bpcl|iocl|indian oil|shell|petrol|diesel|fuel|uber|\bola\b|rapido|metro|irctc|railway|train|redbus|abhibus|\bbus\b|auto|toll|fastag|parking|\bcab\b|flight|indigo/.test(t)) return "Transport";
     if(/pocket\s*fm|netflix|prime video|hotstar|spotify|youtube|bookmyshow|movie|cinema|pvr|inox|game|steam/.test(t)) return "Entertainment";
+    if(/school|college|tuition|university|coaching|course|udemy|coursera|exam fee|semester|books|book store|stationery|notebook|hostel fee|academy|class fee|education/.test(t)) return "Education";
     if(/print\s*point|xerox|print|stationery|courier|delhivery|dtdc|invoice|wholesale|supplier|gst/.test(t)) return "Business";
     if(/apollo|medplus|pharmacy|medical|hospital|clinic|doctor|lab|diagnostic|pathology|medicine|tablet|gym|protein|cult/.test(t)) return "Health";
     if(/jio|airtel|bsnl|recharge|electric|bescom|tneb|water bill|gas|lpg|wifi|broadband|fibernet|postpaid|rent|emi|insurance|lic|bill/.test(t)) return "Bills";
