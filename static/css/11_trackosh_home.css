@@ -14,7 +14,8 @@ body.tz-home-mode #tzQuickStart,
 body.tz-home-mode #tzqsReopenBtn,
 body.tz-home-mode #tzTodayDash,
 body.tz-home-mode #tzSetupGuide{display:none !important}
-body.tz-home-mode main > section.tab{display:none !important}
+body.tz-home-mode main > section{display:none !important}
+#tzQuickStart,#tzqsReopenBtn{display:none !important}
 body.tz-focus-mode #tzQuickStart,
 body.tz-focus-mode #tzqsReopenBtn,
 body.tz-focus-mode #tzTodayDash,
