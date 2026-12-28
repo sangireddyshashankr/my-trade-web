@@ -880,7 +880,7 @@ async def list_feedback(request: Request):
 
 _SCAN_CATS = [
     "Food", "Groceries", "Transport", "Bills", "Business", "Shopping",
-    "Health", "Entertainment", "Salary", "Sales / Invoice", "Trading P/L", "Other"
+    "Health", "Entertainment", "Education", "Salary", "Sales / Invoice", "Trading P/L", "Other"
 ]
 
 @app.post("/api/scan-payment")
