@@ -939,7 +939,7 @@ async def scan_payment_screenshot(request: Request):
         }],
         "generationConfig": {
             "temperature": 0.1,
-            "maxOutputTokens": 2048,
+            "maxOutputTokens": 4096,
             "responseMimeType": "application/json",
         },
     }).encode("utf-8")
@@ -962,7 +962,21 @@ async def scan_payment_screenshot(request: Request):
             raw_txt = "".join(str(pt.get("text") or "") for pt in parts).strip()
             if raw_txt.startswith("```"):
                 raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.S).strip()
-            parsed = json.loads(raw_txt)
+            try:
+                parsed = json.loads(raw_txt)
+            except json.JSONDecodeError:
+                # Salvage any complete transaction objects if Gemini truncated the tail of a long list
+                salvaged = []
+                for m_obj in re.finditer(r'\{[^{}]*"amount"[^{}]*\}', raw_txt):
+                    try:
+                        obj = json.loads(m_obj.group(0))
+                        if isinstance(obj, dict) and obj.get("amount"):
+                            salvaged.append(obj)
+                    except Exception:
+                        continue
+                if not salvaged:
+                    raise
+                parsed = {"entries": salvaged}
             if isinstance(parsed, dict) and parsed.get("error"):
                 return JSONResponse({"ok": False, "error": str(parsed["error"])[:180]}, status_code=422)
 
@@ -1005,8 +1019,11 @@ async def scan_payment_screenshot(request: Request):
         except urllib.error.HTTPError as e:
             last_err = f"Gemini HTTP {e.code}"
             continue
-        except Exception as e:
-            last_err = str(e)[:120]
+        except json.JSONDecodeError:
+            last_err = "The screenshot had too many lines to read at once. Try cropping it into smaller screenshots."
+            continue
+        except Exception:
+            last_err = "Please try again with a clearer screenshot."
             continue
 
     return JSONResponse(
