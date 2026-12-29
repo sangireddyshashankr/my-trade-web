@@ -184,16 +184,27 @@
       qb.querySelectorAll(".tz-fq-btn").forEach(function(b){
         b.onclick = function(){
           var targetId = b.dataset.fq;
+          var tgtEl = document.getElementById(targetId);
+          var isOpening = !(tgtEl && tgtEl.open && !tgtEl.classList.contains("tzv7-hide"));
+          var budEl = document.getElementById("tzBudgetDetails");
+          var planRow = (budEl && budEl.parentNode && budEl.parentNode.classList && budEl.parentNode.classList.contains("grid-2")) ? budEl.parentNode : null;
+
           tools.forEach(function(t){
             var el = document.getElementById(t.id);
-            if(el) el.open = (t.id === targetId ? !el.open : false);
+            if(!el) return;
+            var show = (t.id === targetId && isOpening);
+            el.open = show;
+            el.classList.toggle("tzv7-hide", !show);
           });
+          if(planRow){
+            var needPlanRow = isOpening && (targetId === "tzBudgetDetails" || targetId === "tzRecurDetails");
+            planRow.classList.toggle("tzv7-hide", !needPlanRow);
+          }
           qb.querySelectorAll(".tz-fq-btn").forEach(function(x){
             var d = document.getElementById(x.dataset.fq);
-            x.classList.toggle("active", !!(d && d.open));
+            x.classList.toggle("active", !!(d && d.open && !d.classList.contains("tzv7-hide")));
           });
-          var tgt = document.getElementById(targetId);
-          if(tgt && tgt.open) tgt.scrollIntoView({ behavior:"smooth", block:"nearest" });
+          if(tgtEl && isOpening) tgtEl.scrollIntoView({ behavior:"smooth", block:"nearest" });
         };
       });
     }
