@@ -618,9 +618,15 @@
           try{
             var _bp = JSON.parse(localStorage.getItem("ssr_biz_profile_v2") || "null");
             if(_bp && typeof _bp === "object" && typeof biz === "object"){
-              biz = Object.assign({}, biz, _bp);
-              if(typeof loadProfileUI === "function") loadProfileUI();
-              if(typeof renderBizSummaryMode === "function") renderBizSummaryMode(false);
+              var _isEditingBiz = !!window._tzBizEditing || (function(){
+                var ef = document.getElementById("bizEditForm");
+                return !!(ef && ef.style && ef.style.display === "block");
+              })();
+              if(!_isEditingBiz){
+                biz = Object.assign({}, biz, _bp);
+                if(typeof loadProfileUI === "function") loadProfileUI();
+                if(typeof renderBizSummaryMode === "function") renderBizSummaryMode(false);
+              }
             }
           }catch(_e){}
           renderGoals(); renderQuotes();
@@ -675,9 +681,13 @@
     if(!em) return;
     _tzPullBusy = true;
     try {
+      var _ef = document.getElementById("bizEditForm");
+      var _editingBiz = !!window._tzBizEditing || !!(_ef && _ef.style && _ef.style.display === "block");
+      var _ae = document.activeElement;
+      var _typingInForm = !!(_ae && (_ae.tagName === "INPUT" || _ae.tagName === "TEXTAREA" || _ae.tagName === "SELECT") && _ae.closest && _ae.closest("#bizEditForm, #catForm, #billItems, #tzNameModal"));
       await pullCloudState();
       var now = Date.now();
-      if((forceDb || (now - _tzLastDbPoll) >= 2800) && typeof syncAllFromSupabase === "function"){
+      if(!_editingBiz && !_typingInForm && (forceDb || (now - _tzLastDbPoll) >= 2800) && typeof syncAllFromSupabase === "function"){
         _tzLastDbPoll = now;
         await syncAllFromSupabase(em);
         if(typeof window.tzRefreshHome === "function") try { window.tzRefreshHome(); } catch(_e){}
@@ -1147,3 +1157,29 @@
   renderQuotes();
   setTimeout(pullCloudState, 1200);
 })();
+
+
+  // Protect Edit Business form from being auto-closed by background live sync
+  (function(){
+    var _origBizMode = window.renderBizSummaryMode;
+    if(typeof _origBizMode === "function" && !_origBizMode._tzGuarded){
+      var _wrapped = function(editing){
+        if(editing === true) window._tzBizEditing = true;
+        else if(editing === false && window._tzBizEditing){
+          // Ignore background sync calls while user is editing
+          var st = new Error().stack || "";
+          if(st.indexOf("syncAllFromSupabase") !== -1 || st.indexOf("pullCloudState") !== -1) return;
+          window._tzBizEditing = false;
+        }
+        return _origBizMode.apply(this, arguments);
+      };
+      _wrapped._tzGuarded = true;
+      window.renderBizSummaryMode = _wrapped;
+    }
+    var cb = document.getElementById("cancelBizEditBtn");
+    if(cb) cb.addEventListener("click", function(){ window._tzBizEditing = false; }, true);
+    var sbBtn = document.getElementById("saveBizBtn");
+    if(sbBtn) sbBtn.addEventListener("click", function(){ window._tzBizEditing = false; }, true);
+    var eb = document.getElementById("editBizBtn");
+    if(eb) eb.addEventListener("click", function(){ window._tzBizEditing = true; }, true);
+  })();
