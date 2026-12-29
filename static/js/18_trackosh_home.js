@@ -11,17 +11,94 @@
   function inr(n){
     return _cs18() + Number(n || 0).toLocaleString((window.tzGetCurrLocale ? window.tzGetCurrLocale() : ({"INR":"en-IN","USD":"en-US","EUR":"de-DE","GBP":"en-GB","AED":"en-AE"}[localStorage.getItem("tz_currency_v1")||"INR"]||"en-IN")), { maximumFractionDigits: 0 });
   }
+  var NAME_KEY = "tz_display_name_v1";
+  var NAME_ASKED_KEY = "tz_name_asked_v1";
+
+  function getSavedName(){
+    try { return (localStorage.getItem(NAME_KEY) || "").trim(); } catch(e){ return ""; }
+  }
   function getUserName(){
     try{
-      var em = (typeof currentEmail === "string" && currentEmail) ? currentEmail : (localStorage.getItem("tz_last_email") || "");
+      var saved = getSavedName();
+      if (saved) return saved;
       var b = (typeof biz !== "undefined" && biz && biz.name) ? biz.name.trim() : "";
       if (b) return b;
+      var em = (typeof currentEmail === "string" && currentEmail)
+        ? currentEmail
+        : (localStorage.getItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email") || localStorage.getItem("tz_last_email") || "");
       if (em && em.indexOf("@") !== -1){
         var raw = em.split("@")[0].replace(/[._0-9]+/g, " ").trim();
         if (raw) return raw.charAt(0).toUpperCase() + raw.slice(1).split(" ")[0];
       }
     }catch(e){}
     return "Friend";
+  }
+
+  function openNamePrompt(isFirstTime){
+    var old = document.getElementById("tzNameModal");
+    if (old) old.remove();
+    var ov = document.createElement("div");
+    ov.id = "tzNameModal";
+    ov.style.cssText = "position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.74);backdrop-filter:blur(4px);padding:16px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+    ov.innerHTML =
+      '<div style="width:100%;max-width:340px;background:#131c31;color:#f8fafc;border:1px solid rgba(167,139,250,.32);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)">' +
+        '<div style="font-size:18px;font-weight:800;margin-bottom:6px">' + (isFirstTime ? "Welcome to Trackosh &#128075;" : "What should we call you?") + '</div>' +
+        '<div style="font-size:13px;color:#94a3b8;line-height:1.45;margin-bottom:14px">Enter your name so we can greet you personally on your Home screen.</div>' +
+        '<input id="tzNameInput" type="text" maxlength="30" placeholder="e.g. Shashank" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:#0b1120;color:#f8fafc;font-size:15px;outline:none" />' +
+        '<div style="display:flex;gap:8px;margin-top:14px">' +
+          '<button type="button" id="tzNameSkipBtn" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.28);background:transparent;color:#cbd5e1;font-weight:700;font-size:13.5px;cursor:pointer">Skip</button>' +
+          '<button type="button" id="tzNameSaveBtn" style="flex:1.4;padding:10px 12px;border-radius:12px;border:0;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer">Save Name</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    var inp = document.getElementById("tzNameInput");
+    var cur = getSavedName();
+    if (cur && inp) inp.value = cur;
+    if (inp) setTimeout(function(){ try { inp.focus(); } catch(e){} }, 60);
+
+    function finishSave(){
+      var val = (inp ? inp.value : "").trim().slice(0, 30);
+      if (!val) { if (inp) inp.focus(); return; }
+      try {
+        localStorage.setItem(NAME_KEY, val);
+        localStorage.setItem(NAME_ASKED_KEY, "1");
+      } catch(e){}
+      if (typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+      refreshStats();
+      ov.remove();
+      if (typeof toast === "function") try { toast("Hi " + val + "! Name saved."); } catch(e){}
+    }
+    function skipPrompt(){
+      try { localStorage.setItem(NAME_ASKED_KEY, "1"); } catch(e){}
+      if (typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+      ov.remove();
+    }
+
+    document.getElementById("tzNameSaveBtn").onclick = finishSave;
+    document.getElementById("tzNameSkipBtn").onclick = skipPrompt;
+    if (inp) inp.addEventListener("keydown", function(e){ if (e.key === "Enter") finishSave(); });
+  }
+  window.tzOpenNamePrompt = openNamePrompt;
+
+  function maybeAskFirstTimeName(){
+    var gate = document.getElementById("emailGate");
+    if (gate && gate.style.display === "flex") return;
+    var hasEmail = false;
+    try { hasEmail = !!localStorage.getItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email"); } catch(e){}
+    if (!hasEmail) return;
+    // Wait if Settings currency picker is currently open
+    var subM = document.getElementById("tzstSubModal");
+    if (subM && subM.classList && subM.classList.contains("open")){
+      setTimeout(maybeAskFirstTimeName, 3000);
+      return;
+    }
+    var saved = getSavedName();
+    var asked = false;
+    try { asked = localStorage.getItem(NAME_ASKED_KEY) === "1"; } catch(e){}
+    if (!saved && !asked){
+      openNamePrompt(true);
+    }
   }
 
   function computeStats(){
@@ -59,7 +136,7 @@
     };
   }
 
-  var balHidden = true;
+  var balHidden = (function(){ try { return localStorage.getItem("tz_hide_bal_default_v1") !== "0"; } catch(e){ return true; } })();
 
   function refreshStats(){
     var s = computeStats();
@@ -194,7 +271,7 @@
         '<div class="tzy-hero-top">' +
           '<div>' +
             '<div class="tzy-hello">Hello</div>' +
-            '<div class="tzy-uname" id="tzyUserName">Friend</div>' +
+            '<div class="tzy-uname" id="tzyUserName" title="Tap to change your name" style="cursor:pointer">Friend</div>' +
           '</div>' +
           '<button type="button" class="tzy-hbtn" data-tzy="settings" title="Settings" aria-label="Settings">&#9881;</button>' +
         '</div>' +
@@ -204,13 +281,13 @@
         '<div class="tzy-bal-row">' +
           '<div>' +
             '<div class="tzy-bal-lbl">This Month Balance</div>' +
-            '<div class="tzy-bal-val" id="tzyBalVal">' + _cs18() + ' ••••••</div>' +
+            '<div class="tzy-bal-val" id="tzyBalVal">' + (balHidden ? _cs18() + " ••••••" : _cs18() + "0") + '</div>' +
           '</div>' +
-          '<button type="button" class="tzy-bal-pill" id="tzyBalBtn">Show Balance</button>' +
+          '<button type="button" class="tzy-bal-pill" id="tzyBalBtn">' + (balHidden ? "Show Balance" : "Hide Balance") + '</button>' +
         '</div>' +
         '<div class="tzy-stats">' +
-          '<div class="tzy-st"><small>Expenses</small><b id="tzyStatExp">••••</b></div>' +
-          '<div class="tzy-st"><small>Sales</small><b id="tzyStatSales">••••</b></div>' +
+          '<div class="tzy-st"><small>Expenses</small><b id="tzyStatExp">' + (balHidden ? "••••" : _cs18() + "0") + '</b></div>' +
+          '<div class="tzy-st"><small>Sales</small><b id="tzyStatSales">' + (balHidden ? "••••" : _cs18() + "0") + '</b></div>' +
           '<div class="tzy-st"><small>Due / Low</small><b id="tzyStatAlerts">All Clear</b></div>' +
         '</div>' +
       '</div>' +
@@ -365,11 +442,18 @@
     });
 
     window.tzRefreshHome = refreshStats;
+    window.tzSetBalHidden = function(h){ balHidden = !!h; refreshStats(); };
+    var unEl = document.getElementById("tzyUserName");
+    if (unEl && !unEl.dataset.tzNameTap){
+      unEl.dataset.tzNameTap = "1";
+      unEl.onclick = function(){ openNamePrompt(false); };
+    }
     // Start in clean Home Mode & refresh numbers after cloud sync
     document.body.classList.add("tz-home-mode");
     refreshStats();
     setTimeout(refreshStats, 1500);
     setTimeout(refreshStats, 4000);
+    setTimeout(maybeAskFirstTimeName, 3800);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);

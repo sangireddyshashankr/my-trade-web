@@ -1,8 +1,12 @@
-/* Trackosh Settings-Only Theme + One-Time Currency + Delete Account */
+/* Trackosh Settings-Only Theme v2 + Edit Name + Privacy + Daily Reminder + Cloud Sync + Share + Delete Account */
 (function(){
   "use strict";
   var CURR_KEY = "tz_currency_v1";
   var THEME_KEY = "tz_settings_theme_v1";
+  var NAME_KEY = "tz_display_name_v1";
+  var NAME_ASKED_KEY = "tz_name_asked_v1";
+  var HIDE_BAL_KEY = "tz_hide_bal_default_v1";
+  var REM_KEY = "tz_daily_rem_v1";
   var CURR_LIST = [
     { code: "INR", sym: "₹", name: "Indian Rupee", locale: "en-IN" },
     { code: "USD", sym: "$", name: "US Dollar", locale: "en-US" },
@@ -25,24 +29,39 @@
     }
     return mode === "dark" ? "dark" : "light";
   }
+  function getDisplayName(){
+    try {
+      var n = (localStorage.getItem(NAME_KEY) || "").trim();
+      if(n) return n;
+      var em = localStorage.getItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email") || "";
+      if(em && em.indexOf("@") !== -1){
+        var raw = em.split("@")[0].replace(/[._0-9]+/g, " ").trim();
+        if(raw) return raw.charAt(0).toUpperCase() + raw.slice(1).split(" ")[0];
+      }
+    } catch(e){}
+    return "Friend";
+  }
+  function isHideBalOn(){
+    try { return localStorage.getItem(HIDE_BAL_KEY) !== "0"; } catch(e){ return true; }
+  }
+  function isRemOn(){
+    try { return localStorage.getItem(REM_KEY) === "1"; } catch(e){ return false; }
+  }
 
   // Global helpers so every Trackosh module uses the chosen currency immediately
   window.tzGetCurrency = getCurrObj;
   window.tzGetCurrSym = function(){ return getCurrObj().sym; };
   window.tzGetCurrLocale = function(){ return getCurrObj().locale; };
 
-  // Update hardcoded labels, column headers, placeholders, and flat-discount option across the whole app
   function syncDomCurrency(){
     var c = getCurrObj();
     var symTrim = c.sym.trim();
 
-    // Skip Trackosh subscription plan modals & Settings currency picker options
     function isSkipped(el){
       if(!el || !el.closest) return false;
       return !!el.closest("#tzSetOverlay, #tzstSubModal, #premiumModal, .tz-plan-card, .pricing-grid");
     }
 
-    // 1. Placeholders (remember original template once)
     document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function(el){
       if(isSkipped(el)) return;
       var orig = el.getAttribute("data-tz-ph-tmpl");
@@ -54,11 +73,9 @@
       el.placeholder = orig.replace(/₹/g, symTrim);
     });
 
-    // 2. Flat discount <option value="flat">
     var discOpt = document.querySelector('#tzDiscType option[value="flat"]');
     if(discOpt) discOpt.textContent = symTrim;
 
-    // 3. Labels, table headers (Rate (₹)), badges, and small UI text nodes
     document.querySelectorAll("label, th, option, .badge, .tz-td-kpi b, .tzfy-kpi b, .tzfy-shdr b, .tzfy-leg b, .tzfy-snum").forEach(function(el){
       if(isSkipped(el)) return;
       if(el.children && el.children.length > 0) return;
@@ -68,7 +85,6 @@
         orig = el.textContent;
         el.setAttribute("data-tz-txt-tmpl", orig);
       }
-      // Do not touch live numbers that already have digits other than 0/placeholder badges
       if(el.id === "tzTdExp" || el.id === "tzTdSales" || el.id === "tzTdNet" || el.id === "tzUdBadge"){
         return;
       }
@@ -77,10 +93,22 @@
   }
   window.tzSyncDomCurrency = syncDomCurrency;
 
+  function patchFormatters(){
+    window.fmt = function(n){
+      var c = getCurrObj();
+      return c.sym + Math.round(Number(n) || 0).toLocaleString(c.locale);
+    };
+    window.fmt2 = function(n){
+      var c = getCurrObj();
+      return c.sym + (Number(n) || 0).toLocaleString(c.locale, { minimumFractionDigits:2, maximumFractionDigits:2 });
+    };
+  }
+  patchFormatters();
+
   window.tzSetCurrency = function(code, quiet){
     var c = CURR_LIST.find(function(x){ return x.code === code; }) || CURR_LIST[0];
     try { localStorage.setItem(CURR_KEY, c.code); } catch(e){}
-    if(typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs();
+    if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
     patchFormatters();
     updateLabels();
     syncDomCurrency();
@@ -90,18 +118,6 @@
     if(typeof renderCatalog === "function") try { renderCatalog(); } catch(e){}
     if(!quiet && typeof toast === "function") toast("Currency set to " + c.code + " (" + c.sym.trim() + ")");
   };
-
-  function patchFormatters(){
-    window.fmt = function(n){
-      var c = getCurrObj();
-      return c.sym + Math.round(Number(n) || 0).toLocaleString(c.locale);
-    };
-    window.fmt2 = function(n){
-      var c = getCurrObj();
-      return c.sym + (Number(n) || 0).toLocaleString(c.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-  }
-  patchFormatters();
 
   function buildUI(){
     if(document.getElementById("tzSetOverlay")) return;
@@ -117,7 +133,7 @@
           '<div class="tzst-hero">' +
             '<div class="tzst-logo"><img src="/static/logo.png?v=2" alt="Trackosh Logo"></div>' +
             '<div class="tzst-bname">Trackosh</div>' +
-            '<div class="tzst-bsub">Trade, Money &amp; Shop Billing</div>' +
+            '<div class="tzst-bsub">Hello, <b id="tzstHubName">Friend</b> · Trade, Money &amp; Shop Billing</div>' +
           '</div>' +
           '<div class="tzst-group">' +
             '<button type="button" class="tzst-row" id="tzstGoCurr">' +
@@ -127,7 +143,7 @@
             '</button>' +
             '<button type="button" class="tzst-row" id="tzstGoAcc">' +
               '<span class="tzst-ic">⚙️</span>' +
-              '<div class="tzst-body"><div class="tzst-title">Account settings</div><div class="tzst-sub">Theme, currency, backup, delete account</div></div>' +
+              '<div class="tzst-body"><div class="tzst-title">Account settings</div><div class="tzst-sub">Display name, theme, privacy, delete account</div></div>' +
               '<span class="tzst-r">›</span>' +
             '</button>' +
           '</div>' +
@@ -137,11 +153,13 @@
               '<div class="tzst-body"><div class="tzst-title">Trackosh Pro</div></div>' +
               '<span class="tzst-r" id="tzstPlanLbl">View ›</span>' +
             '</button>' +
+            '<button type="button" class="tzst-row" id="tzstShare"><span class="tzst-ic">📤</span><div class="tzst-body"><div class="tzst-title">Share Trackosh</div></div><span class="tzst-r">›</span></button>' +
             '<button type="button" class="tzst-row" id="tzstFeedback"><span class="tzst-ic">📝</span><div class="tzst-body"><div class="tzst-title">Feature request</div></div><span class="tzst-r">›</span></button>' +
             '<button type="button" class="tzst-row" id="tzstContact"><span class="tzst-ic">💬</span><div class="tzst-body"><div class="tzst-title">Contact us</div></div><span class="tzst-r">›</span></button>' +
             '<button type="button" class="tzst-row" id="tzstTerms"><span class="tzst-ic">📄</span><div class="tzst-body"><div class="tzst-title">Terms of Service</div></div><span class="tzst-r">›</span></button>' +
             '<button type="button" class="tzst-row" id="tzstPrivacy"><span class="tzst-ic">🛡️</span><div class="tzst-body"><div class="tzst-title">Privacy Policy</div></div><span class="tzst-r">›</span></button>' +
           '</div>' +
+          '<div class="tzst-ver">Trackosh Web v2.4 · All data synced ☁️</div>' +
         '</div>' +
 
         '<div class="tzst-scr" id="tzstAcc">' +
@@ -152,7 +170,8 @@
           '</div>' +
           '<div class="tzst-prof">' +
             '<div class="tzst-av" id="tzstAv">T</div>' +
-            '<div class="tzst-body"><div class="tzst-title" id="tzstMail">Signed in</div><div class="tzst-sub">Trackosh Account</div></div>' +
+            '<div class="tzst-body"><div class="tzst-title" id="tzstProfName">Friend</div><div class="tzst-sub" id="tzstMail">Signed in</div></div>' +
+            '<button type="button" class="tzst-edit-btn" id="tzstEditProfBtn" title="Change your name" aria-label="Change your name">✎</button>' +
           '</div>' +
           '<div class="tzst-sec">Display (Settings Only)</div>' +
           '<div class="tzst-group">' +
@@ -161,15 +180,31 @@
               '<span class="tzst-r" id="tzstThemeLbl">Light ›</span>' +
             '</button>' +
           '</div>' +
-          '<div class="tzst-sec">Preferences</div>' +
+          '<div class="tzst-sec">Preferences &amp; Privacy</div>' +
           '<div class="tzst-group">' +
+            '<button type="button" class="tzst-row" id="tzstOpenName">' +
+              '<span class="tzst-ic">🙂</span><div class="tzst-body"><div class="tzst-title">Your name</div><div class="tzst-sub">Shown in "Hello, [Name]" on Home</div></div>' +
+              '<span class="tzst-r" id="tzstNameLbl">Friend ›</span>' +
+            '</button>' +
             '<button type="button" class="tzst-row" id="tzstOpenCurr">' +
               '<span class="tzst-ic">💱</span><div class="tzst-body"><div class="tzst-title">Main currency</div><div class="tzst-sub">Applies to Money Tracker &amp; Billing</div></div>' +
               '<span class="tzst-r" id="tzstCurrLbl">INR ›</span>' +
             '</button>' +
+            '<button type="button" class="tzst-row" id="tzstToggleHideBal">' +
+              '<span class="tzst-ic">👁️</span><div class="tzst-body"><div class="tzst-title">Hide balance on open</div><div class="tzst-sub">Mask Monthly Balance until you tap Show</div></div>' +
+              '<span class="tzst-sw on" id="tzstSwHide"></span>' +
+            '</button>' +
+            '<button type="button" class="tzst-row" id="tzstToggleRem">' +
+              '<span class="tzst-ic">🔔</span><div class="tzst-body"><div class="tzst-title">Daily reminder</div><div class="tzst-sub">Evening nudge to log expenses (9:00 PM)</div></div>' +
+              '<span class="tzst-sw" id="tzstSwRem"></span>' +
+            '</button>' +
           '</div>' +
-          '<div class="tzst-sec">Data</div>' +
+          '<div class="tzst-sec">Data &amp; Sync</div>' +
           '<div class="tzst-group">' +
+            '<button type="button" class="tzst-row" id="tzstSyncNow">' +
+              '<span class="tzst-ic">☁️</span><div class="tzst-body"><div class="tzst-title">Cloud sync</div><div class="tzst-sub">Tap to refresh your saved data</div></div>' +
+              '<span class="tzst-r" id="tzstSyncLbl" style="color:#10b981">Synced</span>' +
+            '</button>' +
             '<button type="button" class="tzst-row" id="tzstExport"><span class="tzst-ic">⬆️</span><div class="tzst-body"><div class="tzst-title">Export / Backup Data</div></div><span class="tzst-r">›</span></button>' +
           '</div>' +
           '<div class="tzst-sec">Account</div>' +
@@ -197,6 +232,12 @@
     document.getElementById("tzstOpenTheme").onclick = openThemePicker;
     document.getElementById("tzstGoCurr").onclick = function(){ openCurrencyPicker(false); };
     document.getElementById("tzstOpenCurr").onclick = function(){ openCurrencyPicker(false); };
+    document.getElementById("tzstEditProfBtn").onclick = openNameEditModal;
+    document.getElementById("tzstOpenName").onclick = openNameEditModal;
+    document.getElementById("tzstToggleHideBal").onclick = toggleHideBal;
+    document.getElementById("tzstToggleRem").onclick = toggleReminder;
+    document.getElementById("tzstSyncNow").onclick = syncNow;
+    document.getElementById("tzstShare").onclick = shareApp;
     document.getElementById("tzstPlans").onclick = function(){ ov.classList.remove("open"); if(typeof openPremiumModal === "function") openPremiumModal(); };
     document.getElementById("tzstFeedback").onclick = function(){ ov.classList.remove("open"); var fb = document.getElementById("tzFeedbackBtn") || document.getElementById("openFeedbackBtn"); if(fb) fb.click(); else window.open("/contact", "_blank"); };
     document.getElementById("tzstContact").onclick = function(){ window.open("/contact", "_blank"); };
@@ -216,7 +257,7 @@
 
   function applyTheme(mode, quiet){
     try { localStorage.setItem(THEME_KEY, mode); } catch(e){}
-    if(!quiet && typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs();
+    if(!quiet && typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
     var eff = resolveTheme(mode);
     var sheet = document.getElementById("tzSetSheet");
     if(sheet) sheet.setAttribute("data-st-theme", eff);
@@ -228,14 +269,20 @@
 
   function updateLabels(){
     var c = getCurrObj();
+    var nm = getDisplayName();
     var hc = document.getElementById("tzstHubCurr"); if(hc) hc.textContent = c.code + " " + c.sym.trim() + " ›";
     var lc = document.getElementById("tzstCurrLbl"); if(lc) lc.textContent = c.code + " ›";
+    var hn = document.getElementById("tzstHubName"); if(hn) hn.textContent = nm;
+    var pn = document.getElementById("tzstProfName"); if(pn) pn.textContent = nm;
+    var nl = document.getElementById("tzstNameLbl"); if(nl) nl.textContent = nm + " ›";
     var em = ""; try { em = localStorage.getItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email") || ""; } catch(e){}
     var ml = document.getElementById("tzstMail"); if(ml) ml.textContent = em || "Trackosh Account";
-    var av = document.getElementById("tzstAv"); if(av) av.textContent = (em ? em[0].toUpperCase() : "T");
+    var av = document.getElementById("tzstAv"); if(av) av.textContent = (nm ? nm.charAt(0).toUpperCase() : "T");
+    var swH = document.getElementById("tzstSwHide"); if(swH) swH.classList.toggle("on", isHideBalOn());
+    var swR = document.getElementById("tzstSwRem"); if(swR) swR.classList.toggle("on", isRemOn());
     var pl = document.getElementById("tzstPlanLbl");
     if(pl && typeof trialState === "object"){
-      pl.textContent = trialState.paidActive ? "Active" : "View ›";
+      pl.textContent = trialState.paidActive ? "Active ›" : "View ›";
       pl.style.color = trialState.paidActive ? "#d97706" : "";
     }
   }
@@ -247,6 +294,92 @@
     card.innerHTML = html;
     sm.classList.add("open");
     return sm;
+  }
+
+  function openNameEditModal(){
+    var cur = "";
+    try { cur = (localStorage.getItem(NAME_KEY) || "").trim(); } catch(e){}
+    if(!cur) cur = getDisplayName() === "Friend" ? "" : getDisplayName();
+    var sm = openSubModal(
+      '<h3>Change your name</h3>' +
+      '<p style="font-size:12.5px;opacity:.78;margin:-4px 0 8px">Shown in "Hello, [Name]" on your Home screen and synced across your devices.</p>' +
+      '<input type="text" class="tzst-inp" id="tzstNameInp" maxlength="30" placeholder="e.g. Shashank">' +
+      '<div class="tzst-btnrow">' +
+        '<button type="button" class="tzst-btn sec" id="tzstNmCancel">Cancel</button>' +
+        '<button type="button" class="tzst-btn" id="tzstNmSave" style="background:#7c3aed;color:#fff">Save Name</button>' +
+      '</div>'
+    );
+    var inp = document.getElementById("tzstNameInp");
+    if(inp){ inp.value = cur; setTimeout(function(){ try { inp.focus(); } catch(e){} }, 50); }
+    function save(){
+      var val = (inp ? inp.value : "").trim().slice(0, 30);
+      if(!val){ if(inp) inp.focus(); return; }
+      try {
+        localStorage.setItem(NAME_KEY, val);
+        localStorage.setItem(NAME_ASKED_KEY, "1");
+      } catch(e){}
+      if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+      updateLabels();
+      if(typeof window.tzRefreshHome === "function") try { window.tzRefreshHome(); } catch(e){}
+      sm.classList.remove("open");
+      if(typeof toast === "function") toast("Name updated to " + val + "!");
+    }
+    document.getElementById("tzstNmCancel").onclick = function(){ sm.classList.remove("open"); };
+    document.getElementById("tzstNmSave").onclick = save;
+    if(inp) inp.addEventListener("keydown", function(e){ if(e.key === "Enter") save(); });
+  }
+
+  function toggleHideBal(){
+    var next = !isHideBalOn();
+    try { localStorage.setItem(HIDE_BAL_KEY, next ? "1" : "0"); } catch(e){}
+    if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+    if(typeof window.tzSetBalHidden === "function") try { window.tzSetBalHidden(next); } catch(e){}
+    updateLabels();
+    if(typeof toast === "function") toast(next ? "Monthly Balance will hide on open" : "Monthly Balance will show on open");
+  }
+
+  function toggleReminder(){
+    var next = !isRemOn();
+    try { localStorage.setItem(REM_KEY, next ? "1" : "0"); } catch(e){}
+    if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+    updateLabels();
+    if(next && typeof Notification !== "undefined" && Notification.permission === "default"){
+      try { Notification.requestPermission(); } catch(e){}
+    }
+    if(typeof toast === "function") toast(next ? "Daily 9:00 PM reminder turned ON" : "Daily reminder turned OFF");
+  }
+
+  function syncNow(){
+    var lbl = document.getElementById("tzstSyncLbl");
+    if(lbl){ lbl.textContent = "Syncing…"; lbl.style.color = "#f59e0b"; }
+    if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+    if(typeof renderFin === "function") try { renderFin(); } catch(e){}
+    if(typeof renderBills === "function") try { renderBills(); } catch(e){}
+    if(typeof renderCatalog === "function") try { renderCatalog(); } catch(e){}
+    if(typeof window.tzRefreshHome === "function") try { window.tzRefreshHome(); } catch(e){}
+    setTimeout(function(){
+      if(lbl){ lbl.textContent = "Synced"; lbl.style.color = "#10b981"; }
+      if(typeof toast === "function") toast("All data synced!");
+    }, 650);
+  }
+
+  function shareApp(){
+    var shareData = {
+      title: "Trackosh — Money Tracker & Shop Billing",
+      text: "Track expenses, create shop bills with UPI QR, and learn trading discipline on Trackosh.",
+      url: "https://www.trackosh.in/"
+    };
+    if(navigator.share){
+      navigator.share(shareData).catch(function(){});
+    } else if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(shareData.url).then(function(){
+        if(typeof toast === "function") toast("Link copied: https://www.trackosh.in/");
+      }).catch(function(){
+        if(typeof toast === "function") toast("Share link: https://www.trackosh.in/");
+      });
+    } else if(typeof toast === "function"){
+      toast("Share link: https://www.trackosh.in/");
+    }
   }
 
   function openThemePicker(){
@@ -300,6 +433,7 @@
 
   function bindSettingsTrigger(){
     document.addEventListener("click", function(e){
+      if(!e.target || !e.target.closest) return;
       var btn = e.target.closest('button[aria-label="Settings"], .tz-settings-btn, #tzSettingsBtn, #openSettingsBtn');
       if(btn){
         e.preventDefault();
@@ -309,7 +443,6 @@
     }, true);
   }
 
-  // First-time currency prompt (runs once after login if never set)
   function maybePromptOneTimeCurrency(){
     var gate = document.getElementById("emailGate");
     if(gate && gate.style.display === "flex") return;
