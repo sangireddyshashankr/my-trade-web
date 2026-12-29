@@ -353,6 +353,7 @@
     var lbl = document.getElementById("tzstSyncLbl");
     if(lbl){ lbl.textContent = "Syncing…"; lbl.style.color = "#f59e0b"; }
     if(typeof window.tzPushCloudPrefs === "function") try { window.tzPushCloudPrefs(); } catch(e){}
+    if(typeof window.tzForceSyncNow === "function") try { window.tzForceSyncNow(); } catch(e){}
     if(typeof renderFin === "function") try { renderFin(); } catch(e){}
     if(typeof renderBills === "function") try { renderBills(); } catch(e){}
     if(typeof renderCatalog === "function") try { renderCatalog(); } catch(e){}

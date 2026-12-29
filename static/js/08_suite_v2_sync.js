@@ -625,6 +625,14 @@
           }catch(_e){}
           renderGoals(); renderQuotes();
           if(typeof window.tzApplySavedLang === "function") window.tzApplySavedLang();
+          if(typeof window.tzSyncDomCurrency === "function") try { window.tzSyncDomCurrency(); } catch(_e){}
+          if(typeof window.tzSetBalHidden === "function"){
+            try { window.tzSetBalHidden(localStorage.getItem("tz_hide_bal_default_v1") !== "0"); } catch(_e){}
+          }
+          if(typeof window.tzRefreshHome === "function") try { window.tzRefreshHome(); } catch(_e){}
+          if(typeof renderFin === "function") try { renderFin(); } catch(_e){}
+          if(typeof renderBills === "function") try { renderBills(); } catch(_e){}
+          if(typeof renderCatalog === "function") try { renderCatalog(); } catch(_e){}
         }
       }
     }catch(e){}
@@ -647,9 +655,44 @@
           body: JSON.stringify({ state: st })
         });
       }catch(e){}
-    }, 1500);
+    }, 300);
   }
 
+
+    // Live second-to-second cross-device sync (3s heartbeat while tab is visible + instant focus/online sync)
+  var _tzPullBusy = false;
+  var _tzLastDbPoll = 0;
+  function getActiveEmail(){
+    try {
+      return (localStorage.getItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email") || "").trim().toLowerCase();
+    } catch(e){ return ""; }
+  }
+  async function runLiveSyncTick(forceDb){
+    if(_tzPullBusy) return;
+    if(document.visibilityState === "hidden") return;
+    if(typeof navigator !== "undefined" && navigator.onLine === false) return;
+    var em = getActiveEmail();
+    if(!em) return;
+    _tzPullBusy = true;
+    try {
+      await pullCloudState();
+      var now = Date.now();
+      if((forceDb || (now - _tzLastDbPoll) >= 2800) && typeof syncAllFromSupabase === "function"){
+        _tzLastDbPoll = now;
+        await syncAllFromSupabase(em);
+        if(typeof window.tzRefreshHome === "function") try { window.tzRefreshHome(); } catch(_e){}
+      }
+    } catch(_e){}
+    _tzPullBusy = false;
+  }
+  window.tzForceSyncNow = function(){ return runLiveSyncTick(true); };
+  setTimeout(function(){ runLiveSyncTick(true); }, 1000);
+  setInterval(function(){ runLiveSyncTick(false); }, 3000);
+  window.addEventListener("focus", function(){ runLiveSyncTick(true); });
+  window.addEventListener("online", function(){ runLiveSyncTick(true); });
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") runLiveSyncTick(true);
+  });
 
   // ── 10. Cashier Searchable Product Menu on #billItems ──
   (function(){
