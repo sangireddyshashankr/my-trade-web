@@ -203,3 +203,36 @@
 .tzst-btn.sec { background: #e2e8f0; color: #0f172a; }
 .tzst-smcard.dark .tzst-btn.sec { background: #1e293b; color: #f1f5f9; }
 .tzst-btn.danger { background: #ef4444; color: #fff; }
+
+/* Settings v2 additions: Edit Name button, toggle switches, version footer */
+.tzst-edit-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--st-bd); background: var(--st-soft);
+  color: var(--st-tx); font-size: 15px; cursor: pointer;
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.tzst-sw {
+  width: 42px; height: 24px; border-radius: 999px;
+  background: #94a3b8; position: relative; flex: 0 0 auto;
+  transition: background .2s ease;
+}
+.tzst-sw.on { background: #7c3aed; }
+.tzst-sw::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  transition: transform .2s ease;
+}
+.tzst-sw.on::after { transform: translateX(18px); }
+.tzst-ver {
+  text-align: center; font-size: 11px; color: var(--st-mu);
+  margin-top: 8px; padding-bottom: 2px;
+}
+.tzst-inp {
+  width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border-radius: 12px; border: 1px solid #cbd5e1;
+  font-size: 15px; margin: 4px 0 12px;
+  background: #fff; color: #0f172a; outline: none;
+}
+.tzst-smcard.dark .tzst-inp {
+  background: #0b1120; border-color: #334155; color: #f8fafc;
+}
