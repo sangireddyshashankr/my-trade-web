@@ -216,13 +216,37 @@
     if (typeof window.openTzSmartScanner === "function") window.openTzSmartScanner("auto");
   }
 
+  function openFinTool(detailsId, title){
+    enterFocus("fin", title, false);
+    setTimeout(function(){
+      var allIds = ["tzBudgetDetails","tzRecurDetails","tzGoalsDetails","tzUdhaarDetails","tzRulesDetails"];
+      var budEl = document.getElementById("tzBudgetDetails");
+      var planRow = (budEl && budEl.parentNode && budEl.parentNode.classList && budEl.parentNode.classList.contains("grid-2")) ? budEl.parentNode : null;
+      allIds.forEach(function(id){
+        var el = document.getElementById(id);
+        if(!el) return;
+        var show = (id === detailsId);
+        el.open = show;
+        el.classList.toggle("tzv7-hide", !show);
+      });
+      if(planRow){
+        planRow.classList.toggle("tzv7-hide", !(detailsId === "tzBudgetDetails" || detailsId === "tzRecurDetails"));
+      }
+      document.querySelectorAll("#tzFinQuickBar .tz-fq-btn").forEach(function(x){
+        x.classList.toggle("active", x.getAttribute("data-fq") === detailsId);
+      });
+      var tgt = document.getElementById(detailsId);
+      if(tgt && tgt.scrollIntoView) tgt.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 120);
+  }
+
   function runAction(act){
     switch (act){
       case "money": enterFocus("fin", "Track Money", false); setTimeout(function(){ var t=document.querySelector('#tzFinTabs [data-ftv7="ov"]'); if(t) t.click(); }, 70); break;
       case "add_entry": enterFocus("fin", "Add Money Entry", false); break;
-      case "budgets": enterFocus("fin", "Monthly Budgets", false); setTimeout(function(){ var b=document.querySelector('[data-fqt="budgets"], #tzBudgetsWrap'); if(b && b.scrollIntoView) b.scrollIntoView({behavior:"smooth"}); }, 150); break;
-      case "goals": enterFocus("fin", "Savings Goals", false); setTimeout(function(){ var g=document.getElementById("tzGoalsWrap"); if(g && g.scrollIntoView) g.scrollIntoView({behavior:"smooth"}); }, 150); break;
-      case "recurring": enterFocus("fin", "Recurring Bills", false); setTimeout(function(){ var r=document.getElementById("tzRecWrap"); if(r && r.scrollIntoView) r.scrollIntoView({behavior:"smooth"}); }, 150); break;
+      case "budgets": openFinTool("tzBudgetDetails", "Monthly Budgets"); break;
+      case "goals": openFinTool("tzGoalsDetails", "Savings Goals"); break;
+      case "recurring": openFinTool("tzRecurDetails", "Recurring Bills"); break;
       case "intraday": enterFocus("sug", "Intraday Suggestions", true); setTimeout(function(){ var t=document.querySelector('#tzSugTabs [data-stv7="sig"]'); if(t) t.click(); }, 70); break;
       case "paper": enterFocus("sug", "Paper Trading (" + _cs18() + "1L Virtual)", true); setTimeout(function(){ var t=document.querySelector('#tzSugTabs [data-stv7="paper"]'); if(t) t.click(); }, 90); break;
       case "ai_trade": enterFocus("sug", "AI Trade Review", true); setTimeout(function(){ var t=document.querySelector('#tzSugTabs [data-stv7="ai"]'); if(t) t.click(); }, 90); break;
@@ -232,12 +256,12 @@
       case "bill": enterFocus("bill", "Make a Bill", false); setTimeout(function(){ var t=document.querySelector('[data-btab="new"]'); if(t) t.click(); }, 70); break;
       case "products": enterFocus("bill", "Products & Stock", false); setTimeout(function(){ var t=document.querySelector('[data-btab="setup"]'); if(t) t.click(); }, 70); break;
       case "packs": enterFocus("bill", "Starter Packs", false); setTimeout(function(){ var t=document.querySelector('[data-btab="setup"]'); if(t) t.click(); setTimeout(function(){ var p=document.querySelector('[data-ctool="packs"]'); if(p) p.click(); }, 120); }, 70); break;
-      case "due": enterFocus("fin", "Due / Udhaar Ledger", false); setTimeout(function(){ var u=document.getElementById("tzUdhaarWrap"); if(u && u.scrollIntoView) u.scrollIntoView({behavior:"smooth"}); }, 150); break;
+      case "due": openFinTool("tzUdhaarDetails", "Due / Udhaar Ledger"); break;
       case "thermal": enterFocus("bill", "Thermal Receipt", false); setTimeout(function(){ var b=document.getElementById("tzThermalBtn"); if(b) b.click(); }, 180); break;
       case "report": enterFocus("rep", "Monthly Report", false); break;
       case "future": if (typeof window.openTzFutureYou === "function") window.openTzFutureYou(); break;
       case "scan": openScanAiSheet(); break;
-      case "settings": var sb=document.querySelector('[id*="SettingsBtn"], .tz-settings-btn, button[aria-label="Settings"]'); if(sb) sb.click(); break;
+      case "settings": if (typeof window.openTrackoshSettings === "function") { window.openTrackoshSettings(); } else { var sb=document.querySelector('[id*="SettingsBtn"], .tz-settings-btn, button[aria-label="Settings"]'); if(sb) sb.click(); } break;
     }
   }
 
