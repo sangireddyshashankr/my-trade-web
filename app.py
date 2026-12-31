@@ -9,11 +9,12 @@ import urllib.parse
 import zlib
 import numpy as np, pandas as pd, yfinance as yf
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 
 TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","ITC","LT","AXISBANK",
-           "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TATAMOTORS","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE"]
+           "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TMPV","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE","ANGELONE"]
 ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
@@ -21,6 +22,61 @@ OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # O
 
 # ---- Phase 1 Security: JWT Verification, Server-Side Paywall & Rate Limiter ----
 _RATE_BUCKETS = {}  # {(scope, client_key): [timestamps]}
+
+
+class _SyncResp:
+    def __init__(self, status: int, body: bytes):
+        self.status = status
+        self._body = body
+    def read(self) -> bytes:
+        return self._body
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+
+async def _aurlopen(req, timeout: int = 15):
+    def _do():
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return _SyncResp(r.status, r.read())
+    return await run_in_threadpool(_do)
+
+def _safe_float(val, default: float = 0.0) -> float:
+    try:
+        x = float(val)
+        return x if math.isfinite(x) else default
+    except Exception:
+        return default
+
+def _bill_secret() -> bytes:
+    raw = (
+        os.getenv("BILL_SIGN_SECRET", "").strip()
+        or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+        or "trackosh-local-dev-bill-secret"
+    )
+    return hashlib.sha256(("trackosh-bill-v1:" + raw).encode("utf-8")).digest()
+
+def _sign_bill_token(d: str) -> str:
+    return hmac.new(_bill_secret(), d.encode("ascii"), hashlib.sha256).hexdigest()[:32]
+
+def _norm_scan_cat(cat: str) -> str:
+    c = str(cat or "Other").strip()
+    cl = c.lower()
+    mapping = {
+        "food": "Food", "dining": "Food", "restaurant": "Food", "cafe": "Food", "snacks": "Food",
+        "groceries": "Groceries", "grocery": "Groceries", "supermarket": "Groceries", "kirana": "Groceries",
+        "transport": "Transport", "travel": "Transport", "cab": "Transport", "fuel": "Transport", "petrol": "Transport", "auto": "Transport",
+        "bills": "Bills", "bill": "Bills", "rent": "Bills", "utility": "Bills", "utilities": "Bills", "electricity": "Bills", "recharge": "Bills",
+        "business": "Business", "shop": "Business", "inventory": "Business", "supplier": "Business",
+        "shopping": "Shopping", "clothes": "Shopping", "electronics": "Shopping",
+        "health": "Health", "medical": "Health", "pharmacy": "Health", "doctor": "Health", "hospital": "Health",
+        "entertainment": "Entertainment", "movie": "Entertainment", "subscription": "Entertainment",
+        "education": "Education", "fees": "Education", "tuition": "Education", "books": "Education",
+        "salary": "Salary", "income": "Salary", "wages": "Salary",
+        "investment": "Other", "sip": "Other", "mutual fund": "Other", "stocks": "Other", "transfer": "Other", "other": "Other",
+    }
+    return mapping.get(cl, "Other")
 
 def _sb_env():
     url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
@@ -37,7 +93,8 @@ def _http_get_json(url: str, headers: dict, timeout: int = 6):
 def _check_rate_limit(request: Request, scope: str, max_hits: int = 25, window_sec: int = 60) -> bool:
     """Returns True if allowed, False if rate limit exceeded."""
     try:
-        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        fwd_parts = [p.strip() for p in (request.headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+        fwd = fwd_parts[-1] if fwd_parts else ""
         client_ip = fwd or (request.client.host if request.client else "unknown")
         key = (scope, client_ip)
         now = time.time()
@@ -99,20 +156,33 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
         if status != 200 or not isinstance(rows, list):
             return not enforce
         if not rows:
-            return not enforce  # Require recorded trial_started_at row when paywall is enforced
+            # Brand-new user row not yet synced to user_emails -> allow active trial
+            return True
         row = rows[0]
         plan = str(row.get("plan") or "trial").strip().lower()
         now = datetime.datetime.now(datetime.timezone.utc)
         paid_until = row.get("paid_until")
         if plan in allowed_plans and paid_until:
-            pu_dt = datetime.datetime.fromisoformat(str(paid_until).replace("Z", "+00:00"))
-            if pu_dt > now:
-                return True
+            try:
+                pu_dt = datetime.datetime.fromisoformat(str(paid_until).replace("Z", "+00:00"))
+                if pu_dt.tzinfo is None:
+                    pu_dt = pu_dt.replace(tzinfo=datetime.timezone.utc)
+                if pu_dt > now:
+                    return True
+            except Exception:
+                pass
         trial_start = row.get("trial_started_at")
-        if trial_start:
+        if not trial_start:
+            # Missing trial_started_at -> do not falsely lock out user
+            return True
+        try:
             ts_dt = datetime.datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
+            if ts_dt.tzinfo is None:
+                ts_dt = ts_dt.replace(tzinfo=datetime.timezone.utc)
             if (now - ts_dt).days < 90:
                 return True
+        except Exception:
+            return True
         return False
     except Exception:
         return not enforce
@@ -215,7 +285,12 @@ def scan(rr, extra_tickers=None):
     key = ("scan", rr, extras)
     if key in _cache and time.time() - _cache[key][0] < CACHE_SEC: return _cache[key][1]
     syms = [t + ".NS" for t in all_tickers]
-    raw = yf.download(syms, period="60d", interval="15m", group_by="ticker", progress=False, threads=True)
+    try:
+        raw = yf.download(syms, period="60d", interval="15m", group_by="ticker", progress=False, threads=True)
+    except Exception:
+        return None
+    if raw is None or getattr(raw, "empty", True):
+        return None
     out = []
     for t in all_tickers:
         try:
@@ -242,7 +317,10 @@ def suggest(request: Request, capital: float = 50000, risk_pct: float = 1.0, rr:
     budget = min(capital * risk_pct / 100, max_daily_loss)
     extras = _parse_extra_tickers(tickers)
     res = []
-    for s in scan(rr, extras):
+    scanned = scan(rr, extras)
+    if scanned is None:
+        return JSONResponse({"ok": False, "market_error": True, "error": "Could not fetch live market data right now. Please try again in a minute.", "suggestions": []}, status_code=503)
+    for s in scanned:
         if s["expectancy_r"] <= 0: continue          # only strategies with a positive historical edge
         risk = ATR_MULT * s["atr"]
         qty = min(math.floor(budget / risk), math.floor(capital / s["entry"]))
@@ -272,6 +350,8 @@ async def save_phone(request: Request):
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
 
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     phone = _norm_phone(body.get("phone", ""))
     if len(phone) != 10:
         return JSONResponse({"ok": False, "error": "Enter a valid 10-digit phone number."}, status_code=400)
@@ -283,7 +363,7 @@ async def save_phone(request: Request):
         headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "Trackosh/1.0"},
     )
     try:
-        with urllib.request.urlopen(user_req, timeout=15) as resp:
+        with (await _aurlopen(user_req, timeout=15)) as resp:
             user_data = json.loads(resp.read().decode("utf-8"))
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid session"}, status_code=401)
@@ -305,7 +385,7 @@ async def save_phone(request: Request):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with (await _aurlopen(req, timeout=15)) as resp:
             if resp.status not in (200, 201, 204):
                 return JSONResponse({"ok": False, "error": "Could not save phone number."}, status_code=500)
     except urllib.error.HTTPError as e:
@@ -332,6 +412,8 @@ async def login_with_phone(request: Request):
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
 
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     phone = _norm_phone(body.get("phone", ""))
     password = str(body.get("password") or "")
     if len(phone) != 10 or not password:
@@ -344,7 +426,7 @@ async def login_with_phone(request: Request):
         headers=_sb_headers(sb_key),
     )
     try:
-        with urllib.request.urlopen(lookup_req, timeout=15) as resp:
+        with (await _aurlopen(lookup_req, timeout=15)) as resp:
             rows = json.loads(resp.read().decode("utf-8"))
     except Exception:
         return JSONResponse({"ok": False, "error": "Login lookup failed. Please try again."}, status_code=500)
@@ -361,7 +443,7 @@ async def login_with_phone(request: Request):
         headers={"apikey": sb_key, "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(auth_req, timeout=15) as resp:
+        with (await _aurlopen(auth_req, timeout=15)) as resp:
             session_data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError:
         return JSONResponse({"ok": False, "error": "Invalid phone number or password."}, status_code=401)
@@ -421,50 +503,46 @@ async def razorpay_webhook(request: Request):
     if email in OWNER_EMAILS:
         return {"ok": True, "owner": True}
 
-    hint = " ".join([
-        str(pay_notes.get("plan") or order_notes.get("plan") or ""),
-        str(pay_notes.get("pack") or order_notes.get("pack") or ""),
-        str(pay.get("description") or order.get("description") or ""),
-    ]).lower()
-    if re.search(r"\b(pro|bundle|all)\b", hint):
-        new_plan = "pro"
-    elif re.search(r"\b(business|billing|shop)\b", hint):
-        new_plan = "business"
-    elif re.search(r"\b(trader|trade|market)\b", hint):
-        new_plan = "trader"
-    elif amount >= PLAN_AMOUNTS_PAISE["pro"]:
+    # Pick plan STRICTLY from amount paid (never trust client-editable description/notes)
+    if amount >= PLAN_AMOUNTS_PAISE["pro"]:
         new_plan = "pro"
     elif amount >= PLAN_AMOUNTS_PAISE["business"]:
         new_plan = "business"
     else:
         new_plan = "trader"
 
-    # Protect existing active plan: never downgrade pro, and merge trader + business into pro
+    # Protect existing active plan & preserve remaining days on early renewal
     now_utc = datetime.datetime.now(datetime.timezone.utc)
+    base_dt = now_utc
     try:
         q_url = f"{sb_url}/rest/v1/user_emails?email=eq.{urllib.parse.quote(email)}&select=plan,paid_until&limit=1"
-        q_req = urllib.request.Request(q_url, headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"})
-        with urllib.request.urlopen(q_req, timeout=10) as q_resp:
-            rows = json.loads(q_resp.read().decode("utf-8") or "[]")
-            if rows:
-                prev_plan = str(rows[0].get("plan") or "").lower()
-                prev_until = rows[0].get("paid_until")
-                prev_active = True
-                if prev_until:
-                    try:
-                        prev_dt = datetime.datetime.fromisoformat(str(prev_until).replace("Z", "+00:00"))
-                        prev_active = prev_dt > now_utc
-                    except Exception:
-                        prev_active = False
-                if prev_active:
-                    if prev_plan == "pro":
-                        new_plan = "pro"
-                    elif {prev_plan, new_plan} == {"trader", "business"}:
-                        new_plan = "pro"
+        def _fetch_prev():
+            q_req = urllib.request.Request(q_url, headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}"})
+            with urllib.request.urlopen(q_req, timeout=10) as q_resp:
+                return json.loads(q_resp.read().decode("utf-8") or "[]")
+        rows = await run_in_threadpool(_fetch_prev)
+        if rows:
+            prev_plan = str(rows[0].get("plan") or "").lower()
+            prev_until = rows[0].get("paid_until")
+            prev_dt = None
+            prev_active = False
+            if prev_until:
+                try:
+                    prev_dt = datetime.datetime.fromisoformat(str(prev_until).replace("Z", "+00:00"))
+                    prev_active = prev_dt > now_utc
+                except Exception:
+                    prev_active = False
+            if prev_active:
+                if prev_dt is not None:
+                    base_dt = prev_dt
+                if prev_plan == "pro":
+                    new_plan = "pro"
+                elif {prev_plan, new_plan} == {"trader", "business"}:
+                    new_plan = "pro"
     except Exception:
         pass
 
-    paid_until = (now_utc + datetime.timedelta(days=365)).isoformat()
+    paid_until = (base_dt + datetime.timedelta(days=365)).isoformat()
     row = json.dumps({"email": email, "plan": new_plan, "paid_until": paid_until}).encode("utf-8")
     req = urllib.request.Request(
         f"{sb_url}/rest/v1/user_emails?on_conflict=email",
@@ -478,13 +556,16 @@ async def razorpay_webhook(request: Request):
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status not in (200, 201, 204):
-                return JSONResponse({"ok": False, "error": f"Supabase HTTP {resp.status}"}, status_code=500)
+        def _write_paid():
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.status
+        st_code = await run_in_threadpool(_write_paid)
+        if st_code not in (200, 201, 204):
+            return JSONResponse({"ok": False, "error": f"Supabase HTTP {st_code}"}, status_code=500)
     except urllib.error.HTTPError:
-        return JSONResponse({"ok": False, "error": "Could not load feedback right now."}, status_code=500)
+        return JSONResponse({"ok": False, "error": "Could not update payment status right now. Please retry."}, status_code=500)
     except Exception:
-        return JSONResponse({"ok": False, "error": "Could not load feedback right now."}, status_code=500)
+        return JSONResponse({"ok": False, "error": "Could not update payment status right now. Please retry."}, status_code=500)
 
     if evt_key:
         if len(_PROCESSED_RZP_EVENTS) > 5000:
@@ -496,12 +577,34 @@ async def razorpay_webhook(request: Request):
     return {"ok": True, "upgraded": email, "plan": new_plan, "paid_until": paid_until}
 
 
+
+@app.post("/api/sign-bill")
+async def sign_bill_endpoint(request: Request):
+    """Signs a compact bill payload token so /bill links cannot be forged or tampered with."""
+    if not _check_rate_limit(request, "sign_bill", max_hits=60, window_sec=60):
+        return JSONResponse({"ok": False, "error": "Too many requests"}, status_code=429)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
+    d = str(body.get("d") or "").strip()
+    if not d or len(d) > 12000 or not re.match(r"^[A-Za-z0-9_-]+$", d):
+        return JSONResponse({"ok": False, "error": "Invalid bill token"}, status_code=400)
+    sig = _sign_bill_token(d)
+    base_url = "https://www.trackosh.in"
+    return {"ok": True, "s": sig, "url": f"{base_url}/bill?d={d}&s={sig}"}
+
 @app.get("/bill")
-def public_bill_view(d: str = ""):
+def public_bill_view(d: str = "", s: str = ""):
     """Renders a clean, printable/PDF-ready customer bill from a compact URL-safe token (zero DB / zero cost)."""
     from fastapi.responses import HTMLResponse
     if not d:
         return HTMLResponse("<h2 style='font-family:sans-serif;text-align:center;margin-top:60px'>Bill link is missing or incomplete.</h2>", status_code=400)
+    expected_sig = _sign_bill_token(d)
+    if not s or not hmac.compare_digest(expected_sig, s.strip()):
+        return HTMLResponse("<h2 style='font-family:sans-serif;text-align:center;margin-top:60px'>This bill link is unsigned or has been modified. Only verified Trackosh invoices can be opened here.</h2>", status_code=403)
     try:
         pad = "=" * (-len(d) % 4)
         raw = base64.urlsafe_b64decode((d + pad).encode("ascii"))
@@ -536,11 +639,11 @@ def public_bill_view(d: str = ""):
     pay_mode = str(data.get("pm") or "UPI / QR Code").strip()
     notes = e(data.get("nt") or "")
 
-    sub = float(data.get("sub") or 0)
-    gst_pct = float(data.get("gr") or 0)
-    tax = float(data.get("tx") or 0)
-    half_tax = float(data.get("ht") or (tax / 2))
-    grand = float(data.get("g") or (sub + tax))
+    sub = _safe_float(data.get("sub"), 0.0)
+    gst_pct = _safe_float(data.get("gr"), 0.0)
+    tax = _safe_float(data.get("tx"), 0.0)
+    half_tax = _safe_float(data.get("ht"), tax / 2)
+    grand = _safe_float(data.get("g"), sub + tax)
 
     items = data.get("it") if isinstance(data.get("it"), list) else []
     rows_html = []
@@ -548,8 +651,8 @@ def public_bill_view(d: str = ""):
         if not isinstance(it, list) or len(it) < 3:
             continue
         nm = e(it[0] or "Item")
-        qty = float(it[1] or 0)
-        rate = float(it[2] or 0)
+        qty = _safe_float(it[1], 0.0)
+        rate = _safe_float(it[2], 0.0)
         amt = qty * rate
         q_str = str(int(qty)) if qty.is_integer() else f"{qty:.2f}"
         rows_html.append(
@@ -678,12 +781,12 @@ def public_bill_view(d: str = ""):
 
 
 _SSR_FAQ_SYSTEM = (
-    "You are Trackosh AI Support for 'Trackosh' (https://my-trade-web.onrender.com). "
+    "You are Trackosh AI Support for 'Trackosh' (https://www.trackosh.in). "
     "Understand the user's EXACT problem first and answer with clear, step-by-step logic (never repeat generic pricing info when they report a problem). "
     "Keep answers concise, warm, and beginner-friendly (under 120 words, short numbered steps when troubleshooting). "
     "Facts about the app: "
     "1) Money Tracker is free forever (supports Cash vs Digital mode, PhonePe/GPay PDF & CSV import, and Visual OCR scan when digits are missing). "
-    "2) The 4 Premium tools (Intraday Suggestions, Position & Stop-Loss Calculator, 3-tab Business Billing & GST Invoices with WhatsApp clickable /bill PDF links, and Monthly Expenditure Report) include a 3-month free trial, then Rs.399/year via Razorpay (UPI & Netbanking). "
+    "2) Plans: 90-day free trial of all tools. After trial: Free ₹0 forever (Money Tracker), Trader ₹149/yr, Business ₹299/yr, Pro ₹399/yr via Razorpay (UPI & Netbanking). "
     "3) If a user paid Rs.399 and Premium isn't unlocked yet: tell them to wait 2-5 minutes and refresh or sign out/in, verify the email used on Razorpay matches their Trackosh login email, and if still locked, submit their login email + Razorpay Payment ID (starts with pay_) in the Feedback tab so the owner can activate it. "
     "4) Customer-facing bills never show Pending/Paid status, never show UPI QR for Cash bills, and always include 'This is a computer-generated invoice and does not require a signature.' "
     "5) Password reset: click 'Forgot password?' on the Sign In popup, or use the Password button in the bottom-left sidebar. "
@@ -693,38 +796,45 @@ _SSR_FAQ_SYSTEM = (
 
 def _ssr_fallback_reply(q: str) -> str:
     s = (q or "").lower()
-    # Payment / activation issues MUST be checked before general pricing/bill FAQs
-    if any(k in s for k in (
+    # Check specific payment problems FIRST (only when payment/plan keywords are present!)
+    pay_ctx = any(w in s for w in ("pay", "paid", "payment", "razorpay", "deducted", "refund", "charged", "money cut", "amount cut", "149", "299", "399", "plan", "upgrade", "unlock", "premium"))
+    if pay_ctx and any(k in s for k in (
         "not reflect", "not reflecting", "not activated", "not active", "not unlock",
         "not showing", "not updated", "not working", "deducted", "already paid",
-        "have paid", "i paid", "paid 399", "paid rs", "payment failed", "payment stuck",
-        "refund", "charged twice", "double payment", "money cut", "amount cut"
+        "have paid", "i paid", "payment failed", "payment stuck", "refund",
+        "charged twice", "double payment", "money cut", "amount cut"
     )):
         return (
-            "Sorry about that! If your Rs.399 payment hasn't unlocked Premium yet, try these 3 quick checks: "
-            "1) Refresh the page or sign out and sign back in (wait 2-5 minutes for Razorpay to sync). "
+            "Sorry about that! If your payment hasn't unlocked your pack yet, try these 3 quick checks: "
+            "1) Wait 2-5 minutes and refresh or sign out and sign back in. "
             "2) Make sure the email used on Razorpay matches your Trackosh login email. "
-            "3) If it still shows locked, switch to the Feedback tab and send your login email + Razorpay Payment ID (starts with pay_) so the owner can activate it right away."
-        )
-    if any(k in s for k in ("bug", "error", "crash", "broken", "issue", "problem", "glitch")):
-        return (
-            "Sorry you ran into an issue! Please try a hard refresh (Ctrl+Shift+R on PC or reload on phone). "
-            "If it still happens, switch to the Feedback tab, choose 'Bug / Error', and describe what you tapped so the owner can fix it quickly."
+            "3) If it still shows locked, send your login email + Razorpay Payment ID (starts with pay_) in the Feedback tab."
         )
     if any(k in s for k in ("whatsapp", "bill", "invoice", "pdf", "gst")):
+        if any(p in s for p in ("not showing", "not open", "not working", "broken", "error", "blank", "missing")):
+            return (
+                "If your bill PDF is not showing: 1) Make sure you saved the bill and tapped Send on WhatsApp or Download PDF. "
+                "2) On your phone browser, allow pop-ups or tap 'Download / Save as PDF' on the bill page. "
+                "3) If the link says unsigned or modified, create and send a fresh bill link from Trackosh."
+            )
         return (
             "Open Business Billing -> + New Bill, enter the customer's 10-digit phone number, and tap Send on WhatsApp. "
             "It jumps straight to their WhatsApp chat with your shop name, note, and a clickable link where they can download the official PDF bill."
+        )
+    if any(k in s for k in ("bug", "error", "crash", "broken", "issue", "problem", "glitch", "not working", "not opening", "stuck")):
+        return (
+            "Sorry you ran into an issue! Please try a hard refresh (Ctrl+Shift+R on PC or reload on phone). "
+            "If it still happens, switch to the Feedback tab, choose 'Bug / Error', and describe what you tapped so we can fix it quickly."
         )
     if any(k in s for k in ("phonepe", "gpay", "import", "statement", "ocr", "csv")):
         return (
             "Open Money Tracker and upload your PhonePe or GPay PDF/CSV statement. "
             "If PhonePe strips digits from text, tap 'Try Visual OCR Scan' inside the import box to read the transactions directly."
         )
-    if any(k in s for k in ("399", "premium", "trial", "price", "plan", "pay", "upgrade", "razorpay")):
+    if any(k in s for k in ("149", "299", "399", "premium", "trial", "price", "plan", "pay", "upgrade", "razorpay")):
         return (
-            "Money Tracker is free forever. The 4 Premium tools (Intraday Suggestions, Calculator, GST Billing, and Monthly Report) "
-            "have a 3-month free trial, followed by Rs.399/year via Razorpay (UPI & Netbanking)."
+            "New users get a 90-day free trial of all tools. After that: Free ₹0 forever (Money Tracker), "
+            "Trader ₹149/yr, Business ₹299/yr, and Pro ₹399/yr via Razorpay (UPI & Netbanking)."
         )
     if any(k in s for k in ("cash", "digital", "balance", "mode")):
         return (
@@ -753,6 +863,8 @@ async def ai_chat(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     msg = str(body.get("message") or "").strip()[:500]
     page = str(body.get("page") or "").strip()[:40]
     if not msg:
@@ -761,7 +873,7 @@ async def ai_chat(request: Request):
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if gemini_key:
         env_model = os.getenv("GEMINI_MODEL", "").strip()
-        models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+        models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
         prompt = f"{_SSR_FAQ_SYSTEM}\nCurrent page: {page or 'unknown'}\nUser question: {msg}"
         payload = json.dumps({
             "contents": [{"parts": [{"text": prompt}]}],
@@ -779,7 +891,7 @@ async def ai_chat(request: Request):
                         "x-goog-api-key": gemini_key,
                     },
                 )
-                with urllib.request.urlopen(req, timeout=15) as resp:
+                with (await _aurlopen(req, timeout=15)) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                     parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
                     reply = "".join(str(p.get("text") or "") for p in parts).strip()
@@ -827,7 +939,7 @@ async def submit_feedback(request: Request):
         headers=_sb_headers(sb_key, {"Content-Type": "application/json", "Prefer": "return=minimal"}),
     )
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with (await _aurlopen(req, timeout=12)) as resp:
             if resp.status not in (200, 201, 204):
                 return JSONResponse({"ok": False, "error": f"Supabase HTTP {resp.status}"}, status_code=500)
     except urllib.error.HTTPError:
@@ -852,7 +964,7 @@ async def list_feedback(request: Request):
             f"{sb_url}/auth/v1/user",
             headers={"apikey": sb_key, "Authorization": f"Bearer {token}", "User-Agent": "Trackosh/1.0"},
         )
-        with urllib.request.urlopen(ureq, timeout=10) as uresp:
+        with (await _aurlopen(ureq, timeout=10)) as uresp:
             u = json.loads(uresp.read().decode("utf-8"))
         email = str(u.get("email") or "").strip().lower()
     except Exception:
@@ -865,7 +977,7 @@ async def list_feedback(request: Request):
         headers=_sb_headers(sb_key),
     )
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with (await _aurlopen(req, timeout=12)) as resp:
             items = json.loads(resp.read().decode("utf-8"))
         return {"ok": True, "items": items}
     except urllib.error.HTTPError as e:
@@ -945,7 +1057,7 @@ async def scan_payment_screenshot(request: Request):
     }).encode("utf-8")
 
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
     last_err = ""
     for model_name in models_to_try:
         try:
@@ -956,7 +1068,7 @@ async def scan_payment_screenshot(request: Request):
                 method="POST",
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
             )
-            with urllib.request.urlopen(req, timeout=28) as resp:
+            with (await _aurlopen(req, timeout=28)) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
             raw_txt = "".join(str(pt.get("text") or "") for pt in parts).strip()
@@ -1017,7 +1129,7 @@ async def scan_payment_screenshot(request: Request):
 
             return {"ok": True, "entries": entries, "entry": entries[0], "count": len(entries)}
         except urllib.error.HTTPError as e:
-            last_err = f"Gemini HTTP {e.code}"
+            last_err = f"Trackosh AI is busy right now (HTTP {e.code}). Please try again."
             continue
         except json.JSONDecodeError:
             last_err = "The screenshot had too many lines to read at once. Try cropping it into smaller screenshots."
@@ -1040,11 +1152,13 @@ async def money_coach(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     month = str(body.get("month") or "this month").strip()[:20]
-    income = float(body.get("income") or 0)
-    expense = float(body.get("expense") or 0)
+    income = _safe_float(body.get("income"), 0.0)
+    expense = _safe_float(body.get("expense"), 0.0)
     cats = body.get("categories") if isinstance(body.get("categories"), dict) else {}
-    top = sorted([(str(k)[:30], float(v or 0)) for k, v in cats.items() if float(v or 0) > 0], key=lambda x: x[1], reverse=True)
+    top = sorted([(str(k)[:30], _safe_float(v, 0.0)) for k, v in cats.items() if _safe_float(v, 0.0) > 0], key=lambda x: x[1], reverse=True)
     savings = income - expense
     save_rate = round((savings / income) * 100, 1) if income > 0 else 0
 
@@ -1084,14 +1198,14 @@ async def money_coach(request: Request):
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 260}
     }).encode("utf-8")
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    for model_name in [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]:
+    for model_name in [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
             req = urllib.request.Request(
                 url, data=payload, method="POST",
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
             )
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with (await _aurlopen(req, timeout=15)) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             parts = ((((data.get("candidates") or [{}])[0].get("content") or {}).get("parts")) or [])
             reply = "".join(str(pt.get("text") or "") for pt in parts).strip()
@@ -1115,7 +1229,7 @@ async def _verify_jwt_email(request: Request):
         headers=_sb_headers(sb_key, {"Authorization": f"Bearer {token}"}),
     )
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with (await _aurlopen(req, timeout=12)) as resp:
             ud = json.loads(resp.read().decode("utf-8"))
         em = str(ud.get("email") or "").strip().lower()
         return sb_url, sb_key, (em or None), (None if em else "No email")
@@ -1134,7 +1248,7 @@ async def get_user_state(request: Request):
     q = urllib.parse.urlencode({"user_email": f"eq.{email}", "select": "state,updated_at", "limit": "1"})
     req = urllib.request.Request(f"{sb_url}/rest/v1/user_state?{q}", method="GET", headers=_sb_headers(sb_key))
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with (await _aurlopen(req, timeout=12)) as resp:
             rows = json.loads(resp.read().decode("utf-8"))
         if rows and isinstance(rows[0].get("state"), dict):
             return {"ok": True, "state": rows[0]["state"], "updated_at": rows[0].get("updated_at")}
@@ -1167,7 +1281,7 @@ async def save_user_state(request: Request):
         headers=_sb_headers(sb_key, {"Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"}),
     )
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
+        with (await _aurlopen(req, timeout=12)) as resp:
             return {"ok": resp.status in (200, 201, 204)}
     except urllib.error.HTTPError as e:
         return {"ok": False, "table_missing": e.code in (404, 400), "error": f"Supabase {e.code}"}
@@ -1184,6 +1298,22 @@ def home_head():
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+@app.get("/robots.txt")
+def robots_txt():
+    return FileResponse("static/robots.txt", media_type="text/plain")
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    return FileResponse("static/sitemap.xml", media_type="application/xml")
+
+@app.get("/sw.js")
+def service_worker_js():
+    return FileResponse(
+        "static/sw.js",
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
 
 @app.get("/")
 def home():
@@ -1247,7 +1377,7 @@ async def scan_catalog_image(request: Request):
     }).encode("utf-8")
 
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-helium"] if m]
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
     last_err = ""
     for model_name in models_to_try:
         try:
@@ -1258,7 +1388,7 @@ async def scan_catalog_image(request: Request):
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=35) as resp:
+            with (await _aurlopen(req, timeout=35)) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             txt = (
                 raw.get("candidates", [{}])[0]
@@ -1535,7 +1665,7 @@ async def analyze_trade(request: Request):
     if img_b64:
         parts.append({"inline_data": {"mime_type": img_mime, "data": img_b64}})
 
-    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-helium"]
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-2.0-flash"]
     for model_name in models:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
@@ -1549,7 +1679,7 @@ async def analyze_trade(request: Request):
                 method="POST",
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
             )
-            with urllib.request.urlopen(req, timeout=25) as resp:
+            with (await _aurlopen(req, timeout=25)) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             txt = (
                 (((raw.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or ""
@@ -1574,7 +1704,7 @@ async def analyze_trade(request: Request):
                 "trend_note": str(parsed.get("trend_note") or fallback["trend_note"]),
                 "action_note": str(parsed.get("action_note") or fallback["action_note"]),
                 "risk_tip": str(parsed.get("risk_tip") or fallback["risk_tip"]),
-                "source": "Gemini AI",
+                "source": "Trackosh AI",
                 "disclaimer": fallback["disclaimer"],
             }
             return {"ok": True, "analysis": out}
@@ -1638,7 +1768,7 @@ async def smart_scan(request: Request):
         '  "confidence": "high" | "medium" | "low",\n'
         '  "summary": "1 short plain-English line describing what you see",\n'
         '  "entries": [\n'
-        '    {"type": "e" | "i", "amount": 0, "category": "Food|Travel|Bills|Shopping|Rent|Health|Education|Salary|Business|Investment|Transfer|Other", "mode": "Digital" | "Cash", "date": "YYYY-MM-DD", "note": "Merchant or short description"}\n'
+        '    {"type": "e" | "i", "amount": 0, "category": "Food|Groceries|Transport|Bills|Business|Shopping|Health|Entertainment|Education|Salary|Other", "mode": "Digital" | "Cash", "date": "YYYY-MM-DD", "note": "Merchant or short description"}\n'
         '  ],\n'
         '  "trade": {\n'
         '    "symbol": "NSE ticker e.g. RELIANCE", "direction": "LONG" | "SHORT" | "PLAN", "entry_price": 0, "qty": 1,\n'
@@ -1657,7 +1787,7 @@ async def smart_scan(request: Request):
         {"inline_data": {"mime_type": img_mime, "data": img_b64}},
     ]
 
-    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-helium"]
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-2.0-flash"]
     parsed = None
     for model_name in models:
         try:
@@ -1672,7 +1802,7 @@ async def smart_scan(request: Request):
                 method="POST",
                 headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
             )
-            with urllib.request.urlopen(req, timeout=28) as resp:
+            with (await _aurlopen(req, timeout=28)) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             txt = (
                 (((raw.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [{}])[0].get("text") or ""
@@ -1717,7 +1847,7 @@ async def smart_scan(request: Request):
             clean_entries.append({
                 "type": t_val,
                 "amount": amt,
-                "category": str(raw_e.get("category") or "Other").strip()[:30],
+                "category": _norm_scan_cat(raw_e.get("category")),
                 "mode": mode_val,
                 "date": dt_val,
                 "note": str(raw_e.get("note") or "Scanned entry").strip()[:120],
@@ -1797,7 +1927,7 @@ async def smart_scan(request: Request):
             "trend_note": str(tr.get("trend_note") or "Educational levels estimated from the chart & recent volatility."),
             "action_note": str(tr.get("action_note") or "Protect capital first: consider trailing your stop-loss toward entry once price moves past Target 1."),
             "risk_tip": str(tr.get("risk_tip") or f"At qty {qty}, estimated max risk to SL is ~₹{round(risk_unit * qty, 2)}. Confirm live prices on your broker before acting."),
-            "source": "Gemini AI Smart Scan",
+            "source": "Trackosh AI Smart Scan",
             "disclaimer": "Educational chart analysis only — not SEBI-registered investment advice or guaranteed returns.",
         }
 
