@@ -1,6 +1,6 @@
 // ---- Supabase Config (Publishable key — safe for browser with RLS)
 var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuY3lxdmJibHdiZG53b2R0Ym9kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MDIwMzIsImV4cCI6MjExMzM3ODAzMn0.FIyZ34WqfuRF9EfFVtv8v-Bn-B3Sm8si4f1--CKe8ew";
+var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var OWNER_EMAILS_UI = ["tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"];
 var PLAN_CACHE_KEY = "tz_plan_cache_v1";
@@ -87,6 +87,7 @@ function openPremiumModal(){
 }
 
 function maybeAutoShowPremiumPopup(){
+  return; // Disabled startup payment popup per owner request
   var em = String(activeAuthEmail || localStorage.getItem(EMAIL_KEY) || "").trim().toLowerCase();
   if(!em || _isOwnerEmail(em)) return;
   if(!_trialFetchedOnce) return; // Never nag before Supabase confirms the user's real plan
@@ -2275,7 +2276,7 @@ $("exportFormatted").onclick=function(){
 };
 
 // ---- Live Stock Suggestions
-$("go").onclick=function(){
+$("go").onclick=async function(){
   var o=$("sout");
   var capVal = +$("sc").value, rpVal = +$("sr").value, dlVal = +$("sd").value, rrVal = +$("sw").value;
   if(!(capVal > 0 && rpVal > 0 && dlVal > 0 && rrVal > 0)){
@@ -2283,9 +2284,19 @@ $("go").onclick=function(){
     toast("Enter scan parameters first.");
     return;
   }
-  o.innerHTML='<div class="card" style="box-shadow:none;background:var(--card-2);margin:0"><span class="mu">Scanning 20 Nifty stocks… first run after a cold start can take about a minute.</span></div>';
-  fetch("/api/suggest?" + ((window.tzGetWatchlistQuery && window.tzGetWatchlistQuery()) || "") + "capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value)
-  .then(function(r){ return r.json(); }).then(function(j){
+  o.innerHTML='<div class="card" style="box-shadow:none;background:var(--card-2);margin:0"><span class="mu">Scanning Nifty stocks… first run after a cold start can take about a minute.</span></div>';
+  var hdrs = {};
+  try { if (window.tzAuthHeaders) hdrs = await window.tzAuthHeaders(); } catch(_){}
+  fetch("/api/suggest?" + ((window.tzGetWatchlistQuery && window.tzGetWatchlistQuery()) || "") + "capital="+$("sc").value+"&risk_pct="+$("sr").value+"&rr="+$("sw").value+"&max_daily_loss="+$("sd").value, { headers: hdrs })
+  .then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, status: r.status, j: j }; });
+  }).then(function(res){
+    var j = res.j || {};
+    if(!res.ok || j.market_error){
+      var errMsg = j.error || (res.status === 401 ? "Please sign in first to scan stocks." : (res.status === 402 ? "Your free trial has ended for this pack." : "Could not fetch live market data right now. Please try again in a minute."));
+      o.innerHTML='<div class="warn">'+esc(errMsg)+'</div>';
+      return;
+    }
     var sp=$("sp").value===""?null:+$("sp").value/100;
     if(!j.suggestions || !j.suggestions.length){
       o.innerHTML='<div class="warn">No stock currently shows a positive historical edge for these settings. Try adjusting Reward:Risk or retrying later.</div>';

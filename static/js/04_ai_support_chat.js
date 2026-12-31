@@ -868,27 +868,51 @@
       var binStr = "";
       for(var bi = 0; bi < jsonBytes.length; bi++){ binStr += String.fromCharCode(jsonBytes[bi]); }
       var b64 = btoa(binStr).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      var baseUrl = (location.origin && /^https?:/.test(location.origin)) ? location.origin : "https://my-trade-web.onrender.com";
+      var baseUrl = (location.origin && /^https?:/.test(location.origin)) ? location.origin : "https://www.trackosh.in";
       billLink = baseUrl + "/bill?d=" + b64;
+      window._tzLastBillToken = b64;
     } catch(e){}
 
-    var finalCaption = caption + (billLink ? "\n\nView & Download Official PDF Bill:\n" + billLink : "");
-    var msg = encodeURIComponent(finalCaption);
-    var url = "https://wa.me/" + digits + "?text=" + msg;
-    var win = null;
-    try { win = window.open(url, "_blank", "noopener"); } catch(_) {}
-    if(!win){
-      try {
-        var waLink = document.createElement("a");
-        waLink.href = url;
-        waLink.target = "_blank";
-        waLink.rel = "noopener noreferrer";
-        document.body.appendChild(waLink);
-        waLink.click();
-        waLink.remove();
-      } catch(_) {
-        window.location.href = url;
+    function _openWaWithLink(link){
+      var finalCaption = caption + (link ? "\n\nView & Download Official PDF Bill:\n" + link : "");
+      var msg = encodeURIComponent(finalCaption);
+      var url = "https://wa.me/" + digits + "?text=" + msg;
+      var win = null;
+      try { win = window.open(url, "_blank", "noopener"); } catch(_) {}
+      if(!win){
+        try {
+          var waLink = document.createElement("a");
+          waLink.href = url;
+          waLink.target = "_blank";
+          waLink.rel = "noopener noreferrer";
+          document.body.appendChild(waLink);
+          waLink.click();
+          waLink.remove();
+        } catch(_) {
+          window.location.href = url;
+        }
       }
+    }
+    var _tok = window._tzLastBillToken || "";
+    window._tzLastBillToken = "";
+    if(_tok){
+      fetch("/api/sign-bill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ d: _tok })
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.ok && j.s){
+          var bUrl = (location.origin && /^https?:/.test(location.origin)) ? location.origin : "https://www.trackosh.in";
+          _openWaWithLink(bUrl + "/bill?d=" + _tok + "&s=" + encodeURIComponent(j.s));
+        } else {
+          _openWaWithLink("");
+        }
+      })
+      .catch(function(){ _openWaWithLink(""); });
+    } else {
+      _openWaWithLink("");
     }
     toast("Opening customer's WhatsApp chat with clickable PDF bill link!");
   };
