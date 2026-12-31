@@ -744,3 +744,16 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 @media(max-width:520px){.ssr-ai-fab{right:12px;bottom:12px;padding:10px 14px}.ssr-ai-panel{right:12px;left:12px;width:auto;bottom:64px}}
 @media print{.ssr-ai-fab,.ssr-ai-panel{display:none !important}}
 #tzPinBtn,#tzPinOverlay{display:none !important}
+/* Light-mode contrast fix for system light theme & explicit light toggle */
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]) .ssr-sidebar{background:rgba(255,255,255,0.92)}
+  :root:not([data-theme="dark"]) .topbar{background:rgba(255,255,255,0.84)!important}
+  :root:not([data-theme="dark"]) .brand-title,
+  :root:not([data-theme="dark"]) h1,
+  :root:not([data-theme="dark"]) h2,
+  :root:not([data-theme="dark"]) h3{color:#0f172a}
+}
+:root[data-theme="light"] .brand-title,
+:root[data-theme="light"] h1,
+:root[data-theme="light"] h2,
+:root[data-theme="light"] h3{color:#0f172a}
