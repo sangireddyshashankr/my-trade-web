@@ -757,3 +757,10 @@ main > section{animation:ssrFadeSlide .28s cubic-bezier(.22,1,.36,1)}
 :root[data-theme="light"] h1,
 :root[data-theme="light"] h2,
 :root[data-theme="light"] h3{color:#0f172a}
+
+/* Defined aliases for previously undefined CSS variables */
+:root{
+  --sh: var(--shadow, 0 8px 32px rgba(2,6,23,0.45));
+  --mu: var(--mut, #94a3b8);
+  --txt: var(--tx, #f1f5f9);
+}
