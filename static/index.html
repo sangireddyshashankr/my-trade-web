@@ -54,6 +54,7 @@
 
 
 <link id="tzPackPricingStyles" rel="stylesheet" href="/static/css/03_pricing.css?v=3">
+<script id="tzEarlyTheme">(function(){try{var t=localStorage.getItem("tz_theme_v1")||localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <style id="tzNoFlash">body.tz-home-mode main > section,body.tz-home-mode #tzQuickStart,body.tz-home-mode #tzqsReopenBtn,body.tz-home-mode #tzTodayDash,body.tz-home-mode #tzSetupGuide{display:none!important}</style>
 </head>
 <body class="tz-home-mode">
@@ -833,7 +834,7 @@
             </div>
 
             <div id="tzCatScanPane" style="display:none;margin-top:8px">
-              <div class="mu" style="font-size:12px;margin-bottom:8px">Snap or upload a photo of your menu, rate card, lab test list, or handwritten price list. Gemini AI extracts all items &amp; prices (image is never saved).</div>
+              <div class="mu" style="font-size:12px;margin-bottom:8px">Snap or upload a photo of your menu, rate card, lab test list, or handwritten price list. Trackosh AI extracts all items &amp; prices (image is never saved).</div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <label class="btn sm" style="margin:0;cursor:pointer">&#128247; Upload / Take Photo<input id="tzCatPhotoInput" type="file" accept="image/*" style="display:none"></label>
                 <span id="tzCatScanMsg" class="mu" style="font-size:12px"></span>
