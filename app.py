@@ -6,6 +6,7 @@ import base64
 import html
 import re
 import urllib.parse
+import secrets
 import zlib
 import numpy as np, pandas as pd, yfinance as yf
 from fastapi import FastAPI, Request
@@ -48,12 +49,14 @@ def _safe_float(val, default: float = 0.0) -> float:
     except Exception:
         return default
 
+_EPHEMERAL_BILL_SECRET = secrets.token_hex(32)
+
 def _bill_secret() -> bytes:
     raw = (
         os.getenv("BILL_SIGN_SECRET", "").strip()
         or os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
         or os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
-        or "trackosh-local-dev-bill-secret"
+        or _EPHEMERAL_BILL_SECRET
     )
     return hashlib.sha256(("trackosh-bill-v1:" + raw).encode("utf-8")).digest()
 
@@ -156,7 +159,25 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
         if status != 200 or not isinstance(rows, list):
             return not enforce
         if not rows:
-            # Brand-new user row not yet synced to user_emails -> allow active trial
+            # Persist server-side trial_started_at so trials cannot reset infinitely
+            try:
+                ins_body = json.dumps({"email": em, "plan": "trial", "trial_started_at": now.isoformat()}).encode("utf-8")
+                ins_req = urllib.request.Request(
+                    f"{url}/rest/v1/user_emails?on_conflict=email",
+                    data=ins_body,
+                    method="POST",
+                    headers={
+                        "apikey": srv,
+                        "Authorization": f"Bearer {srv}",
+                        "Content-Type": "application/json",
+                        "Prefer": "resolution=ignore-duplicates,return=minimal",
+                        "User-Agent": "Trackosh/1.0",
+                    },
+                )
+                with urllib.request.urlopen(ins_req, timeout=6):
+                    pass
+            except Exception:
+                pass
             return True
         row = rows[0]
         plan = str(row.get("plan") or "trial").strip().lower()
@@ -173,7 +194,26 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
                 pass
         trial_start = row.get("trial_started_at")
         if not trial_start:
-            # Missing trial_started_at -> do not falsely lock out user
+            # Backfill missing trial_started_at server-side once so it starts counting down
+            try:
+                patch_body = json.dumps({"trial_started_at": now.isoformat()}).encode("utf-8")
+                pq = urllib.parse.urlencode({"email": f"eq.{em}"})
+                patch_req = urllib.request.Request(
+                    f"{url}/rest/v1/user_emails?{pq}",
+                    data=patch_body,
+                    method="PATCH",
+                    headers={
+                        "apikey": srv,
+                        "Authorization": f"Bearer {srv}",
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal",
+                        "User-Agent": "Trackosh/1.0",
+                    },
+                )
+                with urllib.request.urlopen(patch_req, timeout=6):
+                    pass
+            except Exception:
+                pass
             return True
         try:
             ts_dt = datetime.datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
@@ -418,6 +458,15 @@ async def login_with_phone(request: Request):
     password = str(body.get("password") or "")
     if len(phone) != 10 or not password:
         return JSONResponse({"ok": False, "error": "Invalid phone number or password."}, status_code=400)
+    # Per-phone brute-force protection (in addition to per-IP limit)
+    _now_p = time.time()
+    _pk = ("login_phone_acct", phone)
+    _ph = [t for t in _RATE_BUCKETS.get(_pk, []) if _now_p - t < 300]
+    if len(_ph) >= 5:
+        _RATE_BUCKETS[_pk] = _ph
+        return JSONResponse({"ok": False, "error": "Too many attempts for this phone number. Please wait 5 minutes."}, status_code=429)
+    _ph.append(_now_p)
+    _RATE_BUCKETS[_pk] = _ph
 
     q = urllib.parse.urlencode({"phone": f"eq.{phone}", "select": "email", "limit": "1"})
     lookup_req = urllib.request.Request(
@@ -486,7 +535,10 @@ async def razorpay_webhook(request: Request):
     pay_notes = pay.get("notes") if isinstance(pay.get("notes"), dict) else {}
     order_notes = order.get("notes") if isinstance(order.get("notes"), dict) else {}
     email = str(pay.get("email") or order.get("email") or pay_notes.get("email") or order_notes.get("email") or "").strip().lower()
-    amount = int(pay.get("amount") or order.get("amount_paid") or order.get("amount") or 0)
+    try:
+        amount = int(pay.get("amount") or order.get("amount_paid") or order.get("amount") or 0)
+    except Exception:
+        amount = 0
     status = str(pay.get("status") or order.get("status") or "").lower()
 
     if status not in ("captured", "paid") or amount < MIN_AMOUNT_PAISE or not email:
@@ -580,9 +632,13 @@ async def razorpay_webhook(request: Request):
 
 @app.post("/api/sign-bill")
 async def sign_bill_endpoint(request: Request):
-    """Signs a compact bill payload token so /bill links cannot be forged or tampered with."""
+    """Signs a compact bill payload token so /bill links cannot be forged or tampered with (signed-in users only)."""
     if not _check_rate_limit(request, "sign_bill", max_hits=60, window_sec=60):
         return JSONResponse({"ok": False, "error": "Too many requests"}, status_code=429)
+    if os.getenv("ENFORCE_PAYWALL", "0").strip() == "1":
+        em = await run_in_threadpool(_verified_email_from_request, request)
+        if not em:
+            return JSONResponse({"ok": False, "error": "Please sign in to generate verified invoice links."}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -913,12 +969,15 @@ async def submit_feedback(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     msg = str(body.get("message") or "").strip()[:1000]
     if not msg:
         return JSONResponse({"ok": False, "error": "Message is required"}, status_code=400)
     cat = str(body.get("category") or "Suggestion / Idea").strip()[:60]
     page = str(body.get("page") or "").strip()[:50]
-    user_email = str(body.get("user_email") or "anonymous").strip().lower()[:120]
+    verified_em = await run_in_threadpool(_verified_email_from_request, request)
+    user_email = verified_em or "anonymous"
     try:
         rating = max(1, min(5, int(body.get("rating") or 5)))
     except Exception:
