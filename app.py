@@ -14,8 +14,13 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 
-TICKERS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","ITC","LT","AXISBANK",
-           "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TMPV","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE","ANGELONE"]
+TICKERS = [
+    "RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BHARTIARTL","ITC","LT","AXISBANK",
+    "KOTAKBANK","HINDUNILVR","MARUTI","SUNPHARMA","TMPV","TATASTEEL","WIPRO","ONGC","NTPC","BAJFINANCE",
+    "BAJAJFINSV","HCLTECH","TECHM","M&M","BAJAJ-AUTO","HEROMOTOCO","EICHERMOT","TITAN","ASIANPAINT","ULTRACEMCO",
+    "ADANIENT","ADANIPORTS","COALINDIA","POWERGRID","JSWSTEEL","HINDALCO","GRASIM","CIPLA","DRREDDY","DIVISLAB",
+    "NESTLEIND","BRITANNIA","INDUSINDBK","APOLLOHOSP","SBILIFE","HDFCLIFE","TATACONSUM","TRENT","BEL","ANGELONE"
+]
 ATR_MULT, CACHE_SEC = 1.5, 900
 OWNER_EMAIL = "tradezentrade@gmail.com"  # Official web / support email
 OWNER_EMAILS = {"tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"}  # Official + CEO owners
@@ -158,6 +163,7 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
         )
         if status != 200 or not isinstance(rows, list):
             return not enforce
+        now = datetime.datetime.now(datetime.timezone.utc)
         if not rows:
             # Persist server-side trial_started_at so trials cannot reset infinitely
             try:
@@ -181,7 +187,6 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
             return True
         row = rows[0]
         plan = str(row.get("plan") or "trial").strip().lower()
-        now = datetime.datetime.now(datetime.timezone.utc)
         paid_until = row.get("paid_until")
         if plan in allowed_plans and paid_until:
             try:
@@ -369,7 +374,7 @@ def suggest(request: Request, capital: float = 50000, risk_pct: float = 1.0, rr:
                     "qty": qty, "max_loss": round(qty * risk), "gain_if_target": round(qty * risk * rr)})
     res.sort(key=lambda x: (x["signal_now"], x["expectancy_r"]), reverse=True)
     return {"note": "Historical results on the last ~60 days; past performance does not predict future returns.",
-            "suggestions": res[:8]}
+            "suggestions": res[:12]}
 
 @app.post("/api/save-phone")
 async def save_phone(request: Request):
@@ -548,7 +553,7 @@ async def razorpay_webhook(request: Request):
     global _PROCESSED_RZP_EVENTS
     if "_PROCESSED_RZP_EVENTS" not in globals():
         _PROCESSED_RZP_EVENTS = {}
-    evt_key = str(request.headers.get("x-razorpay-event-id") or pay.get("id") or order.get("id") or "").strip()
+    evt_key = str(pay.get("id") or order.get("id") or request.headers.get("x-razorpay-event-id") or "").strip()
     now_ts = time.time()
     if evt_key and evt_key in _PROCESSED_RZP_EVENTS:
         return {"ok": True, "duplicate": True}
@@ -635,7 +640,8 @@ async def sign_bill_endpoint(request: Request):
     """Signs a compact bill payload token so /bill links cannot be forged or tampered with (signed-in users only)."""
     if not _check_rate_limit(request, "sign_bill", max_hits=60, window_sec=60):
         return JSONResponse({"ok": False, "error": "Too many requests"}, status_code=429)
-    if os.getenv("ENFORCE_PAYWALL", "0").strip() == "1":
+    sb_url, sb_key, sb_anon = _sb_env()
+    if sb_url and (sb_key or sb_anon):
         em = await run_in_threadpool(_verified_email_from_request, request)
         if not em:
             return JSONResponse({"ok": False, "error": "Please sign in to generate verified invoice links."}, status_code=401)
@@ -700,6 +706,8 @@ def public_bill_view(d: str = "", s: str = ""):
     tax = _safe_float(data.get("tx"), 0.0)
     half_tax = _safe_float(data.get("ht"), tax / 2)
     grand = _safe_float(data.get("g"), sub + tax)
+    disc = _safe_float(data.get("ds"), 0.0)
+    round_off = _safe_float(data.get("ro"), 0.0)
 
     items = data.get("it") if isinstance(data.get("it"), list) else []
     rows_html = []
@@ -734,6 +742,9 @@ def public_bill_view(d: str = "", s: str = ""):
             f"<div class='tr'><span>CGST ({hp_str}%)</span><span>{money(half_tax)}</span></div>"
             f"<div class='tr'><span>SGST ({hp_str}%)</span><span>{money(half_tax)}</span></div>"
         )
+
+    disc_row = f"<div class='tr'><span>Discount</span><span>-{money(disc)}</span></div>" if disc > 0 else ""
+    round_row = f"<div class='tr'><span>Round off</span><span>{money(round_off)}</span></div>" if abs(round_off) >= 0.005 else ""
 
     qr_html = ""
     is_upi = bool(re.match(r"^(upi\b|.*qr\s*code)", pay_mode, re.IGNORECASE))
@@ -823,7 +834,9 @@ def public_bill_view(d: str = "", s: str = ""):
     </table>
     <div class='totals'>
       <div class='tr'><span>Subtotal</span><span>{money(sub)}</span></div>
+      {disc_row}
       {gst_rows}
+      {round_row}
       <div class='tr grand'><span>Grand Total</span><span>{money(grand)}</span></div>
     </div>
     {qr_html}
@@ -913,7 +926,7 @@ def _ssr_fallback_reply(q: str) -> str:
 
 @app.post("/api/ai-chat")
 async def ai_chat(request: Request):
-    _blk = _require_access(request, "ai_chat", None, max_hits=30)
+    _blk = await run_in_threadpool(_require_access, request, "ai_chat", None, max_hits=30)
     if _blk: return _blk
     try:
         body = await request.json()
@@ -929,7 +942,7 @@ async def ai_chat(request: Request):
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
     if gemini_key:
         env_model = os.getenv("GEMINI_MODEL", "").strip()
-        models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
+        models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-3.6-flash"] if m]
         prompt = f"{_SSR_FAQ_SYSTEM}\nCurrent page: {page or 'unknown'}\nUser question: {msg}"
         payload = json.dumps({
             "contents": [{"parts": [{"text": prompt}]}],
@@ -1056,7 +1069,7 @@ _SCAN_CATS = [
 
 @app.post("/api/scan-payment")
 async def scan_payment_screenshot(request: Request):
-    _blk = _require_access(request, "scan_payment", None, max_hits=20)
+    _blk = await run_in_threadpool(_require_access, request, "scan_payment", None, max_hits=20)
     if _blk: return _blk
     """Extracts ALL transactions (1 or many) from a payment screenshot using Gemini Vision (never stores image)."""
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -1069,6 +1082,8 @@ async def scan_payment_screenshot(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
 
     img_b64 = str(body.get("image_b64") or "").strip()
     mime_type = str(body.get("mime_type") or "image/jpeg").strip().lower()
@@ -1116,7 +1131,7 @@ async def scan_payment_screenshot(request: Request):
     }).encode("utf-8")
 
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-3.6-flash"] if m]
     last_err = ""
     for model_name in models_to_try:
         try:
@@ -1204,7 +1219,7 @@ async def scan_payment_screenshot(request: Request):
 
 @app.post("/api/money-coach")
 async def money_coach(request: Request):
-    _blk = _require_access(request, "money_coach", None, max_hits=20)
+    _blk = await run_in_threadpool(_require_access, request, "money_coach", None, max_hits=20)
     if _blk: return _blk
     """AI Monthly Spending Coach: analyzes ONLY anonymized monthly totals (never personal names)."""
     try:
@@ -1257,7 +1272,7 @@ async def money_coach(request: Request):
         "generationConfig": {"temperature": 0.4, "maxOutputTokens": 260}
     }).encode("utf-8")
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    for model_name in [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]:
+    for model_name in [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-3.6-flash"] if m]:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model_name)}:generateContent"
             req = urllib.request.Request(
@@ -1330,6 +1345,8 @@ async def save_user_state(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
     state = body.get("state") if isinstance(body.get("state"), dict) else {}
     raw = json.dumps({"user_email": email, "state": state, "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}).encode("utf-8")
     if len(raw) > 500_000:
@@ -1381,7 +1398,7 @@ def home():
 
 @app.post("/api/scan-catalog")
 async def scan_catalog_image(request: Request):
-    _blk = _require_access(request, "scan_catalog", ("business", "pro"), max_hits=15)
+    _blk = await run_in_threadpool(_require_access, request, "scan_catalog", ("business", "pro"), max_hits=15)
     if _blk: return _blk
     """Extracts products/services, prices, and GST% from a menu, rate card, or price-list photo using Gemini Vision (never stores image)."""
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -1394,6 +1411,8 @@ async def scan_catalog_image(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
 
     img_b64 = str(body.get("image_b64") or "").strip()
     mime_type = str(body.get("mime_type") or "image/jpeg").strip().lower()
@@ -1436,7 +1455,7 @@ async def scan_catalog_image(request: Request):
     }).encode("utf-8")
 
     env_model = os.getenv("GEMINI_MODEL", "").strip()
-    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-2.0-flash"] if m]
+    models_to_try = [m for m in [env_model, "gemini-3.5-flash-lite", "gemini-3.6-flash"] if m]
     last_err = ""
     for model_name in models_to_try:
         try:
@@ -1614,20 +1633,22 @@ def page_delete_account():
 
 @app.post("/api/analyze-trade")
 async def analyze_trade(request: Request):
-    _blk = _require_access(request, "analyze_trade", ("trader", "pro"), max_hits=15)
+    _blk = await run_in_threadpool(_require_access, request, "analyze_trade", ("trader", "pro"), max_hits=15)
     if _blk: return _blk
     """Educational trade review using optional yfinance candles + Gemini Vision (never stores image)."""
     try:
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
 
     sym = re.sub(r"[^A-Z0-9.&-]", "", str(body.get("symbol") or "").strip().upper())[:20]
     direction = str(body.get("direction") or "LONG").strip().upper()
     if direction not in ("LONG", "SHORT", "PLAN"):
         direction = "LONG"
     try:
-        entry = float(body.get("entry_price") or 0)
+        entry = _safe_float(body.get("entry_price"), 0.0)
     except Exception:
         entry = 0.0
     try:
@@ -1652,7 +1673,9 @@ async def analyze_trade(request: Request):
     if sym:
         yf_sym = sym if ("." in sym or "^" in sym) else f"{sym}.NS"
         try:
-            df = yf.download(yf_sym, period="5d", interval="15m", progress=False)
+            df = await run_in_threadpool(yf.download, yf_sym, period="5d", interval="15m", progress=False)
+            if df is not None:
+                df = df.dropna()
             if df is not None and not df.empty:
                 close_s = df["Close"].squeeze()
                 high_s = df["High"].squeeze()
@@ -1724,7 +1747,7 @@ async def analyze_trade(request: Request):
     if img_b64:
         parts.append({"inline_data": {"mime_type": img_mime, "data": img_b64}})
 
-    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-2.0-flash"]
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-3.6-flash"]
     for model_name in models:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
@@ -1775,13 +1798,15 @@ async def analyze_trade(request: Request):
 
 @app.post("/api/smart-scan")
 async def smart_scan(request: Request):
-    _blk = _require_access(request, "smart_scan", None, max_hits=20)
+    _blk = await run_in_threadpool(_require_access, request, "smart_scan", None, max_hits=20)
     if _blk: return _blk
     """Unified AI scanner: detects payment/receipt vs stock/trade image (in-memory only, never stored)."""
     try:
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"ok": False, "error": "Invalid JSON object"}, status_code=400)
 
     hint = str(body.get("hint") or "auto").strip().lower()
     if hint not in ("auto", "money", "trade"):
@@ -1829,6 +1854,9 @@ async def smart_scan(request: Request):
         '  "entries": [\n'
         '    {"type": "e" | "i", "amount": 0, "category": "Food|Groceries|Transport|Bills|Business|Shopping|Health|Entertainment|Education|Salary|Other", "mode": "Digital" | "Cash", "date": "YYYY-MM-DD", "note": "Merchant or short description"}\n'
         '  ],\n'
+        '  "stock_items": [\n'
+        '    {"name": "Product name", "qty": 1, "cost": 0, "price": 0}\n'
+        '  ],\n'
         '  "trade": {\n'
         '    "symbol": "NSE ticker e.g. RELIANCE", "direction": "LONG" | "SHORT" | "PLAN", "entry_price": 0, "qty": 1,\n'
         '    "start_zone": "₹X – ₹Y", "stop_loss": 0, "target_1": 0, "target_2": 0,\n'
@@ -1836,7 +1864,7 @@ async def smart_scan(request: Request):
         '  }\n'
         '}\n'
         "Rules:\n"
-        "- If kind='money', populate 'entries' with every clearly visible payment/transaction (use 'e' for paid/debit/expense, 'i' for received/credit/income; default date to " + today_ist + " if unclear; positive numbers only).\n"
+        "- If kind='money', populate 'entries' with every clearly visible payment/transaction (use 'e' for paid/debit/expense, 'i' for received/credit/income; default date to " + today_ist + " if unclear; positive numbers only).\n"        "- If the bill lists purchased products/stock items with quantities and rates, ALSO populate 'stock_items' with each item's name, qty received, cost per unit (purchase rate), and selling price (0 if not shown).\n"
         "- If kind='trade', populate 'trade' accurately from the chart or broker screen (clean NSE ticker without .NS if Indian stock; positive numbers).\n"
         "- Leave the unused section empty ([] or {}). Return raw JSON only."
     )
@@ -1846,7 +1874,7 @@ async def smart_scan(request: Request):
         {"inline_data": {"mime_type": img_mime, "data": img_b64}},
     ]
 
-    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-2.0-flash"]
+    models = [os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite", "gemini-3.6-flash"]
     parsed = None
     for model_name in models:
         try:
@@ -1912,6 +1940,19 @@ async def smart_scan(request: Request):
                 "note": str(raw_e.get("note") or "Scanned entry").strip()[:120],
             })
         result["entries"] = clean_entries
+        clean_stock = []
+        for raw_si in (parsed.get("stock_items") or []):
+            if not isinstance(raw_si, dict):
+                continue
+            s_name = str(raw_si.get("name") or "").strip()[:80]
+            if not s_name:
+                continue
+            s_qty = _safe_float(raw_si.get("qty"), 0.0)
+            s_cost = round(max(0.0, _safe_float(raw_si.get("cost"), 0.0)), 2)
+            s_price = round(max(0.0, _safe_float(raw_si.get("price"), 0.0)), 2)
+            if s_qty > 0:
+                clean_stock.append({"name": s_name, "qty": round(s_qty, 3), "cost": s_cost, "price": s_price})
+        result["stock_items"] = clean_stock
 
     elif result["kind"] == "trade":
         tr = parsed.get("trade") if isinstance(parsed.get("trade"), dict) else {}

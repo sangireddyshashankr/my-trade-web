@@ -1,15 +1,20 @@
 import datetime as dt
 import html
 import os
+import sys
+import time
 from collections import defaultdict
 
 import requests
 
+_MISSING = [n for n in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY") if not os.environ.get(n, "").strip()]
+if _MISSING:
+    sys.exit("Missing GitHub secret(s): " + ", ".join(_MISSING))
 SUPABASE_URL = os.environ["SUPABASE_URL"].strip().rstrip("/")
 SUPABASE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"].strip()
 RESEND_API_KEY = os.environ["RESEND_API_KEY"].strip()
-FROM_EMAIL = "SSR Trade & Money <onboarding@resend.dev>"
-APP_URL = "https://my-trade-web.onrender.com"
+FROM_EMAIL = os.environ.get("REPORT_FROM_EMAIL", "Trackosh <reports@trackosh.in>").strip()
+APP_URL = "https://www.trackosh.in"
 
 
 def previous_month_range():
@@ -50,16 +55,21 @@ def fetch_entries(start_date, end_date):
         f"{SUPABASE_URL}/rest/v1/money_entries"
         f"?entry_date=gte.{start_date}&entry_date=lte.{end_date}"
         f"&select=entry_date,user_email,type,category,amount"
-        f"&order=entry_date.asc"
+        f"&order=entry_date.asc,id.asc"
     )
     headers = {"apikey": SUPABASE_KEY}
     if not SUPABASE_KEY.startswith("sb_"):
         headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
-    resp = requests.get(url, headers=headers, timeout=30)
-    if not resp.ok:
-        print("Supabase error:", resp.status_code, resp.text)
-    resp.raise_for_status()
-    return resp.json()
+    rows, page = [], 1000  # Supabase returns at most 1000 rows per request by default
+    while True:
+        resp = requests.get(f"{url}&limit={page}&offset={len(rows)}", headers=headers, timeout=30)
+        if not resp.ok:
+            print("Supabase error:", resp.status_code, resp.text)
+        resp.raise_for_status()
+        batch = resp.json()
+        rows.extend(batch)
+        if len(batch) < page:
+            return rows
 
 
 def build_report_html(month_label, user_email, rows):
@@ -183,7 +193,7 @@ def build_report_html(month_label, user_email, rows):
                 <tr>
                   <td>
                     <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#38bdf8;margin-bottom:6px;">
-                      SSR Trade &amp; Money Manager
+                      Trackosh
                     </div>
                     <div style="font-size:24px;font-weight:800;line-height:1.2;color:#ffffff;">
                       Monthly Money Report
@@ -263,7 +273,7 @@ def build_report_html(month_label, user_email, rows):
           <tr>
             <td align="center" style="padding:0 24px 26px 24px;">
               <a href="{APP_URL}" style="display:inline-block;background-color:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 24px;border-radius:10px;">
-                Open SSR Trade &amp; Money Manager
+                Open Trackosh
               </a>
             </td>
           </tr>
@@ -272,7 +282,7 @@ def build_report_html(month_label, user_email, rows):
           <tr>
             <td style="background-color:#f8fafc;padding:16px 24px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#64748b;line-height:1.5;">
               This report is sent automatically on the 1st of every month at 9:00 AM IST.<br>
-              Powered by SSR Trade &amp; Money Manager
+              Powered by Trackosh
             </td>
           </tr>
 
@@ -319,11 +329,20 @@ def main():
         if email:
             grouped[email].append(r)
 
+    failed = 0
     for email, user_rows in grouped.items():
-        subject = f"Your {month_label} Money Report - SSR Trade & Money"
-        body = build_report_html(month_label, email, user_rows)
-        send_email(email, subject, body)
-        print(f"Sent report to {email} ({len(user_rows)} entries).")
+        subject = f"Your {month_label} Money Report - Trackosh"
+        try:
+            send_email(email, subject, build_report_html(month_label, email, user_rows))
+            print(f"Sent a report ({len(user_rows)} entries).")
+        except requests.RequestException as exc:
+            failed += 1
+            print(f"Could not send one report: {exc}")
+        time.sleep(0.6)  # stay under the email service's rate limit
+
+    print(f"Done: {len(grouped) - failed} sent, {failed} failed.")
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
