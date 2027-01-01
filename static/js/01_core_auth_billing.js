@@ -1,6 +1,6 @@
 // ---- Supabase Config (Publishable key — safe for browser with RLS)
 var SUPABASE_URL = "https://zncyqvbblwbdnwodtbod.supabase.co";
-var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuY3lxdmJibHdiZG53b2R0Ym9kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MDIwMzIsImV4cCI6MjExMzM3ODAzMn0.FIyZ34WqfuRF9EfFVtv8v-Bn-B3Sm8si4f1--CKe8ew";
+var SUPABASE_KEY = "sb_publishable_rrfCHeBVzTaccG63UmxUlW_M_F3TbEh";
 var EMAIL_KEY = "tmm_user_email";
 var OWNER_EMAILS_UI = ["tradezentrade@gmail.com", "sangireddyshashankr@gmail.com"];
 var PLAN_CACHE_KEY = "tz_plan_cache_v1";
@@ -229,9 +229,27 @@ async function fetchTrialFromSupabase(email){
         if(res.data.trial_started_at){
           trialState.startISO = res.data.trial_started_at;
           localStorage.setItem(TRIAL_KEY, res.data.trial_started_at);
+        } else {
+          var _bfIso = trialState.startISO || localStorage.getItem(TRIAL_KEY) || new Date().toISOString();
+          trialState.startISO = _bfIso;
+          localStorage.setItem(TRIAL_KEY, _bfIso);
+          try { await sb.from("user_emails").update({ trial_started_at: _bfIso }).eq("email", em); } catch(_){}
         }
         trialState.plan = res.data.plan || "trial";
         trialState.paidUntil = res.data.paid_until || null;
+        _saveCachedPlan(em, trialState.plan, trialState.paidUntil, trialState.startISO);
+      } else {
+        var _newIso = localStorage.getItem(TRIAL_KEY) || new Date().toISOString();
+        trialState.startISO = _newIso;
+        trialState.plan = "trial";
+        trialState.paidUntil = null;
+        localStorage.setItem(TRIAL_KEY, _newIso);
+        try {
+          await sb.from("user_emails").upsert(
+            { email: em, plan: "trial", trial_started_at: _newIso },
+            { onConflict: "email", ignoreDuplicates: true }
+          );
+        } catch(_){}
         _saveCachedPlan(em, trialState.plan, trialState.paidUntil, trialState.startISO);
       }
       computeTrial();
@@ -501,7 +519,11 @@ async function handleSignedIn(session){
   localStorage.setItem(EMAIL_KEY, email);
   if(sb){
     try {
-      await sb.from("user_emails").insert({ email: email });
+      var _initTrialIso = localStorage.getItem(TRIAL_KEY) || new Date().toISOString();
+      await sb.from("user_emails").upsert(
+        { email: email, plan: "trial", trial_started_at: _initTrialIso },
+        { onConflict: "email", ignoreDuplicates: true }
+      );
     } catch(e) {}
   }
   if(!localStorage.getItem(TRIAL_KEY)) localStorage.setItem(TRIAL_KEY, new Date().toISOString());

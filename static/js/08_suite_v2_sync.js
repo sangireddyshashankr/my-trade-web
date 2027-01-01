@@ -1092,7 +1092,7 @@
     photoInp.onchange = function(){
       var f = photoInp.files && photoInp.files[0];
       if(!f) return;
-      scanMsg.textContent = "Reading photo with Gemini AI...";
+      scanMsg.textContent = "Reading photo with Trackosh AI...";
       var reader = new FileReader();
       reader.onload = async function(){
         try{

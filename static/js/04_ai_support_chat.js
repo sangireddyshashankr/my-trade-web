@@ -896,10 +896,14 @@
     var _tok = window._tzLastBillToken || "";
     window._tzLastBillToken = "";
     if(_tok){
-      fetch("/api/sign-bill", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ d: _tok })
+      Promise.resolve(window.tzAuthHeaders ? window.tzAuthHeaders() : {}).catch(function(){ return {}; })
+      .then(function(ah){
+        var hdrs = Object.assign({ "Content-Type": "application/json" }, ah || {});
+        return fetch("/api/sign-bill", {
+          method: "POST",
+          headers: hdrs,
+          body: JSON.stringify({ d: _tok })
+        });
       })
       .then(function(r){ return r.json(); })
       .then(function(j){

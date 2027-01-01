@@ -173,10 +173,14 @@
             '<div class="tzst-body"><div class="tzst-title" id="tzstProfName">Friend</div><div class="tzst-sub" id="tzstMail">Signed in</div></div>' +
             '<button type="button" class="tzst-edit-btn" id="tzstEditProfBtn" title="Change your name" aria-label="Change your name">✎</button>' +
           '</div>' +
-          '<div class="tzst-sec">Display (Settings Only)</div>' +
+          '<div class="tzst-sec">Display</div>' +
           '<div class="tzst-group">' +
+            '<button type="button" class="tzst-row" id="tzstOpenAppTheme">' +
+              '<span class="tzst-ic">🌓</span><div class="tzst-body"><div class="tzst-title">Website theme</div><div class="tzst-sub">Switch whole app Dark or Light</div></div>' +
+              '<span class="tzst-r" id="tzstAppThemeLbl">Dark ›</span>' +
+            '</button>' +
             '<button type="button" class="tzst-row" id="tzstOpenTheme">' +
-              '<span class="tzst-ic">🎨</span><div class="tzst-body"><div class="tzst-title">Color theme</div></div>' +
+              '<span class="tzst-ic">🎨</span><div class="tzst-body"><div class="tzst-title">Settings theme</div><div class="tzst-sub">Theme for this Settings menu only</div></div>' +
               '<span class="tzst-r" id="tzstThemeLbl">Light ›</span>' +
             '</button>' +
           '</div>' +
@@ -230,6 +234,14 @@
     document.getElementById("tzstBackMain").onclick = function(){ showScr("tzstMain"); };
     document.getElementById("tzstQuickTheme").onclick = openThemePicker;
     document.getElementById("tzstOpenTheme").onclick = openThemePicker;
+    document.getElementById("tzstOpenAppTheme").onclick = function(){
+      var cur = document.documentElement.getAttribute("data-theme") || "dark";
+      var next = (cur === "light") ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("ssr_theme", next); } catch(e){}
+      updateLabels();
+      if(typeof toast === "function") toast("Website theme set to " + (next === "light" ? "Light" : "Dark"));
+    };
     document.getElementById("tzstGoCurr").onclick = function(){ openCurrencyPicker(false); };
     document.getElementById("tzstOpenCurr").onclick = function(){ openCurrencyPicker(false); };
     document.getElementById("tzstEditProfBtn").onclick = openNameEditModal;
@@ -244,7 +256,23 @@
     document.getElementById("tzstTerms").onclick = function(){ window.open("/terms", "_blank"); };
     document.getElementById("tzstPrivacy").onclick = function(){ window.open("/privacy", "_blank"); };
     document.getElementById("tzstExport").onclick = function(){ var b = document.getElementById("tzBackupBtn"); if(b){ ov.classList.remove("open"); b.click(); } else if(typeof toast === "function"){ toast("Backup ready in Settings."); } };
-    document.getElementById("tzstLogout").onclick = function(){ ov.classList.remove("open"); var so = document.getElementById("switchEmailBtn"); if(so) so.click(); };
+    document.getElementById("tzstLogout").onclick = async function(){
+      ov.classList.remove("open");
+      var so = document.getElementById("switchEmailBtn");
+      if(so && typeof so.onclick === "function"){
+        try { so.onclick(); return; } catch(e){}
+      }
+      if(typeof sb !== "undefined" && sb && sb.auth && sb.auth.signOut){
+        try { await sb.auth.signOut(); } catch(e){}
+      }
+      try {
+        localStorage.removeItem(typeof EMAIL_KEY !== "undefined" ? EMAIL_KEY : "tmm_user_email");
+        localStorage.removeItem("tz_plan_cache_v1");
+      } catch(e){}
+      var gate = document.getElementById("emailGate");
+      if(gate) gate.style.display = "flex";
+      if(typeof toast === "function") toast("You have signed out.");
+    };
     document.getElementById("tzstDelete").onclick = openDeleteConfirm;
 
     applyTheme(getThemeMode(), true);
@@ -280,10 +308,24 @@
     var av = document.getElementById("tzstAv"); if(av) av.textContent = (nm ? nm.charAt(0).toUpperCase() : "T");
     var swH = document.getElementById("tzstSwHide"); if(swH) swH.classList.toggle("on", isHideBalOn());
     var swR = document.getElementById("tzstSwRem"); if(swR) swR.classList.toggle("on", isRemOn());
+    var at = document.getElementById("tzstAppThemeLbl");
+    if(at){
+      var aCur = document.documentElement.getAttribute("data-theme") || "dark";
+      at.textContent = (aCur === "light" ? "Light" : "Dark") + " ›";
+    }
     var pl = document.getElementById("tzstPlanLbl");
     if(pl && typeof trialState === "object"){
-      pl.textContent = trialState.paidActive ? "Active ›" : "View ›";
-      pl.style.color = trialState.paidActive ? "#d97706" : "";
+      if(trialState.paidActive){
+        pl.textContent = "Pro Active ›";
+        pl.style.color = "#d97706";
+      } else if(trialState.expired){
+        pl.textContent = "Free Pack ›";
+        pl.style.color = "#10b981";
+      } else {
+        var dl = (typeof trialState.daysLeft === "number") ? trialState.daysLeft : 90;
+        pl.textContent = "Free Trial (" + dl + "d) ›";
+        pl.style.color = "#10b981";
+      }
     }
   }
 
@@ -422,7 +464,7 @@
       '</div>'
     );
     document.getElementById("tzstDelCancel").onclick = function(){ sm.classList.remove("open"); };
-    document.getElementById("tzstDelGo").onclick = function(){ sm.classList.remove("open"); window.open("/delete-account", "_blank"); };
+    document.getElementById("tzstDelGo").onclick = function(){ sm.classList.remove("open"); window.location.href = "/delete-account"; };
   }
 
   window.openTrackoshSettings = function(){

@@ -26,7 +26,7 @@
     toolsBox.style.marginBottom = "14px";
     toolsBox.innerHTML =
       '<div class="tzv7-grid">' +
-        '<div class="card"><h3>&#128196; UPI PDF / Screenshot Import</h3><p class="mu" style="font-size:12.5px;margin:0 0 10px">Import payment screenshots with Gemini AI or add entries quickly with duplicate protection.</p>' +
+        '<div class="card"><h3>&#128196; UPI PDF / Screenshot Import</h3><p class="mu" style="font-size:12.5px;margin:0 0 10px">Import payment screenshots with Trackosh AI or add entries quickly with duplicate protection.</p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="tzv7GoScan">&#128247; Open Screenshot Scan</button><button type="button" class="btn sec sm" id="tzv7GoAdd">+ Manual Entry</button></div></div>' +
         '<div class="card"><h3>&#10024; AI Coach &amp; Backup</h3><p class="mu" style="font-size:12.5px;margin:0 0 10px">Analyze your monthly spending with AI or download a safe JSON backup anytime.</p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="tzv7GoCoach">&#10024; Run AI Coach</button><button type="button" class="btn sec sm" id="tzv7GoBackup">&#128190; Backup / Restore</button></div></div>' +
@@ -155,7 +155,7 @@
     aiWrap.innerHTML =
       '<div class="tzv7-grid">' +
         '<div class="card">' +
-          '<h3>&#128247; AI Trade Review <span class="badge ac">Gemini AI</span></h3>' +
+          '<h3>&#128247; AI Trade Review <span class="badge ac">Trackosh AI</span></h3>' +
           '<p class="mu" style="font-size:12.5px;margin:0 0 10px">Upload a live chart/position screenshot or enter your stock &amp; buy price for an educational breakdown of Start Zone, Stop-Loss, Targets &amp; Risk:Reward.</p>' +
           '<label class="tzv7-drop" for="tzTrImg">' +
             '<div style="font-size:24px;margin-bottom:4px">&#128202;</div>' +
