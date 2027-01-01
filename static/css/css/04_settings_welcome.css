@@ -1,0 +1,21 @@
+  @media (max-width:600px){ .tz-top-sync{display:none !important} }
+  #tzSettingsModal,#tzWelcomeModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+  .tz-set-card{width:100%;max-width:400px;background:var(--card,#0f172a);color:var(--tx,#f8fafc);border:1px solid var(--bd,rgba(148,163,184,0.3));border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.45);max-height:90vh;overflow-y:auto}
+  [data-theme="light"] .tz-set-card{background:#ffffff;color:#0f172a;border-color:#cbd5e1}
+  [data-theme="light"] #tzSettingsModal select,[data-theme="light"] #tzWelcomeModal .tz-role-btn{background:#f1f5f9 !important;color:#0f172a !important;border-color:#cbd5e1 !important}
+  [data-theme="light"] #tzSettingsBtn{background:#f1f5f9 !important;color:#0f172a !important;border-color:#cbd5e1 !important}
+  [data-theme="light"] #tzBottomNav{background:rgba(255,255,255,0.97) !important;border-top-color:#cbd5e1 !important}
+  [data-theme="light"] #tzBottomNav button{color:#475569 !important}
+  [data-theme="light"] #tzBottomNav button.active,[data-theme="light"] #tzBottomNav button.on{color:#4f46e5 !important;background:rgba(99,102,241,0.12) !important}
+  .tz-set-sec{padding:12px 0;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:8px}
+  .tz-set-sec:first-of-type{border-top:0;padding-top:4px}
+  .tz-set-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}
+  .tz-set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tz-role-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .tz-role-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.75);color:#f8fafc;cursor:pointer;transition:all .15s}
+  .tz-role-btn:hover,.tz-role-btn:focus{border-color:#818cf8;background:rgba(99,102,241,0.24);outline:none}
+  .tz-role-ic{font-size:22px;line-height:1}
+  .tz-role-title{font-size:14px;font-weight:800}
+  .tz-role-sub{font-size:11.5px;color:#94a3b8;margin-top:2px}
+  #tzSettingsModal .user-pill{width:100%;justify-content:center;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.85);border:1px solid rgba(148,163,184,0.25);font-size:12.5px}
+  #tzSettingsModal .icon-btn{flex:1;justify-content:center;padding:9px 10px;border-radius:10px}

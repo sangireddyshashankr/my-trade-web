@@ -1,0 +1,45 @@
+  #tzFutureYouPanel{display:none;margin-top:12px}
+  #tzFutureYouPanel.active{display:block}
+  .tzfy-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:12px}
+  @media(max-width:780px){.tzfy-wrap{grid-template-columns:1fr}}
+  .tzfy-card{
+    background:linear-gradient(180deg,rgba(17,28,51,.94),rgba(15,23,42,.98));
+    border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:16px;color:#f1f5f9;
+    box-shadow:0 14px 36px rgba(0,0,0,.32);
+  }
+  .tzfy-card h3{margin:0 0 10px;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e2e8f0}
+  .tzfy-sub{font-size:12px;color:#94a3b8;line-height:1.45}
+  .tzfy-hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .tzfy-gauge{position:relative;width:128px;height:128px;flex:0 0 128px}
+  .tzfy-gauge svg{width:128px;height:128px;transform:rotate(-90deg)}
+  .tzfy-gmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .tzfy-gnum{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+  .tzfy-glbl{font-size:9.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-top:3px}
+  .tzfy-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-bottom:6px}
+  .tzfy-days{font-size:24px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+  .tzfy-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+  .tzfy-kpi{padding:9px 8px;border-radius:12px;background:rgba(6,10,19,.55);border:1px solid rgba(148,163,184,.16);min-width:0}
+  .tzfy-kpi small{display:block;font-size:9.5px;color:#94a3b8;font-weight:700;text-transform:uppercase}
+  .tzfy-kpi b{display:block;font-size:14px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tzfy-inps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+  @media(max-width:480px){.tzfy-inps{grid-template-columns:1fr 1fr}}
+  .tzfy-inps label{display:block;font-size:10px;font-weight:700;color:#94a3b8;margin-bottom:3px}
+  .tzfy-inps input{width:100%;box-sizing:border-box;padding:8px 9px;border-radius:10px;border:1px solid rgba(148,163,184,.2);background:#070c17;color:#f1f5f9;font-size:13px;font-weight:700}
+  .tzfy-srow{margin-bottom:12px}
+  .tzfy-shdr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+  .tzfy-shdr b{color:#60a5fa;font-variant-numeric:tabular-nums}
+  .tzfy-srow input[type=range]{width:100%;accent-color:#3b82f6;cursor:pointer}
+  .tzfy-togs{display:flex;gap:6px;margin-bottom:8px}
+  .tzfy-tog{flex:1;padding:7px 9px;border-radius:9px;border:1px solid rgba(148,163,184,.2);background:#070c17;color:#94a3b8;font-size:11.5px;font-weight:700;cursor:pointer}
+  .tzfy-tog.active{background:rgba(59,130,246,.22);border-color:#60a5fa;color:#fff}
+  .tzfy-chart{background:#070c17;border:1px solid rgba(148,163,184,.16);border-radius:12px;padding:10px;margin-top:6px}
+  .tzfy-chart svg{width:100%;height:160px;display:block}
+  .tzfy-leg{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:5px;flex-wrap:wrap;gap:6px}
+  .tzfy-shield{margin-top:10px;padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(16,185,129,.08));border:1px solid rgba(96,165,250,.32)}
+  .tzfy-snum{font-size:21px;font-weight:900;color:#34d399;font-variant-numeric:tabular-nums}
+  .tzfy-life{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .tzfy-life input{flex:1;min-width:120px;padding:9px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.2);background:#070c17;color:#fff;font-size:13.5px;font-weight:700}
+  .tzfy-lout{font-size:13px;font-weight:800;color:#fbbf24}
+  .tzfy-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .tzfy-btn{flex:1;padding:10px 14px;border:none;border-radius:11px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+  .tzfy-btn.sec{flex:0 0 auto;background:#1e293b;border:1px solid rgba(148,163,184,.25);color:#e2e8f0}

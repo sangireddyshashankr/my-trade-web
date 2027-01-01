@@ -1,0 +1,238 @@
+/* Trackosh Settings-Only Theme (does NOT alter rest of app) */
+#tzSetOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+  padding: 12px;
+}
+#tzSetOverlay.open { display: flex; }
+
+#tzSetSheet {
+  --st-bg: #f4f6fa;
+  --st-card: #ffffff;
+  --st-soft: #f8fafc;
+  --st-bd: #e5e9f2;
+  --st-tx: #0f172a;
+  --st-mu: #64748b;
+  --st-ac: #0ea5e9;
+  --st-ac-soft: #e0f2fe;
+  --st-brand: #6d28d9;
+  --st-gold: #d97706;
+  --st-danger: #ef4444;
+  --st-sh: 0 4px 18px rgba(15, 23, 42, 0.08);
+  width: 100%;
+  max-width: 420px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--st-bg);
+  color: var(--st-tx);
+  border-radius: 26px;
+  padding: 16px 15px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--st-bd);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  position: relative;
+}
+#tzSetSheet[data-st-theme="dark"] {
+  --st-bg: #0b1120;
+  --st-card: #131c31;
+  --st-soft: #1a2640;
+  --st-bd: #253352;
+  --st-tx: #f1f5f9;
+  --st-mu: #94a3b8;
+  --st-ac: #38bdf8;
+  --st-ac-soft: rgba(56, 189, 248, 0.14);
+  --st-sh: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+#tzSetSheet * { box-sizing: border-box; }
+.tzst-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.tzst-ibtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--st-bd);
+  background: var(--st-card);
+  color: var(--st-tx);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+  box-shadow: var(--st-sh);
+}
+.tzst-ibtn.sun { border-color: #f59e0b; color: #d97706; }
+.tzst-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 4px 0 18px;
+  text-align: center;
+}
+.tzst-logo {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: #0f172a;
+  padding: 5px;
+  border: 2px solid var(--st-bd);
+  box-shadow: 0 10px 24px rgba(109, 40, 217, 0.22);
+  overflow: hidden;
+}
+.tzst-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+.tzst-bname { font-size: 17px; font-weight: 800; margin-top: 9px; color: var(--st-tx); }
+.tzst-bsub { font-size: 12px; color: var(--st-mu); margin-top: 2px; }
+.tzst-sec { font-size: 11.5px; font-weight: 700; color: var(--st-mu); margin: 14px 4px 6px; text-transform: uppercase; letter-spacing: .04em; }
+.tzst-group {
+  background: var(--st-card);
+  border: 1px solid var(--st-bd);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--st-sh);
+  margin-bottom: 11px;
+}
+.tzst-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--st-bd);
+  background: transparent;
+  color: var(--st-tx);
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.tzst-row:last-child { border-bottom: 0; }
+.tzst-row:hover { background: var(--st-soft); }
+.tzst-ic { width: 26px; text-align: center; font-size: 17px; flex-shrink: 0; }
+.tzst-body { flex: 1; min-width: 0; }
+.tzst-title { font-size: 14px; font-weight: 600; color: var(--st-tx); }
+.tzst-sub { font-size: 11.5px; color: var(--st-mu); margin-top: 1px; }
+.tzst-r { font-size: 12.5px; font-weight: 700; color: var(--st-mu); flex-shrink: 0; }
+.tzst-row.danger .tzst-title, .tzst-row.danger .tzst-ic { color: var(--st-danger); }
+.tzst-row.gold .tzst-ic { color: var(--st-gold); }
+.tzst-prof {
+  background: var(--st-card);
+  border: 1px solid var(--st-bd);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-shadow: var(--st-sh);
+  margin-bottom: 10px;
+}
+.tzst-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--st-ac-soft);
+  color: var(--st-ac);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+}
+.tzst-scr { display: none; }
+.tzst-scr.on { display: block; }
+.tzst-submodal {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  background: rgba(2, 6, 23, 0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.tzst-submodal.open { display: flex; }
+.tzst-smcard {
+  width: 100%;
+  max-width: 310px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+}
+.tzst-smcard.dark { background: #131c31; color: #f1f5f9; border: 1px solid #253352; }
+.tzst-smcard h3 { margin: 0 0 10px; font-size: 16.5px; font-weight: 700; }
+.tzst-opt {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  padding: 11px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+.tzst-opt.sel { background: rgba(14, 165, 233, 0.14); border-color: #0ea5e9; }
+.tzst-btnrow { display: flex; gap: 8px; margin-top: 14px; }
+.tzst-btn {
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tzst-btn.prim { background: #6d28d9; color: #fff; }
+.tzst-btn.sec { background: #e2e8f0; color: #0f172a; }
+.tzst-smcard.dark .tzst-btn.sec { background: #1e293b; color: #f1f5f9; }
+.tzst-btn.danger { background: #ef4444; color: #fff; }
+
+/* Settings v2 additions: Edit Name button, toggle switches, version footer */
+.tzst-edit-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--st-bd); background: var(--st-soft);
+  color: var(--st-tx); font-size: 15px; cursor: pointer;
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.tzst-sw {
+  width: 42px; height: 24px; border-radius: 999px;
+  background: #94a3b8; position: relative; flex: 0 0 auto;
+  transition: background .2s ease;
+}
+.tzst-sw.on { background: #7c3aed; }
+.tzst-sw::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  transition: transform .2s ease;
+}
+.tzst-sw.on::after { transform: translateX(18px); }
+.tzst-ver {
+  text-align: center; font-size: 11px; color: var(--st-mu);
+  margin-top: 8px; padding-bottom: 2px;
+}
+.tzst-inp {
+  width: 100%; box-sizing: border-box; padding: 11px 12px;
+  border-radius: 12px; border: 1px solid #cbd5e1;
+  font-size: 15px; margin: 4px 0 12px;
+  background: #fff; color: #0f172a; outline: none;
+}
+.tzst-smcard.dark .tzst-inp {
+  background: #0b1120; border-color: #334155; color: #f8fafc;
+}
