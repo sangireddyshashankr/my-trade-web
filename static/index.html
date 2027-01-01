@@ -54,7 +54,7 @@
 
 
 <link id="tzPackPricingStyles" rel="stylesheet" href="/static/css/03_pricing.css?v=3">
-<script id="tzEarlyTheme">(function(){try{var t=localStorage.getItem("tz_theme_v1")||localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<script id="tzEarlyTheme">(function(){try{var t=localStorage.getItem("ssr_theme")||localStorage.getItem("tz_theme_v1")||localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <style id="tzNoFlash">body.tz-home-mode main > section,body.tz-home-mode #tzQuickStart,body.tz-home-mode #tzqsReopenBtn,body.tz-home-mode #tzTodayDash,body.tz-home-mode #tzSetupGuide{display:none!important}</style>
 </head>
 <body class="tz-home-mode">
@@ -1034,10 +1034,10 @@
 </div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="policyModal" class="modal" style="display:none;position:fixed;inset:0;z-index:100020;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px"><div class="modal-card" style="max-width:640px;width:100%;max-height:82vh;overflow-y:auto;text-align:left;background:#0f172a;border:1px solid rgba(148,163,184,.3);border-radius:16px;padding:20px;color:#e2e8f0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h3 id="polTitle" style="margin:0;font-size:18px;color:#fff">Policy</h3><button type="button" class="btn sec sm" onclick="document.getElementById('policyModal').style.display='none'">Close</button></div><div id="polBody" style="font-size:13.5px;line-height:1.6;color:#cbd5e1"></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/static/js/01_core_auth_billing.js?v=4"></script>
+<script src="/static/js/01_core_auth_billing.js?v=6"></script>
 <script src="/static/js/02_helpers_a.js?v=3"></script>
 
-<script src="/static/js/03_helpers_b.js?v=3"></script>
+<script src="/static/js/03_helpers_b.js?v=4"></script>
 
 
 <!-- Smart CSV Statement Import Review Modal -->
@@ -1136,7 +1136,7 @@
   </div>
 </div>
 
-<script src="/static/js/04_ai_support_chat.js?v=3"></script>
+<script src="/static/js/04_ai_support_chat.js?v=4"></script>
 
 
 
