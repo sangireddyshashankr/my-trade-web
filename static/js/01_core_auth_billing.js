@@ -334,9 +334,11 @@ async function syncAllFromSupabase(email){
       .eq("user_email", email)
       .maybeSingle();
     if(!bRes.error && bRes.data){
-      var prevUpi = biz.upiId || "";
-      var prevQr = biz.qrUrl || "";
-      var prevFields = Array.isArray(biz.customFieldLabels) ? biz.customFieldLabels : [];
+      var _lsBiz = {};
+      try { _lsBiz = JSON.parse(localStorage.getItem(BIZ_KEY) || "{}"); } catch(_e) { _lsBiz = {}; }
+      var prevUpi = biz.upiId || _lsBiz.upiId || "";
+      var prevQr = biz.qrUrl || _lsBiz.qrUrl || "";
+      var prevFields = (Array.isArray(biz.customFieldLabels) && biz.customFieldLabels.length) ? biz.customFieldLabels : (Array.isArray(_lsBiz.customFieldLabels) ? _lsBiz.customFieldLabels : []);
       biz = {
         name: bRes.data.business_name || "",
         gstin: bRes.data.gstin || "",
@@ -360,12 +362,29 @@ async function syncAllFromSupabase(email){
       .eq("user_email", email)
       .order("id", { ascending: true });
     if(!cRes.error && Array.isArray(cRes.data) && cRes.data.length > 0){
+      var _prevCatByName = {};
+      (Array.isArray(catalog) ? catalog : []).forEach(function(it){
+        if(it && it.name) _prevCatByName[String(it.name).trim().toLowerCase()] = it;
+      });
+      try {
+        var _lsCat = JSON.parse(localStorage.getItem(CAT_KEY) || "[]");
+        if(Array.isArray(_lsCat)) _lsCat.forEach(function(it){
+          if(it && it.name){
+            var _k = String(it.name).trim().toLowerCase();
+            if(!_prevCatByName[_k]) _prevCatByName[_k] = it;
+          }
+        });
+      } catch(_e){}
       var cloudCat = cRes.data.map(function(r){
+        var nm = r.item_name || "";
+        var prev = _prevCatByName[String(nm).trim().toLowerCase()] || {};
         return {
           id: r.id,
-          name: r.item_name || "",
-          price: Number(r.unit_price) || 0,
-          gst: Number(r.default_gst) || 0
+          name: nm,
+          price: Number(r.unit_price) || Number(prev.price) || 0,
+          gst: Number(r.default_gst) || Number(prev.gst) || 0,
+          stock: (prev.stock != null ? Number(prev.stock) : 0),
+          cost: (prev.cost != null ? Number(prev.cost) : 0)
         };
       });
       var seenCat = {};
@@ -552,7 +571,7 @@ $("switchEmailBtn").onclick = async function(){
   [EMAIL_KEY, "tm_entries_v1", "ssr_biz_profile_v2", "ssr_biz_catalog_v1", "ssr_invoices_v2",
    "tz_budgets_v1", "tz_recurring_v1", "tz_udhaar_v1", "tz_stock_v1", "tz_journal_v1",
    "tz_watchlist_v1", "tz_synced_invs_v1", "tz_goals_v1", "tz_paper_trades_v1", "tz_quotes_v1",
-   "tz_cat_rules_v1", "tz_pending_ops_v1", "tz_state_updated_at", "tz_pin_hash_v1", "tz_mode_picked_for_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
+   "tz_cat_rules_v1", "tz_pending_ops_v1", TRIAL_KEY, "tz_display_name_v1", "tz_name_asked_v1", "tz_user_role_v1", "tz_currency_v1", "ssr_pending_phone", "tz_state_updated_at", "tz_pin_hash_v1", "tz_mode_picked_for_v1"].forEach(function(k){ try { localStorage.removeItem(k); } catch(_) {} });
   if(typeof mem !== "undefined") mem = [];
   if(typeof invoices !== "undefined") invoices = [];
   if(typeof catalog !== "undefined") catalog = [];
@@ -1282,7 +1301,7 @@ function updateBizLogoPreview(){
   img.src = biz.logoUrl || "data:image/webp;base64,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";
   img.style.display = "block";
 }
-function saveCatalog(){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); }catch(e){} }
+function saveCatalog(){ try{ localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); if(typeof window.tzPushCloudPrefs === "function") window.tzPushCloudPrefs(); }catch(e){} }
 function saveInvoices(){ try{ localStorage.setItem(INV_KEY, JSON.stringify(invoices)); }catch(e){} }
 function nextInvNo(){ var yr = new Date().getFullYear(), maxN = 0; (invoices || []).forEach(function(inv){ var m = String(inv && inv.invNo || "").match(new RegExp("INV-" + yr + "-(\\d+)")); if(m){ var n = parseInt(m[1], 10); if(n > maxN) maxN = n; } }); return "INV-" + yr + "-" + String(maxN + 1).padStart(3,"0"); }
 
@@ -1456,27 +1475,37 @@ $("saveBizBtn").onclick = async function(){
   toast("Business profile saved!");
 };
 
-// Catalog Items & Prices
+// Catalog Items, Prices, Cost & Stock Qty
 var _editingCatId = null;
+window._tzCatEditing = false;
 function renderCatalog(){
   $("catCount").textContent = catalog.length + " item" + (catalog.length === 1 ? "" : "s") + " saved";
   $("catalogList").innerHTML = catalog.length ? catalog.map(function(it){
+    var stQty = Number(it.stock != null ? it.stock : (it.qty != null ? it.qty : 0)) || 0;
+    var costVal = Number(it.cost != null ? it.cost : 0) || 0;
     if(_editingCatId !== null && String(it.id) === String(_editingCatId)){
       return '<div class="cat-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid #6366f1">'+
-        '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px">'+
-          '<input type="text" data-ec-name="'+it.id+'" value="'+esc(it.name)+'" placeholder="Item name" style="padding:6px 8px;font-size:12.5px">'+
-          '<input type="number" step="0.01" min="0" data-ec-price="'+it.id+'" value="'+esc(it.price)+'" placeholder="Price" style="padding:6px 8px;font-size:12.5px">'+
-          '<select data-ec-gst="'+it.id+'" style="padding:6px 8px;font-size:12.5px">'+
+        '<div style="display:grid;grid-template-columns:2fr 1fr;gap:6px">'+
+          '<div><label style="font-size:11px;color:var(--mut)">Item Name</label><input type="text" data-ec-name="'+it.id+'" value="'+esc(it.name)+'" placeholder="Item name" style="width:100%;padding:6px 8px;font-size:12.5px"></div>'+
+          '<div><label style="font-size:11px;color:var(--mut)">GST %</label><select data-ec-gst="'+it.id+'" style="width:100%;padding:6px 8px;font-size:12.5px">'+
             [0,5,12,18,28].map(function(g){ return '<option value="'+g+'"'+(Number(it.gst)===g?' selected':'')+'>GST '+g+'%</option>'; }).join("")+
-          '</select>'+
+          '</select></div>'+
+        '</div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'+
+          '<div><label style="font-size:11px;color:var(--mut)">Selling Price</label><input type="number" step="0.01" min="0" data-ec-price="'+it.id+'" value="'+esc(it.price)+'" placeholder="Price" style="width:100%;padding:6px 8px;font-size:12.5px"></div>'+
+          '<div><label style="font-size:11px;color:var(--mut)">Cost Price</label><input type="number" step="0.01" min="0" data-ec-cost="'+it.id+'" value="'+esc(costVal)+'" placeholder="Cost" style="width:100%;padding:6px 8px;font-size:12.5px"></div>'+
+          '<div><label style="font-size:11px;color:var(--mut)">Stock Qty</label><input type="number" step="any" min="0" data-ec-stock="'+it.id+'" value="'+esc(stQty)+'" placeholder="0" style="width:100%;padding:6px 8px;font-size:12.5px"></div>'+
         '</div>'+
         '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+
           '<button type="button" class="btn sm ok" data-savecat="'+it.id+'">Save</button>'+
           '<button type="button" class="btn sm sec" data-cancelcat="'+it.id+'">Cancel</button>'+
         '</div></div>';
     }
+    var stBadgeCls = stQty <= 0 ? "rd" : (stQty <= 5 ? "wn" : "gr");
+    var stBadgeTxt = stQty <= 0 ? "Out of stock" : ("Stock: " + stQty);
     return '<div class="cat-item">'+
-      '<div><strong>'+esc(it.name)+'</strong> <span class="badge ac">GST '+it.gst+'%</span><div class="mu">Unit Price: '+fmt2(it.price)+'</div></div>'+
+      '<div><strong>'+esc(it.name)+'</strong> <span class="badge ac">GST '+it.gst+'%</span> <span class="badge '+stBadgeCls+'">'+stBadgeTxt+'</span>'+
+      '<div class="mu">Price: '+fmt2(it.price)+(costVal > 0 ? ' · Cost: '+fmt2(costVal) : '')+'</div></div>'+
       '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
         '<button type="button" class="btn sm ok" data-usecat="'+it.id+'">+ Add to Bill</button>'+
         '<button type="button" class="btn sm sec" data-editcat="'+it.id+'">Edit</button>'+
@@ -1487,7 +1516,8 @@ function renderCatalog(){
   $("quickPickWrap").classList.toggle("hide", catalog.length === 0);
   if(catalog.length){
     $("quickPickSelect").innerHTML = catalog.map(function(it){
-      return '<option value="'+it.id+'">'+esc(it.name)+' — '+fmt2(it.price)+' (GST '+it.gst+'%)</option>';
+      var sq = Number(it.stock != null ? it.stock : (it.qty != null ? it.qty : 0)) || 0;
+      return '<option value="'+it.id+'">'+esc(it.name)+' — '+fmt2(it.price)+' (Stock: '+sq+', GST '+it.gst+'%)</option>';
     }).join("");
   }
 
@@ -1498,33 +1528,48 @@ function renderCatalog(){
     };
   });
   document.querySelectorAll("[data-editcat]").forEach(function(b){
-    b.onclick = function(){
+    b.onclick = function(ev){
+      if(ev && ev.preventDefault) ev.preventDefault();
       _editingCatId = b.dataset.editcat;
+      window._tzCatEditing = true;
       renderCatalog();
+      var nf = document.querySelector('[data-ec-name="'+_editingCatId+'"]');
+      if(nf && nf.focus) nf.focus();
     };
   });
   document.querySelectorAll("[data-cancelcat]").forEach(function(b){
-    b.onclick = function(){
+    b.onclick = function(ev){
+      if(ev && ev.preventDefault) ev.preventDefault();
       _editingCatId = null;
+      window._tzCatEditing = false;
       renderCatalog();
     };
   });
   document.querySelectorAll("[data-savecat]").forEach(function(b){
-    b.onclick = async function(){
+    b.onclick = async function(ev){
+      if(ev && ev.preventDefault) ev.preventDefault();
       var cid = b.dataset.savecat;
       var it = catalog.find(function(x){ return String(x.id) === String(cid); });
       if(!it) return;
       var nameEl = document.querySelector('[data-ec-name="'+cid+'"]');
       var priceEl = document.querySelector('[data-ec-price="'+cid+'"]');
+      var costEl = document.querySelector('[data-ec-cost="'+cid+'"]');
+      var stockEl = document.querySelector('[data-ec-stock="'+cid+'"]');
       var gstEl = document.querySelector('[data-ec-gst="'+cid+'"]');
       var newName = (nameEl ? nameEl.value : "").trim();
       var newPrice = Number(priceEl ? priceEl.value : it.price);
+      var newCost = Math.max(0, Number(costEl ? costEl.value : (it.cost || 0)) || 0);
+      var newStock = Math.max(0, Number(stockEl ? stockEl.value : (it.stock || 0)) || 0);
       var newGst = Number(gstEl ? gstEl.value : it.gst) || 0;
       if(!newName || !(newPrice >= 0)){ toast("Enter a valid item name and price."); return; }
       it.name = newName;
       it.price = newPrice;
+      it.cost = newCost;
+      it.stock = newStock;
+      it.qty = newStock;
       it.gst = newGst;
       _editingCatId = null;
+      window._tzCatEditing = false;
       saveCatalog();
       renderCatalog();
       toast("Updated '" + newName + "'!");
@@ -1574,12 +1619,16 @@ $("quickPickBtn").onclick = function(){
 $("addCatBtn").onclick = async function(){
   var name = $("catName").value.trim();
   var price = Number($("catPrice").value);
+  var cost = Math.max(0, Number($("catCost") ? $("catCost").value : 0) || 0);
+  var stock = Math.max(0, Number($("catStock") ? $("catStock").value : 0) || 0);
   var gst = Number($("catGst").value) || 0;
   if(!name || !(price >= 0)){ toast("Enter an item name and valid price."); return; }
-  var item = { id: Date.now(), name: name, price: price, gst: gst };
+  var item = { id: Date.now(), name: name, price: price, cost: cost, stock: stock, qty: stock, gst: gst };
   catalog.unshift(item);
   saveCatalog();
   $("catName").value = ""; $("catPrice").value = "";
+  if($("catCost")) $("catCost").value = "";
+  if($("catStock")) $("catStock").value = "";
   renderCatalog();
   toast("Saved '" + name + "' to catalog!");
 
