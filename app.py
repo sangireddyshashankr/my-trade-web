@@ -143,17 +143,17 @@ def _verified_email_from_request(request: Request) -> str:
         pass
     return ""
 
-def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business", "pro")) -> bool:
-    """Server-side paywall check against Supabase user_emails (owners + active 90-day trial + paid plan)."""
+def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business", "pro")):
+    """Returns 'ok', 'expired', or 'error' so DB hiccups NEVER falsely say 'trial expired'."""
     em = (email or "").strip().lower()
     if em in OWNER_EMAILS:
-        return True
+        return "ok"
     enforce = os.getenv("ENFORCE_PAYWALL", "0").strip() == "1"
     url, srv, _ = _sb_env()
     if not url or not srv:
-        return not enforce  # Fail closed when paywall enforcement is enabled
+        return "ok" if not enforce else "error"
     if not em:
-        return not enforce
+        return "ok" if not enforce else "expired"
     try:
         q = urllib.parse.urlencode({"email": f"eq.{em}", "select": "plan,paid_until,trial_started_at"})
         status, rows = _http_get_json(
@@ -162,7 +162,7 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
             timeout=6,
         )
         if status != 200 or not isinstance(rows, list):
-            return not enforce
+            return "ok" if not enforce else "error"
         now = datetime.datetime.now(datetime.timezone.utc)
         if not rows:
             # Persist server-side trial_started_at so trials cannot reset infinitely
@@ -184,7 +184,7 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
                     pass
             except Exception:
                 pass
-            return True
+            return "ok"
         row = rows[0]
         plan = str(row.get("plan") or "trial").strip().lower()
         paid_until = row.get("paid_until")
@@ -194,7 +194,7 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
                 if pu_dt.tzinfo is None:
                     pu_dt = pu_dt.replace(tzinfo=datetime.timezone.utc)
                 if pu_dt > now:
-                    return True
+                    return "ok"
             except Exception:
                 pass
         trial_start = row.get("trial_started_at")
@@ -219,18 +219,18 @@ def _verify_paid_access(email: str, allowed_plans: tuple = ("trader", "business"
                     pass
             except Exception:
                 pass
-            return True
+            return "ok"
         try:
             ts_dt = datetime.datetime.fromisoformat(str(trial_start).replace("Z", "+00:00"))
             if ts_dt.tzinfo is None:
                 ts_dt = ts_dt.replace(tzinfo=datetime.timezone.utc)
             if (now - ts_dt).days < 90:
-                return True
+                return "ok"
         except Exception:
-            return True
-        return False
+            return "ok"
+        return "expired"
     except Exception:
-        return not enforce
+        return "ok" if not enforce else "error"
 
 def _require_access(request: Request, scope: str, allowed_plans: tuple = None, max_hits: int = 25):
     """Unified rate-limit + optional server-side paywall guard. Returns JSONResponse on block, else None."""
@@ -246,10 +246,16 @@ def _require_access(request: Request, scope: str, allowed_plans: tuple = None, m
                 {"ok": False, "error": "Please sign in to use this feature."},
                 status_code=401,
             )
-        if not _verify_paid_access(em, allowed_plans):
+        _acc = _verify_paid_access(em, allowed_plans)
+        if _acc == "expired":
             return JSONResponse(
                 {"ok": False, "error": "Your 90-day free trial has ended. Please upgrade your Trackosh plan to continue."},
                 status_code=402,
+            )
+        if _acc == "error":
+            return JSONResponse(
+                {"ok": False, "error": "Could not verify your plan right now. Please try again in a moment."},
+                status_code=503,
             )
     return None
 
@@ -1427,17 +1433,18 @@ async def scan_catalog_image(request: Request):
         return JSONResponse({"ok": False, "error": "Image is empty or too large (max ~6 MB)."}, status_code=400)
 
     prompt = (
-        "You extract ALL product or service items and their prices visible in an Indian shop rate card, "
-        "menu, printed price list, lab test list, purchase bill, or handwritten notebook photo. "
+        "You extract ALL product, service, or lab test items visible in an Indian shop rate card, "
+        "menu, printed price list, diagnostic lab test checklist/requisition form, catalog, purchase bill, "
+        "or handwritten notebook photo — EVEN IF NO PRICES ARE PRINTED. "
         "Return ONLY valid JSON with this exact schema: "
         '{"items":[{"name":string,"price":number,"gst":number}]}. '
         "RULES: "
-        "1) Extract EVERY readable item row (up to 60 items). "
-        "2) name: clean, concise item or service name (include size/unit if shown, e.g. 'Rice 5kg', 'CBC Test'). "
-        "3) price: positive numeric unit price only (strip Rs, ₹, commas, '/-'). "
+        "1) Extract EVERY readable product, service, or test name (up to 120 items), whether checkboxes are ticked or not. "
+        "2) name: clean, concise item or test name (include size/unit if shown, e.g. 'Rice 5kg', 'C.B.C.', 'Widal Test'). "
+        "3) price: numeric unit price if printed (strip Rs, ₹, commas, '/-'); if NO price is printed for an item, use 0 (do NOT skip the item!). "
         "4) gst: GST percentage if shown on the image (pick from 0, 5, 12, 18, 28); if not shown, use 0. "
-        "5) Skip phone numbers, invoice totals, headers, addresses, or dates. "
-        '6) If NO items/prices are readable, return {"error":"Could not find any items or prices in this photo."}.'
+        "5) Skip phone numbers, invoice totals, section headers, addresses, or dates. "
+        '6) Only return {"error":"Could not find any items in this photo."} if there are truly zero readable item/test names.'
     )
 
     payload = json.dumps({
@@ -1449,7 +1456,7 @@ async def scan_catalog_image(request: Request):
         }],
         "generationConfig": {
             "temperature": 0.1,
-            "maxOutputTokens": 2048,
+            "maxOutputTokens": 4096,
             "responseMimeType": "application/json",
         },
     }).encode("utf-8")
@@ -1484,7 +1491,7 @@ async def scan_catalog_image(request: Request):
                 return JSONResponse({"ok": False, "error": "Could not find any items in this photo."}, status_code=422)
             cleaned = []
             allowed_gst = {0, 5, 12, 18, 28}
-            for it in raw_items[:60]:
+            for it in raw_items[:120]:
                 if not isinstance(it, dict):
                     continue
                 nm = str(it.get("name") or "").strip()[:120]
@@ -1511,7 +1518,7 @@ async def scan_catalog_image(request: Request):
             last_err = f"{model_name} HTTP {he.code}: {err_body}"
         except Exception as e:
             last_err = f"{model_name}: {str(e)[:200]}"
-    return JSONResponse({"ok": False, "error": "AI scan failed. Please try again. " + last_err[:160]}, status_code=502)
+    return JSONResponse({"ok": False, "error": "Trackosh AI could not read this catalog right now. Please try a clearer photo or retry."}, status_code=502)
 
 
 # ---- Public Legal, Support & Account Deletion Pages (Required for Google Play & Razorpay) ----
